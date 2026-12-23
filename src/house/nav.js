@@ -1,0 +1,30 @@
+// Where a person can walk on each floor, and the shortest way between two places. Floors join at the stairs.
+export const CELL = 0.12;
+export class Nav {
+  constructor(h, world, R = 0.23) {
+    this.h = h; this.n = h.n; this.nx = Math.ceil(h.W / CELL); this.nz = Math.ceil(h.D / CELL); this.N = this.nx * this.nz; this.ok = []; const st = h.stair;
+    for (let f = 0; f < h.n; f++) {
+      const g = new Uint8Array(this.N), y = f * h.FH; const block = []; world.near(-1, y + 0.32, -1, h.W + 1, y + 1.75, h.D + 1, (b) => block.push(b));
+      for (let a = 0; a < this.nx; a++) for (let b = 0; b < this.nz; b++) { const x = (a + 0.5) * CELL, z = (b + 0.5) * CELL; if (x < R || z < R || x > h.W - R || z > h.D - R || (x > st.x0 - R && x < st.x1 + R && z > st.a - 0.05 && z < st.a + st.run + 0.05)) continue; let ok = 1; for (const q of block) { const dx = Math.max(q.x0 - x, 0, x - q.x1), dz = Math.max(q.z0 - z, 0, z - q.z1); if (dx * dx + dz * dz < R * R) { ok = 0; break; } } g[a * this.nz + b] = ok; }
+      this.ok.push(g);
+    }
+    this.sx = (st.x0 + st.x1) / 2; this.lo = st.a - 0.35; this.hi = st.a + st.run + 0.35; this.g = new Float32Array(this.N); this.from = new Int32Array(this.N); this.mark = new Int32Array(this.N); this.t = 0;
+  }
+  at(x, z) { return Math.max(0, Math.min(this.nx - 1, Math.floor(x / CELL))) * this.nz + Math.max(0, Math.min(this.nz - 1, Math.floor(z / CELL))); }
+  xz(c) { return [(Math.floor(c / this.nz) + 0.5) * CELL, ((c % this.nz) + 0.5) * CELL]; }
+  snap(f, x, z, max = 12) { const g = this.ok[f], c = this.at(x, z); if (g[c]) return c; const a = Math.floor(c / this.nz), b = c % this.nz; for (let r = 1; r <= max; r++) { let best = -1, bd = 1e9; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const A = a + i, B = b + j; if (A < 0 || B < 0 || A >= this.nx || B >= this.nz) continue; const k = A * this.nz + B; if (g[k] && i * i + j * j < bd) { bd = i * i + j * j; best = k; } } if (best >= 0) return best; } return -1; }
+  flat(f, x0, z0, x1, z1) {
+    const g = this.ok[f], s = this.snap(f, x0, z0), e = this.snap(f, x1, z1); if (s < 0 || e < 0) return null; const t = ++this.t, nz = this.nz, ea = Math.floor(e / nz), eb = e % nz, H = [], push = (p, c) => { let i = H.length; H.push([p, c]); while (i) { const q = (i - 1) >> 1; if (H[q][0] <= H[i][0]) break; [H[q], H[i]] = [H[i], H[q]]; i = q; } }, pop = () => { const r = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let m = i, a = 2 * i + 1; if (a < H.length && H[a][0] < H[m][0]) m = a; if (a + 1 < H.length && H[a + 1][0] < H[m][0]) m = a + 1; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return r; };
+    this.g[s] = 0; this.mark[s] = t; this.from[s] = -1; push(0, s);
+    while (H.length) { const [p, c] = pop(); if (c === e) { const P = []; let k = e; while (k >= 0) { P.push(this.xz(k)); k = this.from[k]; } P.reverse(); return this.pull(f, P); } const a = Math.floor(c / nz), b = c % nz, gc = this.g[c]; if (p - Math.hypot(a - ea, b - eb) > gc + 0.01) continue; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; const A = a + i, B = b + j; if (A < 0 || B < 0 || A >= this.nx || B >= nz) continue; const k = A * nz + B; if (!g[k] || (i && j && (!g[a * nz + B] || !g[A * nz + b]))) continue; const v = gc + (i && j ? 1.4142 : 1); if (this.mark[k] !== t || v < this.g[k] - 1e-4) { this.mark[k] = t; this.g[k] = v; this.from[k] = c; push(v + Math.hypot(A - ea, B - eb), k); } } }
+    return null;
+  }
+  see(f, a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / (CELL * 0.5)), g = this.ok[f]; for (let i = 0; i <= n; i++) if (!g[this.at(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)]) return false; return true; }
+  pull(f, P) { const o = [P[0]]; let i = 0; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 40); while (j > i + 1 && !this.see(f, P[i], P[j])) j--; o.push(P[j]); i = j; } return o; }
+  // Way points [x, y, z] from one floor to another.
+  path(f0, x0, z0, f1, x1, z1) {
+    const out = [], FH = this.h.FH; let f = f0, x = x0, z = z0;
+    while (f !== f1) { const up = f1 > f, z2 = up ? this.lo : this.hi, z3 = up ? this.hi : this.lo, p = this.flat(f, x, z, this.sx, z2); if (!p) return null; for (const [a, b] of p) out.push([a, f * FH, b]); out.push([this.sx, f * FH, up ? this.lo + 0.3 : this.hi - 0.3]); f += up ? 1 : -1; out.push([this.sx, f * FH, up ? this.hi - 0.3 : this.lo + 0.3]); x = this.sx; z = z3; }
+    const p = this.flat(f, x, z, x1, z1); if (!p) return null; for (const [a, b] of p) out.push([a, f * FH, b]); return out;
+  }
+}

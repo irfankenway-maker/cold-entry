@@ -1,0 +1,26 @@
+// Decides who is in the house and what they are doing when the door opens.
+import { CATALOG } from './catalog.js';
+export function populate(house, r, opt = {}) {
+  const lv = opt.level ?? 1, armed = r.int(3, 4) + lv, calm = r.int(1, 2) + (house.n > 2 ? 1 : 0), rooms = house.rooms.filter((q) => !['wc', 'hall'].includes(q.type)), upper = house.rooms.filter((q) => q.type === 'hall' && q.f > 0);
+  const put = (q, kind, role) => {
+    const taken = house.people.filter((p) => p.room === q.id), items = house.items.filter((i) => i.room === q.id), solid = items.filter((i) => !['small', 'thin'].includes(i.form)), i = q.in, st = house.stair;
+    const clear = (x, z, R = 0.3) => x > i.x0 + R && x < i.x1 - R && z > i.z0 + R && z < i.z1 - R && !solid.some((s) => { const dx = Math.max(s.foot.x0 - x, 0, x - s.foot.x1), dz = Math.max(s.foot.z0 - z, 0, z - s.foot.z1); return dx * dx + dz * dz < R * R; }) && !taken.some((p) => Math.hypot(p.x - x, p.z - z) < 0.8) && !(q.type === 'hall' && x < st.x1 + 0.3 && z > st.a - 0.2 && z < st.a + st.run + 0.2);
+    const door = q.doors.map((id) => { const d = house.doors[id], s = (d.s0 + d.s1) / 2; return d.axis === 'x' ? [d.at, s] : [s, d.at]; }), far = (x, z) => Math.min(...door.map(([a, b]) => Math.hypot(a - x, b - z)));
+    const look = (x, z) => { const [a, b] = door.reduce((m, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(m[0] - x, m[1] - z) ? p : m)); return Math.atan2(a - x, b - z); };
+    const make = (x, z, yaw, pose, y = 0, it) => { house.people.push({ id: house.people.length, kind, role, room: q.id, f: q.f, x, y: q.y + y, z, yaw, pose, item: it?.id }); return true; };
+    const seat = r.shuffle(solid.filter((s) => CATALOG[s.k].seat && !house.people.some((p) => p.item === s.id)));
+    if (role === 'sleep' || role === 'rest') for (const s of seat) { if (CATALOG[s.k].form === 'bed') { if (role === 'sleep' || r.chance(0.4)) { const wide = CATALOG[s.k].w > 1.3 ? r.pick([-0.36, 0.36]) : 0; return make(s.x + wide * Math.cos(s.r), s.z - wide * Math.sin(s.r), s.r, 'lie', CATALOG[s.k].seat, s); } } else if (s.k !== 'daybed') return make(s.x + Math.sin(s.r) * 0.05, s.z + Math.cos(s.r) * 0.05, s.r, 'sit', CATALOG[s.k].seat, s); }
+    if (role === 'sleep' || role === 'rest') role = kind === 'calm' ? 'hide' : 'guard';
+    let best = null;
+    for (let t = 0; t < 60; t++) {
+      const x = r.range(i.x0 + 0.3, i.x1 - 0.3), z = r.range(i.z0 + 0.3, i.z1 - 0.3); if (!clear(x, z)) continue; const f = far(x, z); if (f < 1.25) continue; // nobody waits right beside a door where they can't be seen
+      const edge = Math.min(x - i.x0, i.x1 - x, z - i.z0, i.z1 - z), cover = solid.some((s) => CATALOG[s.k].h > 0.6 && Math.hypot(s.x - x, s.z - z) < 1.1) ? 1 : 0, s = role === 'hide' ? cover * 2 - edge + f * 0.3 : role === 'ambush' ? cover - edge + f * 0.2 : r();
+      if (!best || s > best.s) best = { s, x, z };
+    }
+    if (!best) return false; const y = look(best.x, best.z); return make(best.x, best.z, role === 'guard' && r.chance(0.5) ? y + r.range(-2, 2) : y, role === 'hide' ? 'crouch' : 'stand');
+  };
+  const fits = (kind) => { const beds = rooms.filter((q) => q.type.startsWith('bedroom')), rest = rooms.filter((q) => ['living', 'kitchen', 'dining', 'study'].includes(q.type)); return kind === 'calm' ? (r.chance(0.75) && beds.length ? r.pick(beds) : r.pick(rooms)) : r.chance(0.18) && upper.length ? r.pick(upper) : r.chance(0.5) && rest.length ? r.pick(rest) : r.pick(rooms); };
+  const fill = (kind, n) => { let left = n; for (let t = 0; t < 60 && left > 0; t++) { const q = fits(kind); if (house.people.filter((p) => p.room === q.id).length >= 2) continue; const v = r(), role = kind === 'calm' ? (v < 0.5 ? 'sleep' : v < 0.7 ? 'rest' : 'hide') : v < 0.3 ? 'guard' : v < 0.5 ? 'rest' : v < 0.62 ? 'sleep' : v < 0.82 ? 'ambush' : 'hide'; if (put(q, kind, role)) left--; } };
+  fill('armed', armed); fill('calm', calm);
+  for (const p of house.people) if (p.kind === 'armed') { p.gun = r.chance(0.55) ? 'rifle' : 'pistol'; p.nerve = r.range(0.2, 1); p.fake = r.chance(0.18); } else p.nerve = r.range(0, 0.6);
+}
