@@ -14,8 +14,7 @@ export function solids(h) {
   add(-0.3, (n - 1) * FH + H, -0.3, W + 0.3, (n - 1) * FH + H + 0.3, D + 0.3, 'floor', { floor: n });
   for (let f = 0; f < n - 1; f++) for (let i = 0; i < st.risers - 1; i++) { const y = f * FH + (i + 1) * st.rise, z = st.a + i * st.going; add(st.x0, f === 0 ? f * FH : Math.max(f * FH, y - 0.42), z, st.x1, y, z + st.going, 'stairs', { step: 1 }); }
   // Banisters: a rail beside each flight and around the hole on the landings.
-  const rx = st.x0 < 0.01 ? st.x1 : st.x0; h.rails = [];
-  for (let f = 0; f < n; f++) { if (f < n - 1) h.rails.push({ f, x: rx, z0: st.a, z1: st.a + st.run, y0: f * FH, y1: (f + 1) * FH, flight: true }); if (f > 0) { h.rails.push({ f, x: rx, z0: st.a, z1: st.a + st.run, y0: f * FH, y1: f * FH }); if (f === n - 1) h.rails.push({ f, z: st.a, x0: st.x0, x1: st.x1, y0: f * FH, y1: f * FH, end: true }); } }
+  h.rails = rails(h); const rx = st.x0 < 0.01 ? st.x1 : st.x0;
   for (const r of h.rails) { if (r.flight) for (let i = 0; i < st.risers - 1; i++) { const z = st.a + i * st.going, y = r.y0 + (i + 1) * st.rise; add(rx - 0.03, y - 0.1, z, rx + 0.03, y + 0.86, z + st.going, 'rail', { rail: 1 }); } else if (r.end) add(r.x0, r.y0, r.z - 0.03, r.x1, r.y0 + 0.95, r.z + 0.03, 'rail', { rail: 1 }); else add(rx - 0.03, r.y0, r.z0, rx + 0.03, r.y0 + 0.95, r.z1, 'rail', { rail: 1 }); }
   const MAT = { toilet: 'tile', basin: 'tile', bath: 'tile', fridge: 'metal', stove: 'metal', washer: 'metal', radiator: 'metal', tv: 'glass', mirror: 'glass' }, SOFT = /^(sofa|arm|bed|day|ottoman|pillows|trash)/;
   for (const i of h.items) if (!['thin', 'small'].includes(i.form) || i.k === 'wallunit' || i.k === 'tv') for (const b of i.boxes) add(...b, MAT[i.k] || (SOFT.test(i.k) ? 'cloth' : 'wood'), { item: i.id });
@@ -50,4 +49,9 @@ export class World {
     }
     return hit ? { t: best, b: hit, n: [axis === 0 ? -sx : 0, axis === 1 ? -sy : 0, axis === 2 ? -sz : 0] } : null;
   }
+}
+export function rails(h) {
+  const st = h.stair, { FH, n } = h, x = st.x0 < 0.01 ? st.x1 : st.x0, z0 = st.a, z1 = st.a + st.run, L = [];
+  for (let f = 0; f < n; f++) { if (f < n - 1) L.push({ f, x, z0, z1, y0: f * FH, y1: (f + 1) * FH, flight: true }); if (f > 0) { L.push({ f, x, z0, z1, y0: f * FH, y1: f * FH }); if (f === n - 1) L.push({ f, z: z0, x0: st.x0, x1: st.x1, y0: f * FH, y1: f * FH, end: true }); } }
+  return L;
 }

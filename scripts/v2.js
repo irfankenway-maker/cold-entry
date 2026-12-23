@@ -1,0 +1,3 @@
+(h)=>{const V=[],R=(t,f)=>h.rooms.find(q=>q.type===t&&(f===undefined||q.f===f)),at=(n,q,o,c=0,p=-.14)=>{if(!q)return;const i=q.in,C=[[i.x0+.35,i.z0+.35,i.x1,i.z1],[i.x1-.35,i.z0+.35,i.x0,i.z1],[i.x1-.35,i.z1-.35,i.x0,i.z0],[i.x0+.35,i.z1-.35,i.x1,i.z0]][c];V.push([n,C[0],q.y+1.62,C[1],Math.atan2(C[2]-C[0],C[3]-C[1]),p,o])};
+const d=h.doors[h.front],m=(d.s0+d.s1)/2; V.push(['out',m+2.2,1.3,-5.4,-.35,.08,{}]); V.push(['hall',m,1.6,.45,Math.atan2((h.W/2-m)*.3,3),-.1,{}]); V.push(['hallN',m,1.6,.45,Math.atan2((h.W/2-m)*.3,3),-.1,{nvg:1,light:2.4,ang:.6}]);
+at('kit',R('kitchen'),{},0); at('bed',R('bedroom'),{light:24},1); at('bedN',R('bedroom'),{nvg:1,light:2.4,ang:.6},1); at('bath',R('bathroom')||R('wc'),{light:24},0,-.35); at('land',R('hall',1),{},2); return V}

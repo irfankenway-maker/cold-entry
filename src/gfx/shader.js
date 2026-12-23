@@ -1,0 +1,138 @@
+// One lighting recipe for everything in the game, with switches for walls and furniture (ROOM), things that move (SH), people (SKIN) and what you hold (HELD).
+export const VERT = /* glsl */ `
+in vec4 aN;
+#ifndef PICTURE
+in vec4 aMat; in vec4 aTint;
+#endif
+#ifdef ROOM
+in vec2 aLm; uniform vec4 uBox0, uBox1, uBox2; out vec2 vLm; out vec3 vPr;
+#endif
+#ifdef HELD
+uniform mat4 uHand;
+#endif
+#include <skinning_pars_vertex>
+out vec3 vW, vN; out vec2 vUv; out vec4 vTint; flat out vec4 vMat;
+void main() {
+  vec3 transformed = position, objectNormal = aN.xyz;
+#ifdef USE_SKINNING
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+#endif
+  vec4 w = modelMatrix * vec4(transformed, 1.); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vUv = uv;
+#ifdef PICTURE
+  vTint = vec4(1.); vMat = vec4(0.);
+#else
+  vTint = vec4(aTint.rgb * aTint.rgb, aTint.a); vMat = aMat;
+#endif
+#ifdef ROOM
+  vLm = aLm; vec3 pt = clamp((w.xzy - uBox0.xyz) * vec3(uBox0.w, uBox1.xy), 0., 1.); vPr = vec3(uBox2.xy + pt.xy * uBox2.zw, pt.z);
+#endif
+#ifdef HELD
+  gl_Position = uHand * viewMatrix * w; gl_Position.z = (gl_Position.z + gl_Position.w) * .06 - gl_Position.w;
+#else
+  gl_Position = projectionMatrix * viewMatrix * w;
+#endif
+}`;
+export const LIGHT = /* glsl */ `
+struct Spot { vec3 p, d, c; vec4 k; };
+uniform vec3 uSpP, uSpD, uSpC; uniform vec4 uSpK; uniform mat4 uSpM; uniform sampler2DShadow uShadow; uniform float uShT;
+uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform float uTime, uNvg; uniform vec3 uAmb;
+float cone(float c) { float r = acos(clamp(c, -1., 1.)) / uSpK.x; float hot = exp(-r * r * uSpK.z), spill = smoothstep(1., .9, r) * (.075 + .05 * smoothstep(.35, .95, r)); return hot * (.94 + .06 * sin(r * 21.)) * smoothstep(1., .8, r) + spill; }
+float shade(vec3 w, vec3 n) { vec4 q = uSpM * vec4(w + n * (.006 + .0075 * distance(w, uSpP)), 1.); vec3 s = q.xyz / q.w * .5 + .5; if (q.w <= 0. || s.z > 1.) return 1.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; vec2 e = vec2(cos(a), sin(a)) * uShT * 1.6; s.z -= .0004; float r = texture(uShadow, s + vec3(e, 0.)) + texture(uShadow, s - vec3(e, 0.)) + texture(uShadow, s + vec3(-e.y, e.x, 0.) * .6) + texture(uShadow, s - vec3(-e.y, e.x, 0.) * .6); return r * .25; }
+float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l); float nh = max(dot(n, h), 0.), nv = max(dot(n, v), 1e-3), lh = max(dot(l, h), .05), a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (12.566 * d * d) / max(lh * lh * (a + .5), .02) * nl; }
+`;
+export const FRAG = /* glsl */ `
+#ifdef PICTURE
+uniform sampler2D uCol, uNor; uniform vec3 uTone; uniform float uRough;
+#else
+uniform sampler2DArray uCol, uNor;
+#endif
+in vec3 vW, vN; in vec2 vUv; in vec4 vTint; flat in vec4 vMat;
+#ifdef ROOM
+in vec2 vLm; in vec3 vPr; uniform sampler2D uLight; uniform sampler3D uAir; uniform vec3 uAirS;
+#else
+uniform vec3 uSH[4];
+#endif
+uniform vec3 uGlow; uniform vec4 uFog;
+${LIGHT}
+layout(location = 0) out vec4 o;
+#ifdef ROOM
+vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
+#endif
+void main() {
+#ifdef PICTURE
+  vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone; float ro = clamp(c.a * uRough, .08, 1.), me = 0.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
+  #ifdef CUT
+  if (c.a < .5) discard; ro = .62;
+  #endif
+#else
+  vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb * vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a;
+#endif
+  vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) g = -g;
+  vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = cross(dy, g), py = cross(g, dx), T = px * ux.x + py * uy.x, Bt = px * ux.y + py * uy.y; float m = max(dot(T, T), dot(Bt, Bt)); vec3 N = g;
+  if (m > 0.) { float s = inversesqrt(m); N = normalize(T * s * nn.x - Bt * s * nn.y + g * sqrt(max(.05, 1. - dot(nn, nn)))); }
+#ifdef ROOM
+  vec3 a0 = air(0.), ax = air(1.), ay = air(2.), az = air(3.);
+#else
+  vec3 a0 = uSH[0], ax = uSH[1], ay = uSH[2], az = uSH[3];
+#endif
+  vec3 sh = max(a0 + 2. * (ax * N.x + ay * N.y + az * N.z), a0 * .12), irr = sh * ao;
+#ifdef ROOM
+  if (vLm.y < .9999) { vec3 sg = max(a0 + 2. * (ax * g.x + ay * g.y + az * g.z), a0 * .12); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
+#endif
+  vec3 F0 = mix(vec3(.04), al, me), df = al * (1. - me); float nv = max(dot(N, V), 1e-3), a = ro * ro; vec3 R = reflect(-V, N), F = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
+  vec3 lum = vec3(.3, .55, .15), Ld = vec3(dot(ax, lum), dot(ay, lum), dot(az, lum)); float ll = length(Ld), l0 = max(dot(a0, lum), 1e-6), dirn = clamp(ll / l0 * 1.6, 0., 1.);
+  vec3 col = df * irr, sp = max(a0 + 3. * (ax * R.x + ay * R.y + az * R.z) * (1. - ro * .5), a0 * .08) * F * mix(1., ao, .8) * (1. - .5 * a);
+  if (ll > 1e-6) { vec3 L = Ld / ll; sp += F0 * a0 * dirn * 9. * ggx(N, V, L, max(a, .05), max(dot(N, L), 0.)); }
+  // gun light or night-vision lamp
+  if (uSpC.x + uSpC.y > 0.) {
+    vec3 l = uSpP - vW; float d2 = dot(l, l), d = sqrt(d2); l /= d; float cc = dot(-l, uSpD);
+    if (cc > uSpK.y) { float nl = max(dot(N, l), 0.); if (nl > 0.) { float s = cone(cc) / (d2 + .02);
+#ifndef HELD
+      s *= shade(vW, g);
+#endif
+      vec3 e = uSpC * s; col += df * e * nl; sp += e * F0 * ggx(N, V, l, max(a, .02), nl) * 3.14; } }
+    for (int i = 0; i < 3; i++) { vec3 q = uVp[i] - vW; float e2 = dot(q, q); q *= inversesqrt(e2); float f = (max(dot(N, q), 0.) * .75 + .25) * max(dot(-q, uVn[i]) * .8 + .2, 0.) / (e2 + .45); col += (df + F0 * .3) * uVc[i] * f * ao; }
+  }
+  if (uFlC.x > 0.) { vec3 l = uFlP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float nl = max(dot(N, l), 0.), k = 1. / (d2 + .15) * smoothstep(9., 3., sqrt(d2)); col += df * uFlC * (nl * .85 + .15) * k; sp += uFlC * k * F0 * ggx(N, V, l, max(a, .04), nl) * 3.14; }
+#ifdef SKINTONE
+  col += df * vec3(.30, .07, .03) * sh * .35;
+#endif
+  col += sp;
+#ifndef PICTURE
+  col += uGlow * vMat.w / 255. * (.55 + .45 * nv);
+#endif
+  o = vec4(col, 1.);
+}`;
+export const DEPTH_FRAG = /* glsl */ `
+#ifdef CUT
+uniform sampler2D uCol; in vec2 vUv;
+#endif
+layout(location = 0) out vec4 o; void main() {
+#ifdef CUT
+  if (texture(uCol, vUv).a < .5) discard;
+#endif
+  o = vec4(1.); }`;
+export const DEPTH_VERT = /* glsl */ `
+#include <skinning_pars_vertex>
+#ifdef CUT
+out vec2 vUv;
+#endif
+void main() { vec3 transformed = position, objectNormal = vec3(0., 1., 0.);
+#ifdef USE_SKINNING
+  #include <skinbase_vertex>
+  #include <skinning_vertex>
+#endif
+#ifdef CUT
+  vUv = uv;
+#endif
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(transformed, 1.); }`;
+export const GLASS_FRAG = /* glsl */ `
+in vec3 vW, vN; in vec2 vUv; in vec4 vTint; flat in vec4 vMat; in vec2 vLm; in vec3 vPr; uniform sampler3D uAir; uniform vec3 uAirS;
+${LIGHT}
+layout(location = 0) out vec4 o;
+vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
+void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N), c = max(air(0.) + 2.4 * (air(1.) * R.x + air(2.) * R.y + air(3.) * R.z), 0.) * f; float a = f * .6 + .05;
+  if (uSpC.x + uSpC.y > 0.) { vec3 l = uSpP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float cc = dot(-l, uSpD); if (cc > uSpK.y) c += uSpC * cone(cc) / (d2 + .1) * (.004 + .05 * ggx(N, V, l, .02, max(dot(N, l), 0.))); }
+  if (vMat.z > 0.) { a = .82; c += air(0.) * .5; } o = vec4(c, a); }`;
