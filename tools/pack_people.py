@@ -12,11 +12,12 @@ def mesh(name, ix, **k):
 for f in sorted(glob.glob(f'{W}/people/*.npz')):
     k = os.path.basename(f)[:-4]; z = np.load(f); J['people'][k] = {'J': z['J'].round(4).tolist(), 'tips': z['tips'].round(4).tolist()}
     for g in '01': mesh(k+g, z['i'+g], p=z['p'+g], nrm=z['n'+g], u=z['u'+g].clip(0, 1), b=z['b'+g], w=z['w'+g])
-for f, names in (('carbine', ('body', 'bolt', 'charge', 'mag', 'trigger')), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip'))):
+for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip'))):
     z = np.load(f'{W}/gun/{f}.npz')
-    for n in names: mesh(n, z[n+'_i'], p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
+    for n in names or sorted({a[:-2] for a in z.files}): mesh(n if names else f'{f}.{n}', z[n+'_i'], p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
 z = np.load(f'{W}/arms/arms.npz'); J['arms'] = {}
 for s in 'LR':
-    mesh('arm'+s, z[s+'i'], p=z[s+'p'], nrm=z[s+'n'], u=z[s+'u'], b=z[s+'b'], w=z[s+'w'], m=np.column_stack([z[s+'l'], z[s+'x'][:, 0]*127, z[s+'x'][:, 1]*255, z[s+'x'][:, 2]*255]).clip(0, 255), t=np.column_stack([np.sqrt(z[s+'t'])*255, z[s+'ao']*255]).round()); J['arms'][s] = {k: z[s+k].round(5).tolist() for k in ('J', 'tips', 'palm', 'fdir', 'across')}
+    b, w = z[s+'b'], z[s+'w'].astype(float); hand = (w*(b >= 2)).sum(1) > w.sum(1)*.1; w[(b == 0) & hand[:, None]] = 0; w = (w/w.sum(1, keepdims=True)*255).round().astype(np.uint8)  # no finger ever follows the upper arm
+    mesh('arm'+s, z[s+'i'], p=z[s+'p'], nrm=z[s+'n'], u=z[s+'u'], b=z[s+'b'], w=w, m=np.column_stack([z[s+'l'], z[s+'x'][:, 0]*127, z[s+'x'][:, 1]*255, z[s+'x'][:, 2]*255]).clip(0, 255), t=np.column_stack([np.sqrt(z[s+'t'])*255, z[s+'ao']*255]).round()); J['arms'][s] = {k: z[s+k].round(5).tolist() for k in ('J', 'tips', 'palm', 'fdir', 'across')}
 c = json.load(open(f'{W}/clips/clips.json')); o = put(np.frombuffer(open(f'{W}/clips/clips.bin', 'rb').read(), 'u1')); c['clips'] = {k: [v[0]+o]+v[1:] for k, v in c['clips'].items()}; J.update(c)
 open(f'{OUT}/data/people.bin', 'wb').write(B); json.dump(J, open(f'{OUT}/data/people.json', 'w'), separators=(',', ':')); print(len(B)/1e6, 'MB', {k: (v['n'], v['i'][1]//3) for k, v in J['mesh'].items()})

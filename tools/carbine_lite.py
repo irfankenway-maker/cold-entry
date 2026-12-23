@@ -3,7 +3,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np, bpy, bl
 d = sys.argv[1]; want = int(sys.argv[2]) if len(sys.argv) > 2 else 4200; z = np.load(d+'/carbine.npz'); bl.reset(); P, U, F, M = [], [], [], []; o = 0
-for k in ('body', 'charge', 'mag'):
+for k in ('body', 'charge', 'mag', 'can', 'dot', 'laser', 'lamp', 'grip', 'folds'):
     p, i = z[k+'_p'], z[k+'_i'].reshape(-1, 3); v, w = np.unique(np.round(p, 5), axis=0, return_inverse=True); f = w.reshape(-1)[i]; ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); P.append(v); F.append(f[ok]+o); U.append(z[k+'_u'][i[ok]].reshape(-1, 2)); M.append(z[k+'_m'][i[ok][:, 0]]); o += len(v)
 P, F, U, M = map(np.concatenate, (P, F, U, M)); me = bpy.data.meshes.new('g'); me.from_pydata(P.tolist(), [], F.tolist()); uv = me.uv_layers.new(); uv.data.foreach_set('uv', U.astype(np.float32).reshape(-1)); q = bpy.data.objects.new('g', me); bpy.context.scene.collection.objects.link(q); bpy.context.view_layer.objects.active = q; q.select_set(True)
 # Loose bits smaller than 6 mm go first: nobody sees them from across a room.

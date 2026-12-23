@@ -57,6 +57,10 @@ function finish(q, r, house) {
   };
 }
 
+// How many floors a seed gives, without planning the whole house.
+export const floorsOf = (seed) => { const r = rng(seed * 7919 + 13); r.range(5.4, 6.8); r.range(9.2, 12.4); return r.chance(0.7) ? 3 : 2; };
+// The night it is: most asleep, everyone awake, or no power at all. Only lamps change here; people are placed in people.js.
+function mood(h, m) { h.mood = m || 'normal'; if (!m || m === 'normal') return; const r = rng(h.seed * 31 + 7); for (const l of h.lamps) if (m === 'dark') l.on = false; else if (m === 'asleep') l.on = l.on && r.chance(l.tv ? 0.5 : 0.3); else if (!l.on && !l.tv) l.on = r.chance(l.main ? 0.45 : 0.3); }
 export function plan(seed, opt = {}) {
   const r = rng(seed * 7919 + 13); uid = 0;
   const W = r.range(5.4, 6.8), D = r.range(9.2, 12.4), n = opt.floors || (r.chance(0.7) ? 3 : 2), a = r.range(1.75, 3.9), e = a + RUN + 1.05, mir = r.chance(0.5);
@@ -110,7 +114,7 @@ export function plan(seed, opt = {}) {
     }
   }
   for (let f = 1; f < n; f++) house.wells.push({ f, x0: 0, x1: STAIR_W, z0: a + 0.02, z1: a + RUN });
-  settle(house); furnish(house, r); populate(house, r, opt);
+  settle(house); furnish(house, r); populate(house, r, opt); mood(house, opt.mood);
   if (mir) mirror(house);
   return house;
 }

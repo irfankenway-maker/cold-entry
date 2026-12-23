@@ -76,6 +76,20 @@ for i in range(2):
 for i in range(3): save('clink', room(modes(.14, [R.uniform(880, 1050), R.uniform(1500, 1750), R.uniform(2300, 2700)], .014, [1, .6, .3]) + lp(N(.14), 500) * env(.14, .0006, .014) * 1.8, .25, .2, 3000), .6, 44)
 save('pin', two(clack(.08, 1350, .6), bp(N(.12), 900, 3600) * env(.12, .02, .03) * .8 + np.pad(clack(.06, 980, .5), (0, int(.06 * SR))), .11, .8, 1, .32), .5, 44); save('tape', bp(N(1.), 600, 3200) * (.25 + .75 * np.clip(np.sin(2 * np.pi * 27 * T(1.) + 3 * np.sin(2 * np.pi * 2.1 * T(1.))), 0, 1)) * np.interp(T(1.), [0, .06, .8, 1], [0, 1, .7, 0]) + np.pad(lp(N(.12), 400) * env(.12, .002, .03) * 2, (int(.88 * SR), 0)), .4, 44); save('click', two(clack(.07, 1100, .5), clack(.07, 820, .5), .07, 1, .7, .2), .55, 44)
 save('swish', bp(N(.32), 300, 1800) * np.sin(np.pi * T(.32) / .32) ** 3, .35, 40)
+# The other weapons: a hushed submachine gun and pistol, a shotgun with its pump, shells going in, empty shells on the floor.
+for i in range(4):
+    d = .34; t = T(d); y = np.sin(2 * np.pi * (96 * t + 46 * .016 * (1 - np.exp(-t / .016)))) * env(d, .0008, .024) * .9; put(y, np.tanh(3 * bp(N(.1), 340, 2300 + i * 110) * env(.1, .0004, .0095)), 0, .85); put(y, hp(N(.14), 3200) * env(.14, .002, .03), .003, .10); put(y, clack(.07, R.uniform(1050, 1250)), .016, .34); put(y, clack(.08, R.uniform(760, 900)), .046, .36); put(y, lp(N(.09), 460) * env(.09, .001, .017), .046, .6); save('hush9', np.tanh(room(y, .32, .28, 2600) * 1.35), .92, 64)
+for i in range(3):
+    d = .38; t = T(d); y = np.sin(2 * np.pi * (108 * t + 60 * .016 * (1 - np.exp(-t / .016)))) * env(d, .0008, .026) * .9; put(y, np.tanh(3 * bp(N(.12), 380, 2900) * env(.12, .0004, .012)), 0, .95); put(y, hp(N(.16), 3300) * env(.16, .002, .036), .003, .13); put(y, clack(.08, R.uniform(1300, 1500)), .024, .30); put(y, clack(.09, R.uniform(950, 1100)), .07, .34); save('hushp', np.tanh(room(y, .34, .3, 2900) * 1.35), .92, 64)
+for i in range(3):
+    d = 1.15; t = T(d); y = np.tanh(6 * lp(N(d), 5200) * env(d, .0002, .015)) * .9 + np.tanh(4 * lp(N(d), 1500 - i * 120) * env(d, .0006, .075)) * 1.15 + np.sin(2 * np.pi * (47 * t + 100 * .03 * (1 - np.exp(-t / .03)))) * env(d, .0008, .1) * 1.9 + lp(N(d), 600) * env(d, .01, .26) * 1.1; save('shotgun', np.tanh(room(y, .85, .5, 3400) * 1.5), .98, 80)
+for i in range(2):
+    slide = lambda d, a, b: bp(N(d), a, b) * np.sin(np.pi * np.clip(T(d) / d, 0, 1)) ** .6
+    save('pumpback', room(two(slide(.085, 500, 2600) * .9, clack(.12, R.uniform(620, 690)) * .9 + lp(N(.12), 420) * env(.12, .001, .02) * 2.4, .06, .45, 1, .26), .2, .18, 3200), .8, 48); save('pumpfwd', room(two(slide(.08, 600, 3000) * .9, clack(.13, R.uniform(780, 860)) + lp(N(.13), 480) * env(.13, .0008, .022) * 2.6, .055, .45, 1.1, .28), .2, .18, 3400), .85, 48)
+for i in range(3): save('shellin', room(two(bp(N(.11), 420, 2200) * env(.11, .02, .035), clack(.09, R.uniform(560, 660), .5) * .8 + lp(N(.09), 380) * env(.09, .001, .017) * 1.8, .085, .5, .9, .24), .2, .16, 2800), .6, 44)
+for i in range(3):
+    y = np.zeros(int(.3 * SR)); [put(y, modes(.1, [R.uniform(420, 520), R.uniform(900, 1050)], .011, [1, .5]) + bp(N(.1), 700, 2600) * env(.1, .0004, .005) * .8, a, g) for a, g in ((0, 1), (.075, .5), (.13, .28))]; save('hull', y, .45, 40)
+save('slide', room(two(clack(.07, 1250, .8), clack(.1, 900) + lp(N(.1), 520) * env(.1, .0008, .017) * 1.8, .04, .45, 1.1, .26), .2, .18), .75, 48); save('sling', bp(N(.34), 260, 2400) * np.sin(np.pi * T(.34) / .34) ** 2 * (1 + .5 * np.sin(2 * np.pi * 11 * T(.34))) + np.pad(clack(.09, 700, .5) * .35, (int(.19 * SR), int(.06 * SR))), .4, 40)
 def enc(a): y, br = a; return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', f'{br}k', '-f', 'ogg', '-'], input=y.tobytes(), stdout=subprocess.PIPE, check=True).stdout
 idx = {}; pack = bytearray(); L = [(k, i, a) for k, v in bank.items() for i, a in enumerate(v)]
 with ThreadPoolExecutor(4) as ex:

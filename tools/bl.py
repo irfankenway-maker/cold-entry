@@ -23,8 +23,9 @@ def lathe(prof, n=24, mat='paint', tint=(1,1,1), at=(0,0,0), axis='z'):
     for i in range(n):
         j = (i+1) % n
         for q in range(k-1): f.append((i*k+q, j*k+q, j*k+q+1, i*k+q+1))
-    if prof[0][0] > 1e-5: f.append(tuple(i*k for i in range(n))[::-1])
-    if prof[-1][0] > 1e-5: f.append(tuple(i*k+k-1 for i in range(n)))
+    shut = prof[0] == prof[-1]  # a ring has no ends to close
+    if prof[0][0] > 1e-5 and not shut: f.append(tuple(i*k for i in range(n))[::-1])
+    if prof[-1][0] > 1e-5 and not shut: f.append(tuple(i*k+k-1 for i in range(n)))
     if axis == 'x': v = [(z, y, -x) for x, y, z in v]
     if axis == 'y': v = [(x, z, -y) for x, y, z in v]
     o = obj('l', [(x+at[0], y+at[1], z+at[2]) for x, y, z in v], f, mat, tint)

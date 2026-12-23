@@ -21,8 +21,7 @@ def lathe(prof, n=24, mat=BLACK, at=(0, 0, 0), axis='Y'):
     if axis == 'X': o.data.transform(Matrix.Rotation(math.pi/2, 4, 'Y'))
     o.data.transform(Matrix.Translation(at)); return o
 def pin(x, y, z, r, d, mat=STEEL, slot=True, piece='body'):
-    s = 1 if x > 0 else -1; o = [lathe([(0, -d), (r, -d), (r, d*.55), (r*.82, d), (0, d)], 14, mat, (x, y, z), 'X')]
-    if s < 0: o = [lathe([(0, d), (r, d), (r, -d*.55), (r*.82, -d), (0, -d)][::-1], 14, mat, (x, y, z), 'X')]
+    s = 1 if x > 0 else -1; o = [lathe([(0, -d), (r, -d), (r, d*.55), (r*.82, d), (0, d)] if s > 0 else [(0, -d), (r*.82, -d), (r, -d*.55), (r, d), (0, d)], 14, mat, (x, y, z), 'X')]
     if slot: o.append(box(x-(0 if s > 0 else d*1.06), y-r*.62, z-r*.13, x+(d*1.06 if s > 0 else 0), y+r*.62, z+r*.13, DARK))
     return [P(q, piece) for q in o]
 def rail(y0, y1, z, mat=BLACK, w=.0106):
@@ -63,28 +62,55 @@ def build():
         for q in (.76, -.76): T.append(move(ey([(-.0033, -.034), (.0033, -.034), (.0033, -.01), (-.0033, -.01)], -.0125, .0125, DARK, .0025, 3), y=y+.007, ry=q))
     cut(hg, *T); A(hg); O += rail(.2, .436, .0245)
     for x in (-.0212, .0212): O += pin(x, .2075, .009, .0034, .0011)+pin(x, .2075, -.009, .0034, .0011)
-    # Barrel, gas block, suppressor
-    A(cyl(.0096, .19, .47, STEEL, n=24)); A(cyl(.0118, .335, .357, STEEL)); A(cyl(.0036, .2, .345, STEEL, z=.0132, n=10))
+    # Barrel, gas block, suppressor. From here on, things that can be taken off are pieces of their own.
+    A(cyl(.0096, .19, .47, STEEL, n=24)); A(cyl(.0118, .335, .357, STEEL)); A(cyl(.0036, .2, .345, STEEL, z=.0132, n=10)); at = [len(O)]
+    def done(name):
+        for o in O[at[0]:]:
+            if 'piece' not in o: o['piece'] = name
+        at[0] = len(O)
     pr = [(0, .4445), (.0125, .4445), (.0142, .446), (.0142, .459), (.0186, .4625)]+[(.0186, .4685), (.0179, .4692), (.0179, .4712), (.0186, .472)]+[(.0186, .497), (.0181, .4976), (.0181, .4984), (.0186, .499)]+[(.0186, .603), (.0181, .6036), (.0181, .605), (.0186, .6056), (.0186, .6215), (.0168, .6245), (.0098, .6248), (.0068, .6225), (.0042, .6225), (.0042, .605), (0, .605)]; A(lathe(pr, 40, 'can'))
     for a in np.arange(0, 6.2, math.pi/8): A(move(box(-.0011, .4465, .0134, .0011, .4585, .0153, 'can', bevel=.0003, seg=1), ry=a))
     for a in np.arange(0, 6.2, math.pi/3): A(move(box(-.0019, .6235, .0112, .0019, .6255, .0162, DARK), ry=a))
+    done('can')
+    # Flash hider with three prongs, for a bare muzzle
+    A(lathe([(0, .452), (.0112, .452), (.0118, .4528), (.0118, .468), (.0104, .4695), (.0104, .474), (.0052, .474), (0, .472)], 24, STEEL)); A(cyl(.0048, .4725, .4745, DARK, n=14))
+    for a in (0, 2.094, 4.189): A(move(ey([(-.0052, .0048), (.0052, .0048), (.0064, .0086), (.0048, .0114), (0, .0121), (-.0048, .0114), (-.0064, .0086)], .4725, .509, STEEL, .0008), ry=a+.35))
+    for a in np.arange(0, 6.2, math.pi/6): A(move(box(-.0009, .454, .0108, .0009, .466, .0124, STEEL, bevel=.0003, seg=1), ry=a))
+    done('hider')
     # Closed red dot sight on a riser
     z0 = .0302; A(ey([(-.0125, z0-.0045), (.0125, z0-.0045), (.0125, z0+.0055), (.0085, z0+.0125), (.0085, z0+.0225), (-.0085, z0+.0225), (-.0085, z0+.0125), (-.0125, z0+.0055)], .0885, .1365, BLACK, .0012)); c = z0+.0445
     body = ey(oct_(.0182, .0192, .0062), .086, .1395, BLACK, .0013, 3); move(body, z=c); inner = ey(oct_(.0136, .0132, .0042), .07, .16, DARK, .0012, 2); move(inner, z=c+.0012); cut(body, inner); A(body); hood = ey(oct_(.0192, .0202, .0066), .1325, .1425, BLACK, .001); move(hood, z=c); i2 = ey(oct_(.0142, .0138, .0044), .12, .16, DARK); move(i2, z=c+.0012); cut(hood, i2); A(hood); h2 = ey(oct_(.0192, .0202, .0066), .083, .092, BLACK, .001); move(h2, z=c); i3 = ey(oct_(.0142, .0138, .0044), .07, .1, DARK); move(i3, z=c+.0012); cut(h2, i3); A(h2)
     A(lathe([(0, 0), (.0068, 0), (.0068, .004), (.0058, .0052), (0, .0052)], 20, BLACK, (.0178, .113, c-.004), 'X')); [A(box(-.0205, .1+i*.013, c-.0085, -.0178, .108+i*.013, c-.0015, RUBBER, bevel=.0012)) for i in range(2)]; A(box(-.0168, .1, z0-.003, -.0118, .127, z0+.0045, BLACK, bevel=.001)); O += pin(.0128, .1055, z0+.001, .0042, .0032)+pin(.0128, .1235, z0+.001, .0042, .0032)
+    done('dot')
+    # Open sight: one wide window in a thin frame
+    A(box(-.0165, .083, z0-.0035, .0165, .143, z0+.0085, BLACK, bevel=.0016)); A(box(-.0185, .088, z0+.004, -.0155, .118, z0+.0145, BLACK, bevel=.0012)); A(box(-.0135, .0865, z0+.0075, .0135, .1395, z0+.0165, BLACK, bevel=.0022)); w = ey([(-.0205, z0+.012), (.0205, z0+.012), (.0205, z0+.052), (.0145, z0+.0605), (-.0145, z0+.0605), (-.0205, z0+.052)], .1175, .1425, BLACK, .0014, 3); cut(w, ey([(-.0172, z0+.0195), (.0172, z0+.0195), (.0172, z0+.0505), (.0128, z0+.0572), (-.0128, z0+.0572), (-.0172, z0+.0505)], .1, .16, DARK, .002, 2)); A(w)
+    A(side([(.0945, z0+.0155), (.118, z0+.0155), (.118, z0+.027)], -.0195, -.0165, BLACK, .0008, 1)); A(side([(.0945, z0+.0155), (.118, z0+.0155), (.118, z0+.027)], .0165, .0195, BLACK, .0008, 1)); [A(box(-.0172, .0925+i*.0105, z0+.0052, -.0162+.0-.0025, .0995+i*.0105, z0+.0125, RUBBER, bevel=.0012)) for i in range(2)]; O += pin(.0165, .096, z0+.0025, .0045, .0034, piece='holo')+pin(.0165, .128, z0+.0025, .0045, .0034, piece='holo'); A(cyl(.0052, .0815, .0868, BLACK, 0, z0+.0118, 16)); A(box(-.0088, .101, z0+.0162, .0088, .1125, z0+.0172, RUBBER, bevel=.0004, seg=1))
+    done('holo')
     # Laser and infrared lamp box, on the rail at the front
     A(box(-.0292, .332, z0+.0012, .0292, .401, z0+.0225, TAN, bevel=.0026, seg=3)); A(box(-.0115, .336, z0-.0045, .0115, .397, z0+.002, BLACK, bevel=.0008)); A(box(-.0158, .3305, z0+.0222, .0158, .374, z0+.0268, TAN, bevel=.0016)); A(box(-.0135, .34, z0+.0262, .0135, .354, z0+.0282, RUBBER, bevel=.0008))
     for x, r in ((-.0185, .0074), (.0008, .0052), (.0185, .0082)): A(lathe([(0, .3985), (r*.76, .3985), (r*.76, .4065), (r, .4065), (r, .3995), (r*1.12, .398), (r*1.12, .395), (0, .395)][::-1], 22, BLACK, (x, 0, z0+.0118))); A(cyl(r*.76, .3975, .3995, GLASS, x, z0+.0118, 18, .0002))
     A(lathe([(0, -.0055), (.0075, -.0055), (.0075, .0055), (0, .0055)], 18, BLACK, (.0292, .349, z0+.0118), 'X')); A(tube([(-.026, .333, z0+.012), (-.03, .322, z0+.008), (-.0285, .3, z0-.004), (-.0245, .283, z0-.006), (-.0148, .272, z0-.0005)], .0019, 8, RUBBER)); A(box(-.0165, .238, z0+.0002, .0165, .278, z0+.0062, RUBBER, bevel=.0018)); [A(box(-.0118, .243+i*.0058, z0+.0058, .0118, .2458+i*.0058, z0+.0073, RUBBER, bevel=.0005, seg=1)) for i in range(5)]
+    done('laser')
     # White light on the right side
     lx, lz = .0375, .0035; A(lathe([(0, .3225), (.0086, .3225), (.0098, .3245), (.0098, .3285), (.0118, .3305), (.0118, .39), (.0129, .394), (.0142, .407), (.0142, .4255), (.0122, .4262), (.0116, .4205), (0, .4205)], 32, BLACK, (lx, 0, lz)))
     for i in range(6): A(lathe([(.0112, .3385+i*.0068), (.0124, .3392+i*.0068), (.0124, .3422+i*.0068), (.0112, .3429+i*.0068)], 28, BLACK, (lx, 0, lz)))
     A(cyl(.0114, .4195, .4222, GLASS, lx, lz, 24, .0004)); A(cyl(.0066, .3165, .3235, RUBBER, lx, lz, 18, .0015)); A(box(.0195, .345, lz-.007, lx-.006, .379, lz+.007, BLACK, bevel=.0014)); A(box(.0205, .35, lz-.0095, .0255, .374, lz+.0095, BLACK, bevel=.001))
+    done('lamp')
     # Upright front grip
     A(side([(.268, -.0225), (.3155, -.0225), (.3155, -.0285), (.3065, -.0325), (.3055, -.083), (.3025, -.0885), (.281, -.0885), (.278, -.083), (.277, -.0325), (.268, -.0285)], -.0118, .0118, RUBBER, .0048, 4))
     for i in range(7): A(side([(.2765, -.0395-i*.0066), (.307, -.0395-i*.0066), (.307, -.0425-i*.0066), (.2765, -.0425-i*.0066)], -.0124, .0124, RUBBER, .0012, 1))
+    done('grip')
+    # Slanted front grip
+    A(side([(.212, -.0225), (.312, -.0225), (.312, -.0275), (.3055, -.0315), (.2985, -.0455), (.291, -.0535), (.2835, -.0545), (.2305, -.0335), (.2145, -.0295)], -.0122, .0122, POLY, .0042, 4))
+    for i in range(6): A(move(box(-.0126, -.0022, -.0011, .0126, .0022, .0016, RUBBER, bevel=.0007, seg=1), y=.2395+i*.0082, z=-.0376-i*.00325, rx=-.38))
+    done('slant')
+    # Sights that fold up, for a gun without a red dot: a ring at the back, a post between two ears at the front
+    A(box(-.0105, .012, z0-.003, .0105, .045, z0+.0055, BLACK, bevel=.0014)); A(side([(.0245, z0+.004), (.0335, z0+.004), (.0322, z0+.018), (.0305, z0+.0292), (.0275, z0+.0292), (.0258, z0+.018)], -.0036, .0036, BLACK, .0009)); A(lathe([(.0056, .0268), (.0076, .0268), (.0082, .0276), (.0082, .0304), (.0076, .0312), (.0056, .0312), (.0056, .0268)], 40, BLACK, (0, 0, z0+.0357))); A(lathe([(0, -.003), (.0052, -.003), (.0052, .003), (0, .003)], 16, BLACK, (.0036, .029, z0+.0135), 'X')); done('rear')
+    A(box(-.0105, .409, z0-.003, .0105, .4335, z0+.0055, BLACK, bevel=.0014)); [A(side([(.414, z0+.004), (.4285, z0+.004), (.4255, z0+.03), (.4225, z0+.0465), (.4185, z0+.0465), (.4165, z0+.03)], x, x+.0026, BLACK, .0008, 1)) for x in (-.0098, .0072)]; A(box(-.0074, .4155, z0+.004, .0074, .427, z0+.0205, BLACK, bevel=.0012)); A(cyl(.00105, 0, .0165, STEEL, n=8, ch=.0002)); move(O[-1], rx=math.pi/2); move(O[-1], y=.421, z=z0+.0194); done('front')
     # Folded back-up sights and a sling loop
     A(box(-.0105, .012, z0-.003, .0105, .045, z0+.0055, BLACK, bevel=.0014)); A(box(-.0075, .015, z0+.0045, .0075, .0385, z0+.0085, BLACK, bevel=.001)); A(box(-.0105, .409, z0-.003, .0105, .4335, z0+.0055, BLACK, bevel=.0014)); A(tube([(-.0212, .409, -.004), (-.0275, .409, -.004), (-.0288, .412, -.004), (-.0288, .421, -.004), (-.0275, .424, -.004), (-.0212, .424, -.004)], .0014, 8, STEEL))
+    for o in O[at[0]:-1]: o['piece'] = 'folds'
+    at[0] = len(O)
     # Magazine: curved, ribbed, with a round showing at the top
     prof = []; n = 12
     for i in range(n+1): t = i/n; prof.append((.1212+.030*t*t+.0004, -.028-.158*t+.004*t*t))
@@ -99,6 +125,8 @@ def build():
 TEXT = [('KR-4', -.0149, .183, -.0095, .0085, -1), ('CAL 5.56  SAFE  SEMI', -.0129, .108, -.0415, .0036, -1), ('SN 0417-22', .0129, .032, -.0405, .0038, 1), ('HOLLOWAY ARMS', .0149, .006, -.0105, .0046, 1)]
 MATS = {  # colour, metal look, roughness, how strongly edges wear, colour of the metal below, grain
     'anod': ((.028, .029, .031), .5, .8, (.36, .36, .37), .05), 'poly': ((.022, .0225, .023), .62, .3, (.07, .07, .07), .14), 'rubber': ((.0155, .0155, .016), .82, .15, (.05, .05, .05), .22), 'steel': ((.05, .05, .052), .38, .9, (.42, .42, .43), .03), 'can': ((.034, .031, .029), .46, .7, (.3, .27, .25), .06), 'tan': ((.155, .112, .068), .58, .45, (.33, .3, .27), .05), 'brass': ((.55, .36, .12), .3, .2, (.75, .55, .25), .01), 'copper': ((.42, .19, .09), .32, .2, (.7, .4, .22), .01), 'void': ((.004, .004, .004), .8, 0, (.1, .1, .1), .0), 'glass': ((.012, .01, .02), .05, 0, (.1, .1, .1), .0), 'white': ((.5, .5, .5), .5, 0, (.5, .5, .5), 0.)}
+# What can be taken off is baked well away from the gun, so it leaves no shadow behind.
+AWAY = {'can': .3, 'hider': .45, 'dot': .6, 'holo': .75, 'laser': .9, 'lamp': 1.05, 'grip': 1.2, 'slant': 1.35, 'rear': 1.5, 'front': 1.5, 'folds': 1.65}
 METAL = {'anod': .55, 'steel': .8, 'can': .6, 'brass': 1, 'copper': 1}
 def shader(name, mode):
     c, ro, wear, under, grain = MATS[name]; m = bpy.data.materials.new(name+mode); m.use_nodes = True; t = m.node_tree; N = t.nodes; L = t.links; N.clear(); new = N.new; out = new('ShaderNodeOutputMaterial'); geo = new('ShaderNodeNewGeometry'); obj = new('ShaderNodeTexCoord')
@@ -122,10 +150,11 @@ def shader(name, mode):
     else:
         r = math_('ADD', ro, math_('MULTIPLY', math_('SUBTRACT', noise(55, 6), .5), .34 if name != 'glass' else 0)); r = math_('ADD', r, math_('MULTIPLY', dust, .22 if name != 'glass' else 0)); r = math_('SUBTRACT', r, math_('MULTIPLY', W, .16), True); L.new(r, em.inputs[0])
     L.new(em.outputs[0], out.inputs[0]); return m
-def main(out, N=2048, name='carbine', make=None, text=TEXT):
+def main(out, N=2048, name='carbine', make=None, text=TEXT, away=AWAY):
     os.makedirs(out, exist_ok=True); bl.reset(); O = (make or build)();
     for o in O:
         if 'piece' not in o: o['piece'] = 'body'
+        if o['piece'] in away: move(o, x=away[o['piece']])
     pieces = sorted({o['piece'] for o in O}); names = sorted({o['mat'] for o in O}); sc = bpy.context.scene
     for o in O:
         me = o.data; a = me.attributes.new('piece', 'INT', 'FACE'); a.data.foreach_set('value', [pieces.index(o['piece'])]*len(me.polygons)); me.materials.clear(); a = me.attributes.new('stuff', 'INT', 'FACE'); a.data.foreach_set('value', [names.index(o['mat'])]*len(me.polygons))
@@ -156,6 +185,6 @@ def main(out, N=2048, name='carbine', make=None, text=TEXT):
     Image.fromarray((np.dstack([srgb(c), imgs['r'][..., :1]]).clip(0, 1)*255+.5).astype(np.uint8), 'RGBA').save(f'{out}/{name}.col.png', compress_level=1); n = imgs['n']; Image.fromarray((np.dstack([n[..., 0]]*3+[n[..., 1]]).clip(0, 1)*255+.5).astype(np.uint8), 'RGBA').save(f'{out}/{name}.nor.png', compress_level=1)
     p, n, u, mi = bl.arrays(o, 32); u = u.copy(); u[:, 1] = 1-u[:, 1]; pc = np.zeros(len(o.data.polygons), np.int32); o.data.attributes['piece'].data.foreach_get('value', pc); pc = np.repeat(pc, 3); res = {}; o.data.calc_loop_triangles()
     for k, piece in enumerate(pieces):
-        s = pc == k; mt = np.array([METAL.get(names[i], 0) for i in mi[s]]); ix, (a, b, c_, d) = bl.weld(p[s], n[s], u[s], mt[:, None]); res.update({piece+'_p': bl.yup(a).astype(np.float32), piece+'_n': bl.yup(b).astype(np.float32), piece+'_u': c_.astype(np.float32), piece+'_m': d.astype(np.float32), piece+'_i': ix}); print(piece, len(ix)//3, 'tris', len(a), 'verts', np.round(a.min(0), 3), np.round(a.max(0), 3))
+        s = pc == k; p[s, 0] -= away.get(piece, 0); mt = np.array([METAL.get(names[i], 0) for i in mi[s]]); ix, (a, b, c_, d) = bl.weld(p[s], n[s], u[s], mt[:, None]); res.update({piece+'_p': bl.yup(a).astype(np.float32), piece+'_n': bl.yup(b).astype(np.float32), piece+'_u': c_.astype(np.float32), piece+'_m': d.astype(np.float32), piece+'_i': ix}); print(piece, len(ix)//3, 'tris', len(a), 'verts', np.round(a.min(0), 3), np.round(a.max(0), 3))
     np.savez(f'{out}/{name}.npz', **res)
 if __name__ == '__main__': main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 2048)

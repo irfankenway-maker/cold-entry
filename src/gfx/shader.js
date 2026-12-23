@@ -59,6 +59,9 @@ float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l)
 export const FRAG = /* glsl */ `
 #ifdef PICTURE
 uniform sampler2D uCol, uNor; uniform vec3 uTone; uniform float uRough;
+#ifdef PAINT
+uniform vec4 uPaint;
+#endif
 #else
 uniform sampler2DArray uCol, uNor;
 #endif
@@ -77,6 +80,9 @@ vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z 
 void main() {
 #ifdef PICTURE
   vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone; float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
+  #ifdef PAINT
+  { float L = dot(al, vec3(.3, .55, .15)), k = uPaint.a * smoothstep(.0165, .0205, L) * (1. - smoothstep(.07, .16, L)); al = mix(al, uPaint.rgb * clamp(L / .029, .35, 1.9), k); me *= 1. - .75 * k; } // paint goes on the dark metal; rubber and worn edges stay
+  #endif
   #ifdef CUT
   if (c.a < .5) discard; ro = .62;
   #endif

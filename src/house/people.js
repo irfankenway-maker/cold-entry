@@ -1,5 +1,7 @@
 // Decides who is in the house and what they are doing when the door opens.
 import { CATALOG } from './catalog.js';
+// How likely each thing is, one after the other: guard, rest, sleep, ambush, and the rest hide. Residents: sleep, rest, and the rest hide.
+const ROLES = { normal: { armed: [0.3, 0.5, 0.62, 0.82], calm: [0.5, 0.7] }, asleep: { armed: [0.14, 0.3, 0.84, 0.92], calm: [0.88, 0.95] }, awake: { armed: [0.46, 0.56, 0.56, 0.88], calm: [0.08, 0.5] }, dark: { armed: [0.36, 0.5, 0.6, 0.84], calm: [0.5, 0.66] } };
 export function populate(house, r, opt = {}) {
   const lv = opt.level ?? 1, armed = r.int(3, 4) + lv, calm = r.int(1, 2) + (house.n > 2 ? 1 : 0), rooms = house.rooms.filter((q) => !['wc', 'hall'].includes(q.type)), upper = house.rooms.filter((q) => q.type === 'hall' && q.f > 0);
   const put = (q, kind, role) => {
@@ -19,8 +21,8 @@ export function populate(house, r, opt = {}) {
     }
     if (!best) return false; const y = look(best.x, best.z); return make(best.x, best.z, role === 'guard' && r.chance(0.5) ? y + r.range(-2, 2) : y, role === 'hide' ? 'crouch' : 'stand');
   };
-  const fits = (kind) => { const beds = rooms.filter((q) => q.type.startsWith('bedroom')), rest = rooms.filter((q) => ['living', 'kitchen', 'dining', 'study'].includes(q.type)); return kind === 'calm' ? (r.chance(0.75) && beds.length ? r.pick(beds) : r.pick(rooms)) : r.chance(0.18) && upper.length ? r.pick(upper) : r.chance(0.5) && rest.length ? r.pick(rest) : r.pick(rooms); };
-  const fill = (kind, n) => { let left = n; for (let t = 0; t < 60 && left > 0; t++) { const q = fits(kind); if (house.people.filter((p) => p.room === q.id).length >= 2) continue; const v = r(), role = kind === 'calm' ? (v < 0.5 ? 'sleep' : v < 0.7 ? 'rest' : 'hide') : v < 0.3 ? 'guard' : v < 0.5 ? 'rest' : v < 0.62 ? 'sleep' : v < 0.82 ? 'ambush' : 'hide'; if (put(q, kind, role)) left--; } };
+  const fits = (kind) => { const beds = rooms.filter((q) => q.type.startsWith('bedroom')), rest = rooms.filter((q) => ['living', 'kitchen', 'dining', 'study'].includes(q.type)); if (opt.mood === 'asleep' && r.chance(0.72)) { const q = rooms.filter((o) => house.items.some((i) => i.room === o.id && (CATALOG[i.k].form === 'bed' || i.k === 'sofa'))); if (q.length) return r.pick(q); } return kind === 'calm' ? (r.chance(0.75) && beds.length ? r.pick(beds) : r.pick(rooms)) : r.chance(0.18) && upper.length ? r.pick(upper) : r.chance(0.5) && rest.length ? r.pick(rest) : r.pick(rooms); };
+  const fill = (kind, n) => { let left = n; for (let t = 0; t < 60 && left > 0; t++) { const q = fits(kind); if (house.people.filter((p) => p.room === q.id).length >= 2) continue; const v = r(), [a, b, c, d] = (ROLES[opt.mood] || ROLES.normal)[kind], role = kind === 'calm' ? (v < a ? 'sleep' : v < b ? 'rest' : 'hide') : v < a ? 'guard' : v < b ? 'rest' : v < c ? 'sleep' : v < d ? 'ambush' : 'hide'; if (put(q, kind, role)) left--; } };
   fill('armed', armed); fill('calm', calm);
   for (const p of house.people) if (p.kind === 'armed') { p.gun = r.chance(0.55) ? 'rifle' : 'pistol'; p.nerve = r.range(0.2, 1); p.fake = r.chance(0.18); } else p.nerve = r.range(0, 0.6);
 }

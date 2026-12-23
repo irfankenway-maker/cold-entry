@@ -7,7 +7,7 @@ export const B = {};
 const smooth = (t) => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Cast {
   async load(stage, base, progress = () => {}) {
-    this.stage = stage; const pics = ['a1', 'a2', 'a3', 'a4', 'c1', 'c2', 'c3', 's1', 's2', 's3', 'carbine', 'enemy', 'gear'], files = pics.flatMap((k) => [`tex/${k}.col.ktx2`, `tex/${k}.nor.ktx2`]); let got = 0; const one = (p) => p.then((r) => { progress(++got / (files.length + 2)); return r; });
+    this.stage = stage; const pics = ['a1', 'a2', 'a3', 'a4', 'c1', 'c2', 'c3', 's1', 's2', 's3', 'carbine', 'enemy', 'gear', 'smg', 'shotgun', 'pistol'], files = pics.flatMap((k) => [`tex/${k}.col.ktx2`, `tex/${k}.nor.ktx2`]); let got = 0; const one = (p) => p.then((r) => { progress(++got / (files.length + 2)); return r; });
     const [J, buf, ...T] = await Promise.all([one(fetch(base + named('data/people.json')).then((r) => r.json())), one(fetch(base + named('data/people.bin')).then((r) => r.arrayBuffer())), ...files.map((f) => one(stage.ktx.loadAsync(base + named(f))))]);
     const an = Math.min(8, stage.r.capabilities.getMaxAnisotropy()); T.forEach((t, i) => { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; stage.r.initTexture(t); });
     this.tex = {}; pics.forEach((k, i) => (this.tex[k] = [T[i * 2], T[i * 2 + 1]])); this.J = J; this.buf = buf; this.geos = {}; J.bones.forEach((n, i) => (B[n] = i)); this.n = J.bones.length; this.par = J.parent; this.clips = {};
