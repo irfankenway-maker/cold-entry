@@ -1,0 +1,3 @@
+async (h)=>{const q=h.rooms.find(q=>q.type==='living'),i=q.in,cx=(i.x0+i.x1)/2,cz=(i.z0+i.z1)/2,y=q.y; const w=i.x1-i.x0,d=i.z1-i.z0;
+const X=(k)=>i.x0+w*k,Z=(k)=>i.z0+d*k; await folk([['a1','rifle','ready','aim',X(.7),y,Z(.5),.2,5,{dieAt:.5,push:[0,.5,-3.2]}],['a2','pistol','walk','aim',X(.8),y,Z(.75),1,.95,{dieAt:.6,push:[1,.6,-2.5]}],['c1',null,'cower','none',X(.5),y,Z(.8),-.1,2],['a3','rifle','ready','aim',X(.5),y,Z(.25),1,3,{dieAt:.3,push:[-2,.5,-1]}],['c3',null,'down','up',X(.9),y,Z(.35),-1.2,4]]);
+const V=[]; const V2=(n,a,b,o,Y=1.75,p=-.5)=>V.push([n,X(a),y+Y,Z(b),Math.atan2(X(.65)-X(a),Z(.5)-Z(b)),p,o]); V2('a',.06,.94,{light:9}); V2('b',.95,.95,{}); V2('c',.94,.06,{nvg:1,light:1.4,ang:.6}); V2('d',.3,.5,{light:3},1.2,-.6); return V}

@@ -156,7 +156,16 @@ def main(mh, data, rigs, tex, out, part, parts):
         rect = {'suit': (1024, 0, 1024), 'shoe': (1536, 1024, 512), 'eye': (1024, 1536, 256), 'hair': (1024, 1024, 512), 'brow': (1280, 1536, 256), 'lash': (1536, 1536, 256)}
         groups = {0: [], 1: []}; budget = {'skin': 4200, 'suit': 5200, 'shoe': 1300, 'eye': 400, 'hair': 3200, 'brow': 300, 'lash': 300}
         for kind, P, U, F, I, B, d in parts_:
-            if kind == 'skin': F = [f for f in F if not all(a in dele for a, _ in f)]
+            if kind == 'skin':  # nothing under the clothes, and what is left near them sinks in a little
+                from mathutils.bvhtree import BVHTree
+                F = [f for f in F if not all(a in dele for a, _ in f)]; QV = []; QF = []; P = P.copy()
+                for k2, P2, _, F2, _, _, _ in parts_:
+                    if k2 in ('suit', 'shoe'): QF += [[a+len(QV) for a, _ in f] for f in F2]; QV += P2.tolist()
+                bv = BVHTree.FromPolygons(QV, QF); nn = np.zeros_like(P)
+                for f in H.F: a = [i for i, _ in f]; nn[a] += np.cross(P[a[1]]-P[a[0]], P[a[2]]-P[a[0]])
+                nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); cov = {a: bv.ray_cast((P[a]-nn[a]*.12).tolist(), nn[a].tolist(), .62)[0] is not None for a in {a for f in F for a, _ in f}}; F = [f for f in F if not all(cov[a] and not headv[a] for a, _ in f)]
+                for a, c in cov.items():
+                    if c and not headv[a]: P[a] = P[a]-nn[a]*.09
             used = sorted({a for f in F for a, _ in f}); m = {a: i for i, a in enumerate(used)}; bl.reset(); o = bl.obj('o', P[used], [[m[a] for a, _ in f] for f in F]); uv = o.data.uv_layers.new(name='uv'); W = BW[used] if I is None else (BW[I[used]]*np.maximum(B[used], 0)[..., None]).sum(1); uu = np.array([U[b] for f in F for _, b in f], np.float32); uv.data.foreach_set('uv', uu.reshape(-1)); me = o.data; hd = np.array([kind == 'skin' and all(headv[a] for a, _ in f) for f in F]); me.materials.append(None); me.materials.append(None); me.polygons.foreach_set('material_index', hd.astype(np.int32))
             t = sum(len(f)-2 for f in F); bpy.context.view_layer.objects.active = o
             if t > budget[kind]*1.1: bl.mod(o, 'DECIMATE', ratio=budget[kind]/t, use_collapse_triangulate=True)

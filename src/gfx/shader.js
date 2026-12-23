@@ -3,6 +3,8 @@ export const VERT = /* glsl */ `
 in vec4 aN;
 #ifndef PICTURE
 in vec4 aMat; in vec4 aTint;
+#elif defined(VMETAL)
+in vec4 aMat;
 #endif
 #ifdef ROOM
 in vec2 aLm; uniform vec4 uBox0, uBox1, uBox2; out vec2 vLm; out vec3 vPr;
@@ -21,7 +23,12 @@ void main() {
 #endif
   vec4 w = modelMatrix * vec4(transformed, 1.); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vUv = uv;
 #ifdef PICTURE
-  vTint = vec4(1.); vMat = vec4(0.);
+  vTint = vec4(1.);
+#ifdef VMETAL
+  vMat = aMat;
+#else
+  vMat = vec4(0.);
+#endif
 #else
   vTint = vec4(aTint.rgb * aTint.rgb, aTint.a); vMat = aMat;
 #endif
@@ -62,7 +69,7 @@ vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z 
 #endif
 void main() {
 #ifdef PICTURE
-  vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone; float ro = clamp(c.a * uRough, .08, 1.), me = 0.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
+  vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone; float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
   #ifdef CUT
   if (c.a < .5) discard; ro = .62;
   #endif
@@ -96,12 +103,19 @@ void main() {
     for (int i = 0; i < 3; i++) { vec3 q = uVp[i] - vW; float e2 = dot(q, q); q *= inversesqrt(e2); float f = (max(dot(N, q), 0.) * .75 + .25) * max(dot(-q, uVn[i]) * .8 + .2, 0.) / (e2 + .45); col += (df + F0 * .3) * uVc[i] * f * ao; }
   }
   if (uFlC.x > 0.) { vec3 l = uFlP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float nl = max(dot(N, l), 0.), k = 1. / (d2 + .15) * smoothstep(9., 3., sqrt(d2)); col += df * uFlC * (nl * .85 + .15) * k; sp += uFlC * k * F0 * ggx(N, V, l, max(a, .04), nl) * 3.14; }
+#ifndef ROOM
+  sp *= .35 + .65 * nv;
+#endif
 #ifdef SKINTONE
   col += df * vec3(.30, .07, .03) * sh * .35;
 #endif
   col += sp;
 #ifndef PICTURE
+#ifdef SCREEN
+  if (vMat.w > 0.) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); col += uGlow * mix(a, b, .5) * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
+#else
   col += uGlow * vMat.w / 255. * (.55 + .45 * nv);
+#endif
 #endif
   o = vec4(col, 1.);
 }`;
