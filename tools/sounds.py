@@ -1,0 +1,76 @@
+# Makes every sound in the game from scratch and packs them. usage: python sounds.py OUT_DIR   (needs numpy, scipy and ffmpeg)
+import numpy as np, sys, json, subprocess, os
+from scipy.signal import butter, sosfilt, fftconvolve
+from concurrent.futures import ThreadPoolExecutor
+SR = 48000; out = sys.argv[1]; os.makedirs(out, exist_ok=True); R = np.random.default_rng(5); bank = {}
+T = lambda d: np.arange(int(d * SR)) / SR
+def bp(x, lo, hi, o=2): return sosfilt(butter(o, [lo, hi], 'band', fs=SR, output='sos'), x)
+def lp(x, f, o=2): return sosfilt(butter(o, f, 'low', fs=SR, output='sos'), x)
+def hp(x, f, o=2): return sosfilt(butter(o, f, 'high', fs=SR, output='sos'), x)
+N = lambda d: R.standard_normal(int(d * SR))
+def env(d, a, r): t = T(d); return np.minimum(1, t / max(a, 1e-5)) * np.exp(-t / r)
+def modes(d, F, dec, amp=None, bend=0):  # struck object: damped tones that aren't in tune
+    t = T(d); y = np.zeros_like(t)
+    for i, f in enumerate(F): y += (amp[i] if amp else 1 / (i + 1) ** .5) * np.sin(2 * np.pi * f * t * (1 + bend * np.exp(-t * 60)) + R.uniform(0, 6)) * np.exp(-t / (dec / (1 + i * .35)))
+    return y
+def put(y, x, at, g=1):
+    i = int(at * SR); n = min(len(x), len(y) - i)
+    if n > 0: y[i:i + n] += x[:n] * g
+def save(name, y, peak=.9, br=56, fade=.01):
+    n = int(fade * SR); y = y.copy(); y[-n:] *= np.linspace(1, 0, n); y = y / max(1e-9, abs(y).max()) * peak; bank.setdefault(name, []).append((y.astype(np.float32), br))
+def clack(d, base, sharp=1): F = [base * k * R.uniform(.96, 1.04) for k in (1, 1.52, 2.31, 3.17, 4.4)]; return modes(d, F, .016, [1, .8, .6, .35, .2]) + bp(N(d), base, min(base * 5, 14000)) * env(d, .0002, .005) * 1.3 * sharp
+def room(y, d=.35, wet=.25, cut=3500):  # a small furnished room
+    n = int(d * SR); ir = lp(R.standard_normal(n), cut) * np.exp(-np.arange(n) / (d * SR / 6)); 
+    for k in (.007, .013, .019, .028): ir[int(k * SR)] += R.choice([-1, 1]) * 6 * (1 - k * 18)
+    w = fftconvolve(y, ir / np.sqrt((ir ** 2).sum())); r = np.zeros(len(w)); r[:len(y)] = y; return r + w * wet
+for i in range(4):  # your suppressed carbine: a flat pop with the bolt clattering behind it
+    d = .42; y = np.zeros(int(d * SR)); t = T(d); put(y, np.tanh(3 * bp(N(.12), 260, 2600 + i * 120) * env(.12, .0004, .013)), 0, 1.0); y += np.sin(2 * np.pi * (74 * t + 60 * .02 * (1 - np.exp(-t / .02)))) * env(d, .001, .032) * 1.1; put(y, hp(N(.2), 3500) * env(.2, .002, .045), .004, .16); put(y, clack(.08, R.uniform(1250, 1450)), .022, .30); put(y, clack(.09, R.uniform(900, 1050)), .062, .34); put(y, lp(N(.1), 500) * env(.1, .001, .02), .062, .6); save('shot', np.tanh(room(y, .4, .30, 2800) * 1.4), .95, 72)
+for i in range(3):  # their rifle, unsuppressed and indoors
+    d = .9; t = T(d); y = np.tanh(5 * N(d) * env(d, .0002, .012)) + np.tanh(3 * lp(N(d), 1800 - i * 100) * env(d, .0006, .06)) * .9 + np.sin(2 * np.pi * (58 * t + 90 * .025 * (1 - np.exp(-t / .025)))) * env(d, .0008, .07) * 1.5; y += lp(N(d), 700) * env(d, .01, .22) * .9; save('rifle', np.tanh(room(y, .8, .55, 4200) * 1.5), .97, 80)
+for i in range(3):  # their pistol
+    d = .7; t = T(d); y = np.tanh(5 * hp(N(d), 300) * env(d, .0002, .009)) + np.tanh(3 * bp(N(d), 250, 2600) * env(d, .0005, .035)) * .8 + np.sin(2 * np.pi * (88 * t + 110 * .015 * (1 - np.exp(-t / .015)))) * env(d, .0006, .045) * 1.1; y += lp(N(d), 900) * env(d, .008, .15) * .6; save('pistol', np.tanh(room(y, .65, .5, 4500) * 1.4), .95, 72)
+for i in range(4): save('brass', modes(.16, [R.uniform(2600, 3300), R.uniform(4300, 5000), R.uniform(6100, 6900)], .028, [1, .5, .2]) + hp(N(.16), 3000) * env(.16, .0002, .004) * .6, .5, 40)
+save('dry', clack(.1, 1500) + modes(.1, [620, 1010], .01), .5, 48)
+def two(a, b, gap, ga=1, gb=1, d=.4): y = np.zeros(int(d * SR)); put(y, a, 0, ga); put(y, b, gap, gb); return y
+save('magout', room(two(clack(.1, 1150), lp(bp(N(.22), 500, 3000), 2400) * env(.22, .05, .06), .035, 1, .45), .2, .15), .6); save('cloth', bp(N(.4), 500, 3800) * (np.sin(np.pi * T(.4) / .4) ** 2) * (1 + .6 * np.sin(2 * np.pi * 9 * T(.4))), .28, 40); save('magin', room(two(bp(N(.12), 600, 2600) * env(.12, .03, .03), clack(.12, 860) + lp(N(.12), 420) * env(.12, .001, .02) * 2.2, .09, .3, 1.1), .2, .18), .75); save('bolt', room(two(clack(.09, 1020), clack(.12, 760) + lp(N(.12), 500) * env(.12, .0008, .02) * 2, .055, .5, 1.1), .25, .2), .8)
+for i in range(5):
+    y = lp(N(.24), 260) * env(.24, .004, .035) * 3 + modes(.24, [R.uniform(95, 125), R.uniform(190, 230), R.uniform(330, 400)], .03, [1.6, .5, .25]) * .6 + bp(N(.24), 700, 3200) * env(.24, .006, .022) * .28; save('wood', y, .6, 40)
+    y = lp(N(.2), 380) * env(.2, .003, .022) * 2 + bp(N(.2), 1300, 5200) * env(.2, .001, .012) * .55 + modes(.2, [R.uniform(260, 330), R.uniform(700, 900)], .012) * .3; save('tile', y, .55, 40)
+    y = lp(N(.24), 200) * env(.24, .008, .04) * 3 + bp(N(.24), 400, 1500) * env(.24, .015, .035) * .3; save('soft', y, .5, 36)
+    y = lp(N(.24), 320) * env(.24, .003, .026) * 2 + bp(N(.24), 1200, 6500) * (env(.24, .004, .035)) * .5; save('stone', y, .55, 40)
+def creak(d, f0, f1, g=1):
+    t = T(d); f = np.linspace(f0, f1, len(t)) * (1 + .12 * np.sin(2 * np.pi * 3.1 * t + R.uniform(0, 6))); ph = np.cumsum(f) / SR; tick = np.diff(np.floor(ph), prepend=0) * R.uniform(.5, 1, len(t)); ir = modes(.05, [R.uniform(420, 520), R.uniform(880, 1050), R.uniform(1500, 1750)], .012); return fftconvolve(tick, ir)[:len(t)] * np.sin(np.pi * np.clip(t / d, 0, 1)) ** .7 * g
+for i in range(3):
+    y = np.zeros(int(1. * SR)); put(y, clack(.08, 700, .6), 0, .5); put(y, clack(.08, 980, .6), .06, .35); put(y, lp(N(.1), 300) * env(.1, .002, .02), .06, 1.2); put(y, creak(.75, 34 + i * 5, 58 + i * 9), .16, .10); put(y, bp(N(.8), 200, 900) * np.sin(np.pi * T(.8) / .8) ** 2, .1, .05); save('open', room(y, .3, .2), .55, 48); save('push', creak(.6, 28 + i * 6, 44 + i * 5) + bp(N(.6), 200, 800) * .02, .3, 40)
+save('latch', room(two(lp(N(.12), 260) * env(.12, .001, .03) * 2.6 + clack(.12, 620, .5) * .5, clack(.08, 900, .5), .03, 1, .5), .3, .25), .7)
+for i in range(2):
+    d = 1.; y = np.zeros(int(d * SR)); put(y, np.tanh(2 * lp(N(.3), 420) * env(.3, .0008, .05)), 0, 1.6); put(y, modes(.4, [62, 97, 151, 238, 372], .07, [1.5, 1, .8, .5, .3]), 0, .9); put(y, np.tanh(3 * bp(N(.2), 700, 5000) * env(.2, .0004, .018)), .004, .8)
+    for k in range(24): put(y, bp(N(.03), R.uniform(600, 1400), R.uniform(2500, 6000)) * env(.03, .0002, .004), .012 + abs(R.standard_normal()) * .11, R.uniform(.1, .6))
+    put(y, clack(.2, 540), .02, .5); put(y, np.tanh(2 * lp(N(.25), 300) * env(.25, .001, .05)) + modes(.25, [84, 170, 290], .05), .24 + i * .03, .75); save('burst', np.tanh(room(y, .6, .4, 3000) * 1.3), .97, 72)
+save('bang', np.tanh(room(lp(N(.3), 420) * env(.3, .001, .045) * 2 + modes(.3, [88, 164, 300], .05), .4, .3)), .8, 48); save('lock', room(two(clack(.08, 1300, .5), clack(.1, 760, .7) + lp(N(.1), 500) * env(.1, .001, .015), .07, .5, 1), .2, .15), .6)
+y = np.zeros(int(1.1 * SR)); [put(y, clack(.05, R.uniform(1300, 2300), .5), R.uniform(0, 1), R.uniform(.15, .6)) for _ in range(13)]; save('pick', y, .32, 40)
+def glass(n, d, lo=2000, hi=6200):
+    y = hp(N(d), 1800) * env(d, .0003, .02) * .8
+    for k in range(n): f = R.uniform(lo, hi); put(y, modes(.16, [f, f * 1.47], R.uniform(.012, .04)), abs(R.standard_normal()) * d * .22, R.uniform(.1, .5))
+    return y
+for i in range(2): save('glass', room(glass(34, .8), .4, .25, 5000), .75, 56); save('lamp', room(glass(16, .45) + np.pad(lp(N(.1), 700) * env(.1, .0005, .012) * 2.5, (0, int(.35 * SR))), .35, .25, 5000), .7, 48)
+for i in range(3):
+    save('inwall', room(lp(N(.22), 900) * env(.22, .0005, .018) * 2 + bp(N(.22), 900, 5000) * env(.22, .004, .05) * .5, .25, .2), .7, 44); save('inwood', room(modes(.2, [R.uniform(230, 290), R.uniform(470, 560), R.uniform(840, 990)], .022) + bp(N(.2), 700, 4200) * env(.2, .0003, .012) * 1.2, .25, .2), .75, 44); save('inmetal', room(modes(.3, [R.uniform(520, 640), R.uniform(1170, 1330), R.uniform(1900, 2200)], .05) * .7 + bp(N(.3), 900, 6000) * env(.3, .0002, .008) * 1.5, .3, .2), .7, 44); save('insoft', lp(N(.2), 500) * env(.2, .001, .03), .6, 36)
+    t = T(.16); save('crack', lp(np.tanh(6 * hp(N(.16), 900) * env(.16, .0001, .003)), 6500) + bp(N(.16), 900, 4200) * env(.16, .004, .04) * .8, .8, 48); save('flesh', lp(N(.18), 420) * env(.18, .001, .022) * 2 + bp(N(.18), 500, 1900) * env(.18, .004, .025) * .5, .6, 40)
+    save('fall', room(lp(N(.5), 170) * env(.5, .004, .06) * 3 + modes(.5, [58, 92], .06) + np.pad(bp(N(.3), 300, 2200) * env(.3, .02, .07) * .35, (int(.1 * SR), int(.1 * SR))), .35, .2, 1500), .8, 44); y = np.zeros(int(.48 * SR)); [put(y, clack(.12, R.uniform(480, 760)), a, g) for a, g in ((0, 1), (.09, .5), (.17, .3))]; save('drop', room(y, .3, .22), .7, 44)
+t = T(.5); save('nvgon', np.sin(2 * np.pi * np.cumsum(190 + 330 * np.clip(t / .3, 0, 1)) / SR) * np.exp(-t / .16) * .22 + lp(np.pad(clack(.08, 900), (0, len(t) - int(.08 * SR))), 3500) * .8, .4, 44); save('nvgoff', np.pad(clack(.1, 760), (0, int(.1 * SR))), .4, 40); save('switch', clack(.06, 1500, .7), .35, 40)
+y = np.zeros(int(.9 * SR)); [put(y, clack(.03, 1700 + k * 12, .8), .08 + k * .017, .45 + .3 * (k % 3 == 0)) for k in range(30)]; save('tie', y + np.pad(bp(N(.5), 500, 3000) * .05, (0, int(.4 * SR))), .5, 44)
+save('hurt', np.tanh(lp(N(.35), 260) * env(.35, .001, .05) * 3 + modes(.35, [70, 116], .06)), .8, 44); y = np.zeros(int(.9 * SR)); put(y, np.sin(2 * np.pi * 52 * T(.2)) * env(.2, .012, .045), .02, 1); put(y, np.sin(2 * np.pi * 46 * T(.2)) * env(.2, .012, .05), .27, .75); save('heart', y, .85, 36)
+save('kick', np.tanh(lp(N(.25), 200) * env(.25, .003, .05) * 3), .7, 36); save('tick', modes(.05, [520, 910], .008) + bp(N(.05), 600, 2500) * env(.05, .0005, .004) * .4, .25, 36); save('ok', two(modes(.09, [330, 495], .03), modes(.16, [440, 660], .045), .06, .7, 1, .24), .35, 40); save('grade', np.tanh(lp(N(.9), 160) * env(.9, .002, .14) * 3 + modes(.9, [55, 82.4, 110], .3)), .8, 48); save('static', bp(N(.14), 700, 2800) * env(.14, .01, .05), .3, 36)
+def loop(d, f): n = int(d * SR); x = int(1.5 * SR); y = f(n + x); w = np.linspace(0, 1, x); y[:x] = y[:x] * np.sqrt(w) + y[n:n + x] * np.sqrt(1 - w); return y[:n]
+def slow(n, f, a=.5): t = np.arange(n) / SR; return 1 - a + a * (.5 + .5 * np.sin(2 * np.pi * f * t + R.uniform(0, 6)) * np.sin(2 * np.pi * f * .37 * t + R.uniform(0, 6)))
+save('street', loop(14, lambda n: lp(R.standard_normal(n), 240, 1) * 1.6 * slow(n, .11, .4) + bp(R.standard_normal(n), 300, 900) * .10 * slow(n, .17, .8)), .5, 40, .0005); save('house', loop(12, lambda n: lp(R.standard_normal(n), 130, 1) * .8 + (np.sin(2 * np.pi * 50 * np.arange(n) / SR) * .08 + np.sin(2 * np.pi * 100 * np.arange(n) / SR) * .05) * slow(n, .08, .3)), .4, 36, .0005)
+def drone(n): t = np.arange(n) / SR; y = sum(np.sin(2 * np.pi * f * t + R.uniform(0, 6)) * g * slow(n, w, .7) for f, g, w in ((41.2, 1, .05), (41.55, .8, .07), (61.7, .45, .06), (82.6, .22, .09), (97.8, .12, .11), (123.5, .10, .13), (164.8, .06, .15))); return y + lp(R.standard_normal(n), 300, 2) * .35 * slow(n, .08, .9)
+save('dread', loop(24, drone), .6, 48, .0005)
+def enc(a): y, br = a; return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', f'{br}k', '-f', 'ogg', '-'], input=y.tobytes(), stdout=subprocess.PIPE, check=True).stdout
+idx = {}; pack = bytearray(); L = [(k, i, a) for k, v in bank.items() for i, a in enumerate(v)]
+with ThreadPoolExecutor(4) as ex:
+    for (k, i, a), b in zip(L, ex.map(enc, [q[2] for q in L])): idx.setdefault(k, []).append([len(pack), len(b)]); pack += b
+open(f'{out}/sounds.bin', 'wb').write(pack); json.dump(idx, open(f'{out}/sounds.json', 'w'), separators=(',', ':')); print(len(L), 'sounds', len(pack) // 1024, 'KB')
+if len(sys.argv) > 2:  # how loud and how high each one is, for checking without ears
+    for k, v in bank.items(): y = v[0][0]; F = abs(np.fft.rfft(y)) ** 2; f = np.fft.rfftfreq(len(y), 1 / SR); print(f'{k:8s} {len(y) / SR:5.2f}s peak {abs(y).max():.2f} rms {np.sqrt((y ** 2).mean()):.3f} centre {(F * f).sum() / F.sum():6.0f} Hz  above 4k {F[f > 4000].sum() / F.sum() * 100:4.1f}%')

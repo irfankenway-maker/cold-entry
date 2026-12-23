@@ -1,0 +1,2 @@
+(h)=>{const q=h.rooms.find(q=>q.type==='living'),i=q.in,y=q.y; const X=(k)=>i.x0+(i.x1-i.x0)*k,Z=(k)=>i.z0+(i.z1-i.z0)*k,V=[],A=(n,o)=>V.push([n,X(.12),y+1.65,Z(.9),Math.atan2(X(.8)-X(.12),Z(.3)-Z(.9)),-.12,o]);
+A('hip',{me:{}});A('ads',{me:{ads:1},hf:36,fov:58});A('light',{me:{},light:14});A('sprint',{me:{sprint:1,speed:5}});A('high',{me:{block:1}});A('r1',{me:{},reload:1,t:.45});A('r2',{me:{},reload:1,t:1.1});A('r3',{me:{},reload:2,t:1.72});A('nvg',{me:{},nvg:1,light:1.4,ang:.6});return V}

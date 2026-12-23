@@ -53,7 +53,7 @@ export class Stage {
     return s;
   }
   // Which way the leaf turns around y when it opens into the room on side `into`.
-  swing(d) { return d.axis === 'z' ? (d.hinge ? 1 : -1) * d.into : (d.hinge ? 1 : -1) * -d.into * -1; }
+  swing(d) { return d.axis === 'z' ? (d.hinge ? 1 : -1) * d.into : (d.hinge ? -1 : 1) * d.into; }
   turn(id, a) { const D = this.doors[id]; if (D) D.piv.rotation.y = D.base + D.dir * a; }
   shSet() { return { value: [new V3(0.02, 0.02, 0.02), new V3(), new V3(), new V3()] }; }
   roomAt(x, y, z) { const h = this.h; if (x < 0 || x > h.W || z < -0.12 || z > h.D || y < -0.5) return h.rooms.length; const f = Math.max(0, Math.min(h.n - 1, Math.floor((y + 0.05) / h.FH))); for (const q of h.rooms) if (q.f === f && x >= q.x0 && x <= q.x1 && z >= q.z0 - (q.z0 < 0.01 ? 0.2 : 0) && z <= q.z1) return q.id; return h.rooms.length; }
@@ -77,7 +77,7 @@ export class Stage {
   }
   // Bounced gun light: a few rays find where the beam lands, and those places shine back.
   bounce(room = 0) {
-    const U = this.U, p = U.uSpP.value, d = U.uSpD.value, C = U.uSpC.value; if (C.x + C.y <= 0) return; const up = Math.abs(d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), a = new V3().crossVectors(d, up).normalize(), b = new V3().crossVectors(a, d), R = U.uSpK.value.x, G = [[0, 0, 0, 0.35], [0.24, 0, 0, 0.2], [-0.24, 0, 0, 0.2], [0, 0.3, 1, 0.15], [0, -0.3, 1, 0.15], [0.62, 0.2, 2, 0.12], [-0.62, 0.2, 2, 0.12], [0.1, -0.7, 2, 0.12]], S = [0, 1, 2].map(() => ({ p: new V3(), n: new V3(), c: new V3(), w: 0 }));
+    const U = this.U, p = U.uSpP.value, d = U.uSpD.value, C = U.uSpC.value; if (C.x + C.y <= 0) { for (const c of U.uVc.value) c.set(0, 0, 0); return; } const up = Math.abs(d.y) > 0.9 ? new V3(1, 0, 0) : new V3(0, 1, 0), a = new V3().crossVectors(d, up).normalize(), b = new V3().crossVectors(a, d), R = U.uSpK.value.x, G = [[0, 0, 0, 0.35], [0.24, 0, 0, 0.2], [-0.24, 0, 0, 0.2], [0, 0.3, 1, 0.15], [0, -0.3, 1, 0.15], [0.62, 0.2, 2, 0.12], [-0.62, 0.2, 2, 0.12], [0.1, -0.7, 2, 0.12]], S = [0, 1, 2].map(() => ({ p: new V3(), n: new V3(), c: new V3(), w: 0 }));
     for (const [x, y, g, w] of G) { const v = d.clone().addScaledVector(a, x * R).addScaledVector(b, y * R).normalize(), h = this.world.ray(p.x, p.y, p.z, v.x, v.y, v.z, 14, (q) => q.rail || q.mat === 'glass'); if (!h) continue; const t = h.t - 0.03, m = h.b.mat, al = m === 'stud' || m === 'brick' ? [0.5, 0.46, 0.4] : m === 'floor' ? (h.n[1] < 0 ? [0.55, 0.53, 0.5] : [0.28, 0.2, 0.14]) : m === 'cloth' ? [0.32, 0.28, 0.24] : m === 'tile' || m === 'metal' ? [0.55, 0.55, 0.54] : [0.24, 0.17, 0.11], s = S[g]; s.p.addScaledVector(new V3(p.x + v.x * t, p.y + v.y * t, p.z + v.z * t), w); s.n.addScaledVector(new V3(...h.n), w); s.c.x += al[0] * w; s.c.y += al[1] * w; s.c.z += al[2] * w; s.w += w; }
     S.forEach((s, i) => { if (s.w) { s.p.divideScalar(s.w); s.n.normalize(); } U.uVp.value[i].copy(s.p); U.uVn.value[i].copy(s.n); U.uVc.value[i].copy(s.c).multiply(C).multiplyScalar(0.17); });
   }
@@ -86,7 +86,7 @@ export class Stage {
   render(dt) {
     const { r, cam, U, scene } = this; r.info.reset(); if (this.fresh) this.refresh(); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); const seen = (this.seen = this.see(cam)); for (const R of this.rooms) for (const m of R.meshes) m.visible = false; for (const i of seen) for (const m of this.rooms[i].meshes) m.visible = true;
     for (const D of this.doors) if (D && D.sh0) { const c = Math.cos(D.piv.rotation.y - D.base); D.sh.value[1].copy(D.sh0[1]).multiplyScalar(c); D.sh.value[3].copy(D.sh0[2]).multiplyScalar(c); }
-    if (U.uSpC.value.x + U.uSpC.value.y > 0) {
+    if (U.uSpC.value.x + U.uSpC.value.y <= 0) this.bounce(); else {
       const s = this.spot, p = U.uSpP.value, d = U.uSpD.value; s.position.copy(p); s.up.set(Math.abs(d.y) > 0.95 ? 1 : 0, Math.abs(d.y) > 0.95 ? 0 : 1, 0); s.lookAt(p.x + d.x, p.y + d.y, p.z + d.z); s.fov = THREE.MathUtils.radToDeg(U.uSpK.value.x * 2) + 1; s.updateProjectionMatrix(); s.updateMatrixWorld(); U.uSpM.value.multiplyMatrices(s.projectionMatrix, s.matrixWorldInverse); this.bounce();
       const sw = []; scene.traverseVisible((o) => { if (o.isMesh || o.isPoints) { sw.push(o); if (o.userData.glass || o.userData.noShadow) { o.userData.v = 1; o.visible = false; } else o.material = o.userData.depth || this.depthMat; } }); const cc = r.autoClear; r.autoClear = true; r.setRenderTarget(this.srt); r.render(scene, s); r.autoClear = cc; for (const o of sw) { if (o.userData.v) { o.userData.v = 0; o.visible = true; } else o.material = o.userData.mat; }
     }

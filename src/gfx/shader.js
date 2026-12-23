@@ -21,13 +21,20 @@ void main() {
   #include <skinnormal_vertex>
   #include <skinning_vertex>
 #endif
+#ifdef USE_INSTANCING
+  transformed = (instanceMatrix * vec4(transformed, 1.)).xyz; objectNormal = mat3(instanceMatrix) * objectNormal;
+#endif
   vec4 w = modelMatrix * vec4(transformed, 1.); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vUv = uv;
 #ifdef PICTURE
   vTint = vec4(1.);
 #ifdef VMETAL
   vMat = aMat;
 #else
+  #ifdef METAL
+  vMat = vec4(0., 0., 255., 0.);
+#else
   vMat = vec4(0.);
+#endif
 #endif
 #else
   vTint = vec4(aTint.rgb * aTint.rgb, aTint.a); vMat = aMat;
@@ -92,9 +99,15 @@ void main() {
   vec3 lum = vec3(.3, .55, .15), Ld = vec3(dot(ax, lum), dot(ay, lum), dot(az, lum)); float ll = length(Ld), l0 = max(dot(a0, lum), 1e-6), dirn = clamp(ll / l0 * 1.6, 0., 1.);
   vec3 col = df * irr, sp = max(a0 + 3. * (ax * R.x + ay * R.y + az * R.z) * (1. - ro * .5), a0 * .08) * F * mix(1., ao, .8) * (1. - .5 * a);
   if (ll > 1e-6) { vec3 L = Ld / ll; sp += F0 * a0 * dirn * 9. * ggx(N, V, L, max(a, .05), max(dot(N, L), 0.)); }
+#ifdef HELD
+  col += df * (uVc[0] + uVc[1] + uVc[2]) * (.05 + .05 * max(N.y, 0.)); // light coming back from the room
+#endif
   // gun light or night-vision lamp
   if (uSpC.x + uSpC.y > 0.) {
     vec3 l = uSpP - vW; float d2 = dot(l, l), d = sqrt(d2); l /= d; float cc = dot(-l, uSpD);
+#ifdef HELD
+    cc = -1.; // the lamp sits on this gun and shines forward
+#endif
     if (cc > uSpK.y) { float nl = max(dot(N, l), 0.); if (nl > 0.) { float s = cone(cc) / (d2 + .02);
 #ifndef HELD
       s *= shade(vW, g);
@@ -112,7 +125,7 @@ void main() {
   col += sp;
 #ifndef PICTURE
 #ifdef SCREEN
-  if (vMat.w > 0.) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); col += uGlow * mix(a, b, .5) * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
+  if (vMat.w > 0.) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
 #else
   col += uGlow * vMat.w / 255. * (.55 + .45 * nv);
 #endif

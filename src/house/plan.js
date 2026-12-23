@@ -110,11 +110,21 @@ export function plan(seed, opt = {}) {
     }
   }
   for (let f = 1; f < n; f++) house.wells.push({ f, x0: 0, x1: STAIR_W, z0: a + 0.02, z1: a + RUN });
-  furnish(house, r); populate(house, r, opt);
+  settle(house); furnish(house, r); populate(house, r, opt);
   if (mir) mirror(house);
   return house;
 }
 
+// Hangs each door so that, open, it doesn't stand in another doorway of the same room.
+function settle(h) {
+  const leaf = (d, hinge, into) => { const x = hinge ? d.s1 : d.s0, L = []; for (let i = 0; i <= 8; i++) { const k = (i / 8) * (d.s1 - d.s0); L.push(d.axis === 'x' ? [d.at + into * k, x] : [x, d.at + into * k]); } return L; }, way = (d) => { const L = []; for (let i = 0; i <= 8; i++) { const s = d.s0 + 0.1 + (i / 8) * (d.s1 - d.s0 - 0.2); L.push(d.axis === 'x' ? [d.at, s] : [s, d.at]); } return L; };
+  for (let t = 0; t < 2; t++) for (const d of h.doors) {
+    if (d.kind === 'arch') continue; const free = d.kind === 'door' && h.rooms[d.a].type !== 'hall' && h.rooms[d.b].type !== 'hall'; let best = null;
+    for (const into of free ? [d.into, -d.into] : [d.into]) for (const hinge of [d.hinge, 1 - d.hinge]) { const L = leaf(d, hinge, into), room = into > 0 ? d.b : d.a; const q = h.rooms[room].in, side = d.axis === 'x' ? [q.z0, q.z1] : [q.x0, q.x1], e = hinge ? side[1] - d.s1 : d.s0 - side[0]; let c = Math.max(0, 0.62 - ((d.axis === 'x' ? q.x1 - q.x0 : q.z1 - q.z0) - (d.s1 - d.s0))) * 4 + (into !== d.into ? 0.05 : 0) + (hinge !== d.hinge ? 0.01 : 0) + Math.min(Math.max(e, 0), 1.5) * 0.4; // open doors rest near the side wall
+      for (const o of h.doors) { if (o === d || o.f !== d.f || (o.a !== room && o.b !== room)) continue; let m = 9; for (const [a, b] of L) for (const [x, z] of way(o)) m = Math.min(m, Math.hypot(a - x, b - z)); c += Math.max(0, 0.62 - m) * 3; if (o.kind !== 'arch' && (o.into > 0 ? o.b : o.a) === room) { m = 9; for (const [a, b] of L) for (const [x, z] of leaf(o, o.hinge, o.into)) m = Math.min(m, Math.hypot(a - x, b - z)); c += Math.max(0, 0.3 - m); } } if (!best || c < best.c - 1e-6) best = { c, hinge, into }; }
+    d.hinge = best.hinge; d.into = best.into;
+  }
+}
 function mirror(h) {
   const W = h.W, fx = (o) => { const t = o.x0; o.x0 = W - o.x1; o.x1 = W - t; }, line = (w) => { if (w.axis === 'x') { w.at = W - w.at; [w.a, w.b] = [w.b, w.a]; } else { const t = w.s0; w.s0 = W - w.s1; w.s1 = W - t; } };
   fx(h.stair); for (const q of h.rooms) { fx(q); fx(q.in); } for (const w of h.wells) fx(w);
