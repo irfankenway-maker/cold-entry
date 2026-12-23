@@ -17,6 +17,17 @@ npm test
 npm run build
 ```
 
+## Steam Deck
+
+1. In Desktop Mode, download `Cold-Entry-SteamDeck.AppImage` from the [latest release](https://github.com/irfankenway-maker/cold-entry/releases/latest).
+2. Right-click the file, choose Properties, then Permissions, and tick "Is executable".
+3. Right-click it again and choose "Add to Steam".
+4. Go back to Gaming Mode and start it from Library, Non-Steam. If the sticks don't respond, open the controller settings there and pick the "Gamepad with Joystick Trackpad" template.
+
+It fetches new versions by itself, puts its own pictures in the Steam library (Steam shows them after a restart), and Settings, Controller buttons, changes what every button does. To build it yourself: `npm install`, then `npm install && npm run build` inside `desktop/`.
+
+## Where it comes from
+
 Everything in it is original: the houses, weapons, sounds and code were made for this game. It builds on free sources:
 
 - Scanned surfaces and some furniture: [Poly Haven](https://polyhaven.com) (CC0)
@@ -25,4 +36,4 @@ Everything in it is original: the houses, weapons, sounds and code were made for
 - Voices: spoken by [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0)
 - Drawing: [three.js](https://threejs.org) (MIT). Lettering: Barlow (OFL)
 
-This is stage 1: one house at a time and one weapon.
+So far: townhouses at night, a team of three who act on their own, a career with four guns and their parts, and Free Play.

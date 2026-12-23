@@ -1,11 +1,14 @@
 # Notes for whoever works on this next
 
-Plan: docs/superpowers/specs/2026-12-23-cold-entry-design.md. Stages 1 (one house, one gun), 2 (the team, 0.2.0) and 3 (the career and more guns, 0.3.0) of 5 are out.
+Plan: docs/superpowers/specs/2026-12-23-cold-entry-design.md. Stages 1 (one house, one gun), 2 (the team, 0.2.0) and 3 (the career and more guns, 0.3.0) of 5 are out, and from stage 5 the Steam Deck version and movable controls (0.4.0).
 
 - `src/house` plans a house from a seed (no drawing, tested in node), `src/light` bakes its lamps in workers and relights in about 40 ms when a door or lamp changes, `src/sim` is the raid (no drawing; sends events), `src/gfx` and `src/view.js` draw, `src/audio.js` plays, `src/game.js` ties it together, `src/ui.js` has every menu.
 - The team: `src/sim/team.js` decides what the three teammates do (follow, line up, clear corners, tie, patch up) without any orders, `src/sim/gear.js` has flashbangs and door charges, `src/gfx/kit.js` draws them, `src/bot.js` plays whole raids for the tests. "Alone" in the menu (`save.set.team`) switches the team off; a raid with the team has one more armed man on every level (`more` in `src/sim/rules.js`).
 - Guns: `src/sim/guns.js` has every weapon, part, vest and pouch and what each changes (`fit()` puts parts on, `carry()` is a loaded gun); `src/sim/player.js` fires, pumps, reloads and swaps. `src/gfx/arsenal.js` says where each piece sits and how the hands hold it, `src/gfx/hands.js` animates them and shows a gun behind the menu (`present()`). The models come from `tools/guns.py`; made-up makers and names only.
 - Career: `src/career.js` has ranks, unlocks (`OPEN`), moods, extra orders and points, no drawing. `src/brief.js` is the page before a raid. `src/save.js` keeps `career` and `free` apart, and `upgrade()` turns a save from before 0.3.0 into a career. Add new saved things to `P()` there so old saves get them.
+- Controls: `src/binds.js` has every controller job and its button (`save.set.pad`) and where the phone's buttons sit (`save.set.thumbs`, `lefty`). `src/input.js` reads them, `src/ui.js` has the two pages (`#binds`, `#thumbs`).
+- Steam Deck: `desktop/` is an Electron window around `dist`, kept current by `update.cjs` from GitHub releases; `art.cjs` puts `desktop/art` in the Steam library. The page talks to it through `window.deck`. The pictures come from `node scripts/steam.mjs` (scenes in `scripts/steam.json`).
+- To release: raise the version (package.json, package-lock.json, desktop/package.json), push, check the site, then publish a GitHub release `vX.Y.Z`; the workflow builds the Deck file and attaches it. `node scripts/deck.mjs FILE FOLDER` opens a built file and plays it.
 - `raid.time` starts before you go in; `score.time` counts from the door. Somebody who gives up during a burst or a shell is not a crime (`struck` in `src/sim/raid.js`).
 - People face +z at yaw 0. Forward is (sin yaw, 0, cos yaw), right is (-cos yaw, 0, sin yaw). The camera is turned by pi.
 - The simulation never reads the picture except `p.shape`, `p.eyes`, `p.muzzle` (real bones of people you can see) and `raid.lumFn` (how bright a spot is).
