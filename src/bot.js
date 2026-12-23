@@ -1,5 +1,5 @@
 // A stand-in player for tests: walks to every room, shouts, shoots what is armed, ties up who gives in.
-import { wrap, turn, clamp } from '../src/sim/rules.js';
+import { wrap, turn, clamp } from './sim/rules.js';
 export class Bot {
   constructor(raid, o = {}) { this.r = raid; this.yaw = 0; this.pitch = 0; this.react = o.react ?? 0.32; this.quiet = o.quiet ?? true; this.t = 0; this.path = null; this.see = new Map(); this.stuck = 0; this.last = [0, 0]; this.useT = 0; this.shoutT = 0; this.goal = null; }
   input(dt) {

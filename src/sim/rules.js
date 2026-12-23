@@ -1,9 +1,9 @@
 // Numbers that decide how hard a raid is, and the rating at the end. No drawing in this folder: tests run it without a screen.
 export const LEVELS = {
   easy: { name: 'Recruit', hurt: 0.5, notice: 0.6, react: 1.5, aim: 1.5, tau: 1.6, heal: 100, extra: 0, yield: 1.5, hunt: 0.6, mult: 0.7, note: 'They are slower and you can take a few hits.' },
-  normal: { name: 'Operator', hurt: 1, notice: 1, react: 1, aim: 1, tau: 1.15, heal: 55, extra: 0, yield: 1, hunt: 1, mult: 1, note: 'One or two hits drop anyone, you included.' },
-  hard: { name: 'Veteran', hurt: 1.25, notice: 1.25, react: 0.82, aim: 0.82, tau: 0.9, heal: 0, extra: 1, yield: 0.85, hunt: 1.25, mult: 1.3, note: 'More of them, quicker to fire, and wounds stay.' },
-  real: { name: 'Real', hurt: 2.6, notice: 1.4, react: 0.72, aim: 0.75, tau: 0.8, heal: 0, extra: 1, yield: 0.8, hunt: 1.4, mult: 1.6, note: 'One hit can end it. No dot on the screen, no ammo count.' },
+  normal: { name: 'Operator', hurt: 1, notice: 1, react: 1, aim: 1, tau: 1.15, heal: 55, extra: 1, yield: 1, hunt: 1, mult: 1, note: 'One or two hits drop anyone, you included.' },
+  hard: { name: 'Veteran', hurt: 1.25, notice: 1.25, react: 0.82, aim: 0.82, tau: 0.9, heal: 0, extra: 2, yield: 0.85, hunt: 1.25, mult: 1.3, note: 'More of them, quicker to fire, and wounds stay.' },
+  real: { name: 'Real', hurt: 2.6, notice: 1.4, react: 0.72, aim: 0.75, tau: 0.8, heal: 0, extra: 2, yield: 0.8, hunt: 1.4, mult: 1.6, note: 'One hit can end it. No dot on the screen, no ammo count.' },
 };
 export const GUNS = { carbine: { rpm: 780, chest: 78, limb: 42, head: 400, mag: 30 }, rifle: { rpm: 600, chest: 56, limb: 30, head: 130 }, pistol: { rpm: 260, chest: 38, limb: 22, head: 90 } };
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; }, turn = (a, b, m) => { const d = wrap(b - a); return a + clamp(d, -m, m); };

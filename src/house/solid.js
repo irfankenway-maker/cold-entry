@@ -9,6 +9,7 @@ export function solids(h) {
     box(s, w.s1 + e, y0, y1);
   }
   const { W, D, FH, H, n, stair: st } = h;
+  for (const x of [-2.6, W + 5.2]) add(x - 0.06, -0.4, -3.06, x + 0.06, 2.1, -2.94, 'metal', { lamppost: 1 });
   add(-0.3, -0.4, -0.3, W + 0.3, 0, D + 0.3, 'floor', { floor: 0 });
   for (let f = 1; f < n; f++) { const w = h.wells.find((q) => q.f === f), a = f * FH - (FH - H), b = f * FH, o = { floor: f }; add(-0.3, a, -0.3, W + 0.3, b, w.z0, 'floor', o); add(-0.3, a, w.z1, W + 0.3, b, D + 0.3, 'floor', o); add(-0.3, a, w.z0, w.x0, b, w.z1, 'floor', o); add(w.x1, a, w.z0, W + 0.3, b, w.z1, 'floor', o); }
   add(-0.3, (n - 1) * FH + H, -0.3, W + 0.3, (n - 1) * FH + H + 0.3, D + 0.3, 'floor', { floor: n });

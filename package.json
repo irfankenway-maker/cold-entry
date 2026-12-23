@@ -2,6 +2,7 @@
   "name": "cold-entry",
   "private": true,
   "version": "0.1.0",
+  "description": "Night raids through a different townhouse every time.",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",
@@ -10,6 +11,8 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
