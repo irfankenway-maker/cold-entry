@@ -4,7 +4,7 @@ import sys, os, json, glob, re
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from PIL import Image
-import bl, bpy
+import bl, bpy, kit as K
 from mathutils.kdtree import KDTree
 BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftGrip1', 'LeftGrip2', 'LeftThumb', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'RightGrip1', 'RightGrip2', 'RightThumb', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']
 PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 9, 10, 9, 3, 13, 14, 15, 16, 17, 16, 0, 20, 21, 22, 0, 24, 25, 26]
@@ -20,6 +20,9 @@ LOOKS = {
  'a4': L('male', .3, dict(caucasian=1), .7, .6, .6, 'middleage_caucasian_male', 'male_casualsuit05', 'shoes06', None, 'blue', 'eyebrow010', 33, tall=1.83, mask=True, top=(.2, .2, .19), leg=(.25, .27, .32), shirt=(.35, .35, .36)),
  'c1': L('female', .4, dict(caucasian=.8, asian=.2), .4, .5, .45, 'middleage_caucasian_female', 'female_casualsuit01', 'shoes04', 'ponytail01', 'green', 'eyebrow002', 5, tall=1.67, top=(.66, .6, .57), leg=(.42, .5, .63), hairc=(.75, .65, .6)),
  'c2': L('male', .8, dict(caucasian=1), .35, .7, .4, 'old_caucasian_male', 'male_casualsuit03', 'shoes03', 'short01', 'blue', 'eyebrow007', 14, tall=1.74, top=(.42, .5, .62), leg=(.42, .39, .33), shirt=(.62, .72, .86), hairc=(1.5, 1.5, 1.55)),
+ 's1': L('male', .15, dict(african=1), .85, .5, .55, 'young_african_male', 'male_casualsuit02', 'shoes02', None, 'brown', 'eyebrow009', 41, tall=1.82, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.2, .195, .13), web=(.15, .155, .1), pad=(.1, .1, .07), glove=(.16, .14, .1))),
+ 's2': L('male', .3, dict(caucasian=1), .78, .55, .6, 'middleage_caucasian_male', 'male_casualsuit02', 'shoes02', None, 'blue', 'eyebrow010', 52, tall=1.86, mask=True, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.22, .2, .14), web=(.24, .195, .13), pad=(.13, .115, .08), glove=(.05, .05, .052))),
+ 's3': L('female', .25, dict(caucasian=.7, asian=.3), .7, .5, .55, 'young_caucasian_female', 'male_casualsuit02', 'shoes02', None, 'green', 'eyebrow002', 63, tall=1.74, mask=True, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.19, .19, .13), web=(.1, .105, .085), pad=(.08, .08, .065), glove=(.11, .1, .075))),
  'c3': L('female', .5, dict(african=1), .45, .65, .4, 'middleage_african_female', 'female_casualsuit01', 'shoes04', 'bob02', 'brown', 'eyebrow003', 27, tall=1.65, top=(.36, .3, .16), leg=(.2, .21, .24), hairc=(.3, .27, .27)),
 }
 def tile(tex, n, k):
@@ -102,7 +105,7 @@ class Human:
                     add(f'macrodetails/universal-{sx}-{age}-{m}muscle-{w}weight', wa*wm*ww)
                     for h, wh in (('minheight', max(0, 1-2*q['height'])), ('maxheight', max(0, 2*q['height']-1))): add(f'macrodetails/height/{sx}-{age}-{m}muscle-{w}weight-{h}', wa*wm*ww*wh)
         r = np.random.default_rng(q['seed']); T = [('nose/nose-scale-vert', 'incr', 'decr'), ('nose/nose-hump', 'incr', 'decr'), ('nose/nose-scale-horiz', 'incr', 'decr'), ('nose/nose-width1', 'incr', 'decr'), ('chin/chin-width', 'incr', 'decr'), ('chin/chin-prominent', 'incr', 'decr'), ('chin/chin-height', 'incr', 'decr'), ('mouth/mouth-scale-horiz', 'incr', 'decr'), ('head/head-fat', 'incr', 'decr'), ('head/head-scale-horiz', 'incr', 'decr'), ('forehead/forehead-scale-vert', 'incr', 'decr')]
-        if q.get('mask'): [add(f'ears/{e}-ear-{t}-decr', 1) for e in 'lr' for t in ('scale', 'wing')]
+        if q.get('mask') or q.get('kit'): [add(f'ears/{e}-ear-{t}-decr', 1) for e in 'lr' for t in ('scale', 'wing')]
         for n, a, b in T: v = r.uniform(-.55, .55); add(f'{n}-{a if v > 0 else b}', abs(v))
         for n in ('cheek/%s-cheek-bones', 'cheek/%s-cheek-volume', 'eyes/%s-eye-scale'):
             v = r.uniform(-.4, .5)
@@ -180,6 +183,19 @@ def main(mh, data, rigs, tex, out, part, parts):
                 for (c, j, _), e in zip(r, g): w[i] += W[j]*e
             if kind in ('hair', 'brow', 'lash', 'eye'): w[:] = 0; w[:, BONES.index('Head')] = 1
             groups[1 if kind in ('hair', 'brow', 'lash') else 0].append((p, n, u, w, ix)); print('  ', key, kind, t, '->', len(ix)//3, flush=True)
+        if q.get('kit'):  # one of yours: uniform, gloves and everything that is strapped on
+            pic = lambda d, e: (glob.glob(f'{d}/*_{e}.png') or [''])[0]; SP, SU, SF = parts_[1][1:4]; at_ = places(SP, SF, np.column_stack([SU[:, 0], 1-SU[:, 1]]), 1024); bad = np.isnan(at_[..., 0]); cloth = K.camo(np.where(bad[..., None], 0, at_), q['kit']['camo'])*tile(tex, 'denim_fabric', 170)**.6; ao = np.asarray(Image.open(pic(suit, 'ao') or pic(suit, 'diffuse')).convert('L').resize((1024, 1024), Image.LANCZOS)).astype(np.float32)[..., None]/255; col[:1024, 1024:] = np.where(bad[..., None], .1, cloth*(.45+.55*ao)); al[:1024, 1024:] = .92; hh = K.folds(np.nan_to_num(at_), 0); gy, gx = np.gradient(hh*(~bad)); edge = bad | np.roll(bad, 1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 0) | np.roll(bad, -1, 1); k3 = np.stack([gx, -gy], -1)*5.5; k3[edge] = 0; nor[:1024, 1024:] = np.clip(nor[:1024, 1024:]+k3.clip(-.33, .33), .08, .92); col[:1024, 1024:] *= (.72+.42*hh)[..., None]; col[1024:1536, 1536:] = col[1024:1536, 1536:].mean(-1, keepdims=True)*np.array(q['kit']['web'])*1.7
+            uf = np.column_stack([H.U[:, 0], 1-H.U[:, 1]]); bf = [g for g in H.F if not all(headv[a] for a, _ in g)]; at_ = places(V, bf, uf, 1024); wr = abs(J[BONES.index('LeftHand')][0]); m = np.clip((np.abs(np.nan_to_num(at_[..., 0]))-wr+.42)*14, 0, 1)*(np.nan_to_num(at_[..., 1], nan=-99) > J[0][1]-2.5); gl = np.array(q['kit']['glove'])*tile(tex, 'polar_fleece', 128)*(1-.25*(K.noise(np.nan_to_num(at_)*5, 9)[..., None] > .25)); col[1024:, :1024] = col[1024:, :1024]*(1-m[..., None])+gl*m[..., None]; al[1024:, :1024] = al[1024:, :1024]*(1-m)+.84*m
+            K.paint(col, al, nor, q, lambda n, k: tile(tex, n, k)); hv = V[[a for g in hf for a, _ in g]]; ej = [V[list(H.cube[n])].mean(0) for n in ('joint-l-eye', 'joint-r-eye')]; hx = hv[np.argmax(hv[:, 0])]; eyl = parts_[3][1]; front = hv[np.abs(hv[:, 0]) < .12]; ey0 = float(np.mean([e[1] for e in ej])); low = front[(front[:, 1] < ey0-.7) & (front[:, 2] > ej[0][2])]; mouth = V[list(H.cube['joint-mouth'])].mean(0) if 'joint-mouth' in H.cube else np.array([0, ey0-.75, ej[0][2]+.2]); jt = {'eye': np.array([0, ey0, eyl[:, 2].max()]), 'ear': np.array([hx[0], hx[1], hx[2]]), 'chin': np.array([0, low[:, 1].min() if len(low) else ey0-1.2, low[:, 2].max() if len(low) else ej[0][2]]), 'mouth': np.array([0, mouth[1], front[np.abs(front[:, 1]-mouth[1]) < .2][:, 2].max()])}
+            big = [g for g in groups[0] if len(g[0]) > 900]; body = np.concatenate([g[0] for g in groups[0]]); bw = np.concatenate([g[3] for g in groups[0]]); BP = np.concatenate([g[0] for g in big]); bi = np.concatenate([g[4]+o for g, o in zip(big, np.cumsum([0]+[len(g[0]) for g in big])[:-1])]); kd = KDTree(len(body))
+            for i, a in enumerate(body): kd.insert(a, i)
+            kd.balance(); arm = [i for i, b in enumerate(BONES) if 'Arm' in b or 'Shoulder' in b]; tris = 0
+            for p, n, u, b in K.kit(J, BONES, BP, bi, hv, q, jt):
+                ix, (p, n, u) = bl.weld(p, n, u); w = np.zeros((len(p), len(BONES)))
+                if b: w[:, BONES.index(b)] = 1
+                else: w = np.array([bw[kd.find(a)[1]] for a in p]); w[:, BONES.index('Spine2')] += w[:, arm].sum(1); w[:, arm] = 0
+                groups[0].append((p, n, u, w, ix)); tris += len(ix)//3
+            print('  ', key, 'kit', tris, jt, flush=True)
         if q.get('vest'):  # webbing
             A = vest(J, [(g[0], g[4]) for g in groups[0] if len(g[0]) > 900]); y, x = np.mgrid[0:256, 0:512]; web = tile(tex, 'denim_fabric', 128)[:256, :512]*(1-.28*((y % 26) < 3)-.22*((y % 26) < 13)*((x % 34) < 2))[..., None]; col[1792:, 1024:1536] = np.array(q['vest'])*web; al[1792:, 1024:1536] = .9; body = np.concatenate([g[0] for g in groups[0]]); bw = np.concatenate([g[3] for g in groups[0]]); kd = KDTree(len(body))
             for i, a in enumerate(body): kd.insert(a, i)

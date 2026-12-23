@@ -9,6 +9,7 @@ import { shell, leaf, isLamp } from '../house/shell.js';
 import { solids, World } from '../house/solid.js';
 import { SIZE, ROWS } from '../light/charts.js';
 import { NY, PW, air } from '../light/bake.js';
+import { named } from '../files.js';
 const V3 = THREE.Vector3;
 export class Stage {
   constructor(canvas) {
@@ -22,7 +23,7 @@ export class Stage {
   shadow(n) { this.sh = n; this.srt?.dispose(); this.srt?.depthTexture?.dispose(); this.srt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const d = (this.srt.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType)); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.r.initRenderTarget(this.srt); this.U.uShadow.value = d; this.U.uShT.value = 1 / n; }
   async load(base, progress = () => {}) {
     const files = ['tex/big.col.ktx2', 'tex/big.nor.ktx2', 'tex/small.col.ktx2', 'tex/small.nor.ktx2'], size = [17.2, 10.4, 2.6, 1.7], got = [0, 0, 0, 0], tick = () => progress(got.reduce((a, b, i) => a + b * size[i], 0) / 31.9), k = new KTX2Loader().setTranscoderPath(base + 'basis/').detectSupport(this.r); k.setWorkerLimit(4);
-    const [j, b, ...T] = await Promise.all([fetch(base + 'data/props.json').then((r) => r.json()), fetch(base + 'data/props.bin').then((r) => r.arrayBuffer()), ...files.map((f, i) => k.loadAsync(base + f, (e) => { got[i] = e.total ? e.loaded / e.total : 0; tick(); }))]);
+    const [j, b, ...T] = await Promise.all([fetch(base + named('data/props.json')).then((r) => r.json()), fetch(base + named('data/props.bin')).then((r) => r.arrayBuffer()), ...files.map((f, i) => k.loadAsync(base + named(f), (e) => { got[i] = e.total ? e.loaded / e.total : 0; tick(); }))]);
     const an = Math.min(8, this.r.capabilities.getMaxAnisotropy()); T.forEach((t, i) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = i < 2 ? an : 2; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; this.r.initTexture(t); }); this.tex = T; this.lib = openLib(j, b); this.ktx = k;
   }
   // set: 1 = large surfaces, 0 = small things. kind: 'room' (own light picture) or 'move'.
@@ -56,7 +57,9 @@ export class Stage {
   }
   // Which way the leaf turns around y when it opens into the room on side `into`.
   swing(d) { return d.axis === 'z' ? (d.hinge ? 1 : -1) * d.into : (d.hinge ? -1 : 1) * d.into; }
-  turn(id, a) { const D = this.doors[id]; if (D) D.piv.rotation.y = D.base + D.dir * a; }
+  // Doors that were blown in hang again.
+  mend() { for (const D of this.doors) if (D?.free) { D.free = false; D.piv.matrixAutoUpdate = true; D.piv.updateMatrix(); D.piv.matrixWorldNeedsUpdate = true; } }
+  turn(id, a) { const D = this.doors[id]; if (D && !D.free) D.piv.rotation.y = D.base + D.dir * a; }
   shSet() { return { value: [new V3(0.02, 0.02, 0.02), new V3(), new V3(), new V3()] }; }
   roomAt(x, y, z) { const h = this.h; if (x < 0 || x > h.W || z < -0.12 || z > h.D || y < -0.5) return h.rooms.length; const f = Math.max(0, Math.min(h.n - 1, Math.floor((y + 0.05) / h.FH))); for (const q of h.rooms) if (q.f === f && x >= q.x0 && x <= q.x1 && z >= q.z0 - (q.z0 < 0.01 ? 0.2 : 0) && z <= q.z1) return q.id; return h.rooms.length; }
   setLight(m) {
@@ -68,7 +71,7 @@ export class Stage {
   refresh() {
     if (!this.pr) return; const on = this.on || this.h.lamps.map((l) => l.on);
     for (const l of this.lamps) { this.airAt(l.it.x, l.it.y + 0.3, l.it.z, l.sh, 1, l.room); const lit = l.L && on[l.L.id], c = l.L?.color; if (l.it.k === 'tv') l.g.value.set(...(lit ? [0.24, 0.32, 0.46] : [0, 0, 0])); else lit ? l.g.value.set(c[0], c[1], c[2]).multiplyScalar((l.it.k === 'lamp_flush' ? 1.8 : 1.15) * (l.L.power + 0.4)) : l.g.value.set(0, 0, 0); }
-    const A = new Float32Array(12); for (const D of this.doors) { if (!D) continue; const d = D.d, m = (d.s0 + d.s1) / 2, y = d.y0 + 1, n = d.axis === 'x' ? [1, 0, 0] : [0, 0, 1], E = [1, -1].map((s) => { const x = d.axis === 'x' ? d.at + s * 0.35 : m, z = d.axis === 'x' ? m : d.at + s * 0.35, r = s > 0 ? d.b : d.a, v = air(this.pr[r < 0 ? this.h.rooms.length : r], this.air_, x, y, z, A), o = []; for (let k = 0; k < 3; k++) o.push(Math.max(v[k] * 0.15, v[k] + 2 * s * (v[3 + k] * n[0] + v[9 + k] * n[2]))); return o; }); const s = D.sh.value; s[0].set(...E[0].map((v, k) => (v + E[1][k]) / 2)); const dif = E[0].map((v, k) => (v - E[1][k]) / 4); s[1].set(...dif.map((v) => v * n[0])); s[2].set(0, 0, 0); s[3].set(...dif.map((v) => v * n[2])); D.n = n; D.sh0 = [s[0].clone(), ...[1, 3].map((i) => s[i].clone())]; }
+    const A = new Float32Array(12); for (const D of this.doors) { if (!D || D.free) continue; const d = D.d, m = (d.s0 + d.s1) / 2, y = d.y0 + 1, n = d.axis === 'x' ? [1, 0, 0] : [0, 0, 1], E = [1, -1].map((s) => { const x = d.axis === 'x' ? d.at + s * 0.35 : m, z = d.axis === 'x' ? m : d.at + s * 0.35, r = s > 0 ? d.b : d.a, v = air(this.pr[r < 0 ? this.h.rooms.length : r], this.air_, x, y, z, A), o = []; for (let k = 0; k < 3; k++) o.push(Math.max(v[k] * 0.15, v[k] + 2 * s * (v[3 + k] * n[0] + v[9 + k] * n[2]))); return o; }); const s = D.sh.value; s[0].set(...E[0].map((v, k) => (v + E[1][k]) / 2)); const dif = E[0].map((v, k) => (v - E[1][k]) / 4); s[1].set(...dif.map((v) => v * n[0])); s[2].set(0, 0, 0); s[3].set(...dif.map((v) => v * n[2])); D.n = n; D.sh0 = [s[0].clone(), ...[1, 3].map((i) => s[i].clone())]; }
     this.fresh = false;
   }
   // Rooms that can be seen from a place through open doors, windows and the stairwell.

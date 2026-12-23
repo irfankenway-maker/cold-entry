@@ -12,7 +12,7 @@ def mesh(name, ix, **k):
 for f in sorted(glob.glob(f'{W}/people/*.npz')):
     k = os.path.basename(f)[:-4]; z = np.load(f); J['people'][k] = {'J': z['J'].round(4).tolist(), 'tips': z['tips'].round(4).tolist()}
     for g in '01': mesh(k+g, z['i'+g], p=z['p'+g], nrm=z['n'+g], u=z['u'+g].clip(0, 1), b=z['b'+g], w=z['w'+g])
-for f, names in (('carbine', ('body', 'bolt', 'charge', 'mag', 'trigger')), ('enemy', ('rifle', 'pistol'))):
+for f, names in (('carbine', ('body', 'bolt', 'charge', 'mag', 'trigger')), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip'))):
     z = np.load(f'{W}/gun/{f}.npz')
     for n in names: mesh(n, z[n+'_i'], p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
 z = np.load(f'{W}/arms/arms.npz'); J['arms'] = {}
