@@ -14,6 +14,11 @@ export class Nav {
   }
   // Keeps only the floor you can walk to, so nobody plans a way into a gap behind the furniture.
   whole(g) { const id = new Int32Array(this.N), nz = this.nz; let n = 0, best = 0, top = 0; for (let s = 0; s < this.N; s++) { if (!g[s] || id[s]) continue; n++; let c = 0; const L = [s]; id[s] = n; while (L.length) { const k = L.pop(), a = Math.floor(k / nz), b = k % nz; c++; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const A = a + i, B = b + j, q = A * nz + B; if (A < 0 || B < 0 || A >= this.nx || B >= nz || !g[q] || id[q]) continue; id[q] = n; L.push(q); } } if (c > top) { top = c; best = n; } } for (let s = 0; s < this.N; s++) if (id[s] !== best) g[s] = 0; }
+  // A hole has been blown in a wall: the floor in it is floor now.
+  through(world, s) {
+    const f = s.f, g = this.ok[f], y = f * this.h.FH, R = 0.23, ax = s.axis === 'x', e = this.h.T / 2 + R + 0.1, x0 = ax ? s.at - e : s.s0, x1 = ax ? s.at + e : s.s1, z0 = ax ? s.s0 : s.at - e, z1 = ax ? s.s1 : s.at + e, block = []; world.near(x0 - 1, y + 0.32, z0 - 1, x1 + 1, y + 1.75, z1 + 1, (b) => block.push(b));
+    for (let a = Math.floor(x0 / CELL); a <= x1 / CELL; a++) for (let b = Math.floor(z0 / CELL); b <= z1 / CELL; b++) { const c = a * this.nz + b; if (a < 0 || b < 0 || a >= this.nx || b >= this.nz || g[c]) continue; const x = (a + 0.5) * CELL, z = (b + 0.5) * CELL; if (!block.some((q) => { const dx = Math.max(q.x0 - x, 0, x - q.x1), dz = Math.max(q.z0 - z, 0, z - q.z1); return dx * dx + dz * dz < R * R; })) g[c] = 1; }
+  }
   at(x, z) { return Math.max(0, Math.min(this.nx - 1, Math.floor(x / CELL))) * this.nz + Math.max(0, Math.min(this.nz - 1, Math.floor(z / CELL))); }
   xz(c) { return [(Math.floor(c / this.nz) + 0.5) * CELL, ((c % this.nz) + 0.5) * CELL]; }
   snap(f, x, z, max = 12) { const g = this.ok[f], c = this.at(x, z); if (g[c]) return c; const a = Math.floor(c / this.nz), b = c % this.nz; for (let r = 1; r <= max; r++) { let best = -1, bd = 1e9; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const A = a + i, B = b + j; if (A < 0 || B < 0 || A >= this.nx || B >= this.nz) continue; const k = A * this.nz + B; if (g[k] && i * i + j * j < bd) { bd = i * i + j * j; best = k; } } if (best >= 0) return best; } return -1; }

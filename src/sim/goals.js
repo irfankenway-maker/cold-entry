@@ -15,7 +15,7 @@ export class Goal {
     Object.assign(this, { r, o, k: o.k, R: rng(((r.h.seed * 101 + (o.salt || 1) * 977) ^ 0x5eed) >>> 0), ok: false, missed: false, found: false, things: [], solid: [], trail: [], clock: 0, stage: 0 }); const h = r.h, n = r.nav, line = along(h).filter((q) => !['wc', 'hall'].includes(q.type) && q.of === undefined); this.deep = line.slice(Math.floor(line.length * 0.45)); this.line = line;
     r.nav = Object.assign(Object.create(Object.getPrototypeOf(n)), n, { ok: n.ok.map((g) => g.slice()), g: new Float32Array(n.N), from: new Int32Array(n.N), mark: new Int32Array(n.N), t: 0 }); this[this.k](); // its own map of the floor, because a chair or a bomb stands in the way
   }
-  doorsOf(q) { return q.doors.map((k) => { const d = this.r.h.doors[k], s = (d.s0 + d.s1) / 2; return d.axis === 'x' ? [d.at, s] : [s, d.at]; }); }
+  doorsOf(q) { return [...q.doors.map((k) => this.r.h.doors[k]), ...this.r.h.spots.filter((s) => s.a === q.id || s.b === q.id)].map((d) => { const s = (d.s0 + d.s1) / 2; return d.axis === 'x' ? [d.at, s] : [s, d.at]; }); }
   // ---- setting it up
   // Free floor by a wall, away from the doors, where something can stand without cutting anything off.
   floor(q, R) {
@@ -71,7 +71,7 @@ export class Goal {
     if (this.k === 'rescue') { if (this.p.dead) r.fail('hostage'); else if (!this.ok && !this.p.tied && (r.time - this.p.freed > 1.2)) this.win(); }
   }
   // Is there nothing left to do? Either everybody armed is down, or it is done and you walk out of the front door.
-  over(left) { const P = this.r.me, out = P.z < -0.6 && this.r.entered !== undefined && (this.k !== 'rescue' || (this.p.z < 0.5 && !this.p.tied)); return !left ? this.ok || this.missed : this.ok && out; }
+  over(left) { const P = this.r.me, D = this.r.h.D, out = (P.z < -0.6 || P.z > D + 0.6) && !P.vault && this.r.been && (this.k !== 'rescue' || ((this.p.z < 0.5 || this.p.z > D - 0.5) && !this.p.tied)); return !left ? this.ok || this.missed : this.ok && out; }
   get leaving() { return this.ok && this.r.left() > 0; }
   // ---- the hostage
   hostage(p, dt) {

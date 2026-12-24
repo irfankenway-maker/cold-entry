@@ -19,7 +19,7 @@ export class Minds {
   look(p, dt) {
     const r = this.r, L = r.L, N = p.nt || (p.nt = r.side.map(() => 0)); if (p.asleep || p.tied || p.daze > r.time) { p.sees = false; p.notice = 0; N.fill(0); return; } const [ex, ey, ez] = this.eye(p), own = r.lum(ex, ey, ez), bright = r.h.time ? 0.75 : 1 /* by day a shadow in a doorway is nothing new */, wary = p.mode === 'idle' ? 1.7 : p.mode === 'wary' ? 2.8 : 5; let best = null; p.glare = false; p.notice = 0;
     for (let i = 0; i < r.side.length; i++) {
-      const P = r.side[i]; if (P.out || (P.z < 0 && !r.loud) || (P.mate && Math.abs(P.y - p.y) > 3.2)) { N[i] = 0; continue; } const [hx, hy, hz] = P.head(), dx = hx - ex, dz = hz - ez, d = Math.hypot(dx, hy - ey, dz); let vis = 0, at = 0;
+      const P = r.side[i]; if (P.out || (r.outside(P) && !r.loud) || (P.mate && Math.abs(P.y - p.y) > 3.2)) { N[i] = 0; continue; } const [hx, hy, hz] = P.head(), dx = hx - ex, dz = hz - ez, d = Math.hypot(dx, hy - ey, dz); let vis = 0, at = 0;
       if (d < 16) { if (r.clear(ex, ey, ez, hx, hy, hz)) { vis += 0.5; at = 0.95; } if (r.clear(ex, ey, ez, P.x, P.y + P.eye * 0.62, P.z)) { vis += 0.5; at = 0.66; } } if (!vis) { N[i] = Math.max(0, N[i] - dt * 0.4); p.notice = Math.max(p.notice, N[i]); continue; }
       const off = Math.abs(wrap(Math.atan2(dx, dz) - (p.yaw + p.headYaw + p.aimYaw))); let lum = r.lum(P.x, P.y + 1, P.z), glare = false; if (P.lit) { const [ax, ay, az] = P.aim(), c = -(ax * dx + ay * (hy - ey) + az * dz) / d; if (c > 0.93) { glare = p.glare = true; lum = 1; } else lum = Math.max(lum, 0.12); } if (r.time - P.fired < 0.25) lum = Math.max(lum, 0.1);
       let k = clamp((lum + own * 0.25) / 0.05, 0.02, 1.3); if (d < 1.1) k = Math.max(k, 0.7); else if (d < 2) k = Math.max(k, 0.22); const cone = off < 0.6 ? 1 : off < 1.25 ? 0.45 : off < 1.7 ? 0.12 : d < 1 ? 0.25 : 0, speed = 1 + P.speed * 0.12;
@@ -53,7 +53,7 @@ export class Minds {
   under(p) { return p.z < 0.14 ? p.y : this.floorAt(p.y) * this.r.h.FH; }
   // One of the last: goes to where you are, room by room, quietly once he is near.
   seek(p) {
-    const r = this.r, P = r.me; if (p.stun > 0 || p.daze > r.time || r.time < (p.seekAt || 0) || ['fight', 'tied', 'dead'].includes(p.mode)) return; p.seekAt = r.time + 3 + r.rand() * 2; p.known = { x: P.x + (r.rand() - 0.5) * 1.6, y: P.y, z: Math.max(0.7, P.z + (r.rand() - 0.5) * 1.6), t: r.time, sure: 0.4 };
+    const r = this.r, P = r.me; if (p.stun > 0 || p.daze > r.time || r.time < (p.seekAt || 0) || ['fight', 'tied', 'dead'].includes(p.mode)) return; p.seekAt = r.time + 3 + r.rand() * 2; p.known = { x: P.x + (r.rand() - 0.5) * 1.6, y: P.y, z: clamp(P.z + (r.rand() - 0.5) * 1.6, 0.7, r.h.D - 0.7), t: r.time, sure: 0.4 };
     if (p.mode === 'yield' || p.mode === 'down') { if (p.fake && r.time - p.gave > 15) this.betray(p); return; } p.seek = true; p.role = 'guard'; p.nerve = Math.max(p.nerve, 0.65); p.asleep = false; p.duck = 0; if (p.lie || p.clip === 'sit') { p.up = p.up || r.time + 0.4; p.after = 'hold'; if (p.mode === 'idle') p.mode = 'wary'; return; } if (p.rising) return;
     p.mode = 'hunt'; p.t = 0; p.turns = 0; const near = Math.abs(P.y - p.y) < 1.5 && Math.hypot(P.x - p.x, P.z - p.z) < 6; this.go(p, this.floorAt(p.known.y), p.known.x, p.known.z, near ? 'creep' : 'walk');
   }

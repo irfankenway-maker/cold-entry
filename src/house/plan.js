@@ -7,6 +7,7 @@ import { daylight } from './hours.js';
 import { MAKE, PLACES, isFlat, placeOf } from './places.js';
 import { LANDS, YARDS } from './world.js';
 import { dress } from './dress.js';
+import { backDoor, reserve, ways } from './ways.js';
 export { T, EXT, H, FH, RISERS, GOING, RUN, STAIR_W, SW };
 
 function cellsFor(f, n, W, D, a, e, r) {
@@ -113,17 +114,18 @@ export function plan(seed, opt = {}) {
   }
   if (house.rooms.some((q) => !linked.has(q.id))) return plan(seed + 1000003, { ...opt, place: 'town' });
   // The front door and the windows.
-  const fw = house.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === hallOf(0)); house.front = addDoor(fw, 'front').id;
+  const fw = house.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === hallOf(0)); house.front = addDoor(fw, 'front').id; backDoor(house);
   for (const w of house.walls) {
     if (!w.ext || w.party) continue; const q = house.rooms[w.a < 0 ? w.b : w.a], len = w.s1 - w.s0, small = ['wc', 'bathroom', 'utility', 'storage'].includes(q.type) || q.type === 'hall', ww = small ? 0.62 : r.range(0.95, 1.2), k = w.f === 0 && w.b === hallOf(0) && w.at === 0 ? 0 : small ? 1 : len > 4.6 ? 2 : 1;
     for (let i = 0; i < k; i++) {
-      const c = w.s0 + (len * (i + 1)) / (k + 1), y0 = w.f * FH + (small ? 1.25 : 0.82), y1 = w.f * FH + 2.2; if (len < ww + 0.5 || w.holes.some((h) => c - ww / 2 < h.s1 + 0.25 && c + ww / 2 > h.s0 - 0.25)) continue;
+      let c = w.s0 + (len * (i + 1)) / (k + 1); const B = w.f === 0 && w.at === D && house.doors[house.back]; if (B && w.s0 <= B.s0 && w.s1 >= B.s1) for (const t of [0, -0.25, 0.25, -0.5, 0.5, -0.8, 0.8, -1.1, 1.1, -1.5, 1.5]) { const x = c + t; if (x - ww / 2 > w.s0 + 0.2 && x + ww / 2 < w.s1 - 0.2 && !w.holes.some((o) => x - ww / 2 < o.s1 + 0.25 && x + ww / 2 > o.s0 - 0.25)) { c = x; break; } }
+      const y0 = w.f * FH + (small ? 1.25 : 0.82), y1 = w.f * FH + 2.2; if (len < ww + 0.5 || w.holes.some((h) => c - ww / 2 < h.s1 + 0.25 && c + ww / 2 > h.s0 - 0.25)) continue;
       const v = r(), win = { id: house.windows.length, axis: w.axis, at: w.at, s0: c - ww / 2, s1: c + ww / 2, y0, y1, f: w.f, room: q.id, a: w.a, b: w.b, drape: small ? (v < 0.5 ? 'frost' : 'blind') : v < 0.45 ? 'open' : v < 0.7 ? 'blind' : 'shut', slats: r.range(0.35, 1) };
       house.windows.push(win); q.windows.push(win.id); w.holes.push({ s0: win.s0, s1: win.s1, y0, y1, window: win.id });
     }
   }
   for (let f = 1; f < n; f++) house.wells.push({ f, x0: 0, x1: STAIR_W, z0: a + 0.02, z1: a + RUN });
-  settle(house); furnish(house, r); populate(house, r, opt); mood(house, opt.mood); daylight(house, opt.time);
+  settle(house); reserve(house); furnish(house, r); ways(house); populate(house, r, opt); mood(house, opt.mood); daylight(house, opt.time);
   if (mir) mirror(house);
   return house;
 }
@@ -142,7 +144,7 @@ function mirror(h) {
   const W = h.W, fx = (o) => { const t = o.x0; o.x0 = W - o.x1; o.x1 = W - t; }, line = (w) => { if (w.axis === 'x') { w.at = W - w.at; [w.a, w.b] = [w.b, w.a]; } else { const t = w.s0; w.s0 = W - w.s1; w.s1 = W - t; } };
   fx(h.stair); h.stair.left = !h.stair.left; h.sides = { x0: h.sides.x1, x1: h.sides.x0 }; for (const f of h.fans || []) f.x = W - f.x; for (const q of h.rooms) { fx(q); fx(q.in); } for (const w of h.wells) fx(w);
   for (const w of h.walls) { const z = w.axis === 'z'; line(w); if (z) for (const o of w.holes) { const t = o.s0; o.s0 = W - o.s1; o.s1 = W - t; } }
-  for (const d of h.doors) { line(d); if (d.axis === 'z') d.hinge = 1 - d.hinge; else d.into = -d.into; } for (const w of h.windows) line(w);
+  for (const d of h.doors) { line(d); if (d.axis === 'z') d.hinge = 1 - d.hinge; else d.into = -d.into; } for (const w of h.windows) line(w); for (const w of h.spots) line(w);
   for (const i of h.items) { i.x = W - i.x; i.r = -i.r; fx(i.foot); for (const b of i.boxes) { const t = b[0]; b[0] = W - b[3]; b[3] = W - t; } }
   for (const l of h.lamps) l.x = W - l.x; for (const p of h.people) { p.x = W - p.x; p.yaw = -p.yaw; }
 }
@@ -158,10 +160,10 @@ function local(kind, seed, opt, turn = 0) {
   for (const q of h.rooms) { const L = h.look, wet = ['bathroom', 'wc'].includes(q.type), cook = ['kitchen', 'utility'].includes(q.type), bed = q.type.startsWith('bedroom') || q.type === 'study'; q.mat = { wall: wet || (cook && r.chance(0.7)) ? 'tile_w' : 'stucco', tint: wet || cook ? [0.8, 0.82, 0.8] : bed && r.chance(0.4) ? r.pick(ACCENT) : L.wall, floor: wet || q.type === 'utility' ? L.wet : q.shelter ? 'tile_c' : bed || (q.f > 0 && q.type !== 'kitchen') ? L.bed : L.floor, ftint: L.ftint }; q.y = q.f * FH; q.h = H; q.in = { x0: q.x0 + (q.x0 > 1e-6 ? T / 2 : 0), x1: q.x1 - (q.x1 < W - 1e-6 ? T / 2 : 0), z0: q.z0 + (q.z0 > 1e-6 ? T / 2 : 0), z1: q.z1 - (q.z1 < D - 1e-6 ? T / 2 : 0) }; q.doors = []; q.windows = []; q.lampIds = []; }
   if (land) dress(h, r, (q) => finish(q, r, h)); build(h); const add = joiner(h, r), again = () => local(kind, seed, opt, turn + 1); for (const w of h.walls) if ((w.a >= 0 && h.rooms[w.a].shelter) || (w.b >= 0 && h.rooms[w.b].shelter)) w.thick = 1;
   for (const [a, b, k, at] of p.way) { const w = h.walls.find((v) => (v.a === id[a] && v.b === id[b]) || (v.a === id[b] && v.b === id[a])), d = w && add(w, k, at); if (!d) return again(); if (w.thick) d.steel = 1; }
-  const fw = h.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === id[p.front]); h.front = add(fw, 'front', p.at).id;
+  const fw = h.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === id[p.front]); h.front = add(fw, 'front', p.at).id; backDoor(h);
   for (const w of h.walls) if (w.ext && !w.party) view(h, w, r);
   for (let f = 1; f < n; f++) h.wells.push({ f, x0: h.stair.x0, x1: h.stair.x1, z0: S.a + 0.02, z1: S.a + RUN });
-  settle(h); furnish(h, r); if (land && !['stove', 'toilet'].every((k) => h.items.some((i) => i.k === k))) return again(); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1, trailer: -1, ranch: 1, suburb: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time); if (mir) mirror(h); return h;
+  settle(h); reserve(h); furnish(h, r); if (land && !['stove', 'toilet'].every((k) => h.items.some((i) => i.k === k))) return again(); ways(h); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1, trailer: -1, ranch: 1, suburb: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time); if (mir) mirror(h); return h;
 }
 // Windows in America, Britain and the slums: sash windows one or two to a wall, or small holes with bars. Returns true when it has dealt with the wall.
 function glass(h, w, q, r) {

@@ -24,7 +24,7 @@ export class Frames {
       fragmentShader: `in vec2 q; uniform float t, k, nv; uniform sampler2D eye; layout(location=0) out vec4 o; void main() { float l = exp(texture(eye, vec2(.5)).r), e = mix(clamp(pow(.16 / l, .72), .16, 8.), clamp(pow(.12 / l, .92), .12, 60.) * 1.4, nv), d = abs(q.x), f = smoothstep(.26, .2, d) * .75 + exp(-d * d * 7.) * .2 * smoothstep(1., .7, d); f *= smoothstep(0., .04, q.y) * (.82 + .18 * sin(t * 2.2)); o = vec4(vec3(1., .56, .16) * f * k / e * ${far ? '.14' : '1.1'}, 0.); }` });
     this.m = [false, true].map((far) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat(far)); m.frustumCulled = false; m.renderOrder = far ? 9 : 6; m.userData = { mat: m.material, glass: 1, shared: 1 }; m.visible = false; this.g.add(m); return m; }); stage.scene.add(this.g);
   }
-  build(h, L) { const S = new Set(L.map((q) => q.id)), g = around(h, h.doors.filter((d) => d.kind !== 'front' && (S.has(d.a) || S.has(d.b)))); this.m[0].geometry.dispose(); for (const m of this.m) m.geometry = g; }
+  build(h, L) { const S = new Set(L.map((q) => q.id)), g = around(h, h.doors.filter((d) => !d.ext && (S.has(d.a) || S.has(d.b)))); this.m[0].geometry.dispose(); for (const m of this.m) m.geometry = g; }
   frame(dt, r) {
     const L = r.entered === undefined ? [] : r.roomsLeft(), on = L.length > 0 && r.places(L) <= AT && !r.done, key = on ? L.map((q) => q.id).join() : ''; if (on && key !== this.key) { this.key = key; this.build(r.h, L); }
     if (!on && this.k < 0.01) this.key = ''; this.k += ((on ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (on ? 1.8 : 5))); this.u.k.value = this.k; for (const m of this.m) m.visible = this.k > 0.01; this.u.eye.value = this.st.post.eye[this.st.post.flip].texture;

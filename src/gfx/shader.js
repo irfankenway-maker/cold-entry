@@ -212,4 +212,4 @@ layout(location = 0) out vec4 o;
 vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
 void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N), c = max(air(0.) + 2.4 * (air(1.) * R.x + air(2.) * R.y + air(3.) * R.z), 0.) * f; float a = f * .6 + .05;
   if (uSpC.x + uSpC.y > 0.) { vec3 l = uSpP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float cc = dot(-l, uSpD); if (cc > uSpK.y) c += uSpC * cone(cc) / (d2 + .1) * (.004 + .05 * ggx(N, V, l, .02, max(dot(N, l), 0.))); }
-  if (vMat.z > 0.) { a = .82; c += air(0.) * .5; } o = vec4(c, a); }`;
+  if (vMat.z > 0.) { a = .82; c += air(0.) * .5; } if (vMat.w > 0.) { a = .3 + .35 * vUv.y; c += air(0.) * (.22 + .5 * vUv.y); } o = vec4(c, a); }`;

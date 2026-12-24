@@ -1,5 +1,5 @@
 // Marks and matter: bullet holes, cracks, smoke, sparks, blood, flying brass, tracers, and the laser that only night vision sees.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Shards } from './shards.js';
 import { LIGHT } from './shader.js';
 import { named } from '../files.js';
 const V3 = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), v = (x, y, z) => new V3(x, y, z);
@@ -34,7 +34,7 @@ export class Fx {
   add(g, m, o) { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; q.userData = { mat: m, glass: 1, shared: 1 }; this.root.add(q); return q; }
   // Spent shotgun shells are real ones, from the gun's own picture.
   shells(cast) { const m = cast.picture('shotgun', { uSH: this.sh }, { VMETAL: 1 }), q = (this.cm2 = new THREE.InstancedMesh(cast.geo('shotgun.shell'), m, 24)); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.userData = { mat: m, noShadow: 1, shared: 1 }; q.count = 0; this.root.add(q); this.turnUp = new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, -0.028, 0); }
-  clear() { this.d = []; this.dn = 0; this.p = []; this.cs = []; this.dg.instanceCount = 0; this.pg.instanceCount = 0; this.cm.count = 0; if (this.cm2) this.cm2.count = 0; this.flash = 0; this.laser.visible = false; }
+  clear() { (this.glass ||= new Shards(this.st, this)).clear(); this.d = []; this.dn = 0; this.p = []; this.cs = []; this.dg.instanceCount = 0; this.pg.instanceCount = 0; this.cm.count = 0; if (this.cm2) this.cm2.count = 0; this.flash = 0; this.laser.visible = false; }
   // light arriving at a surface
   lit(p, n, k = 1) { const A = this._s || (this._s = this.st.shSet()); this.st.airAt(p.x + n.x * 0.06, p.y + n.y * 0.06, p.z + n.z * 0.06, A, 1); const [a, x, y, z] = A.value; return [0, 1, 2].map((i) => { const c = 'xyz'[i]; return Math.max(a[c] + 2 * (x[c] * n.x + y[c] * n.y + z[c] * n.z), a[c] * 0.12) * k; }); }
   // ---- marks
@@ -47,6 +47,8 @@ export class Fx {
     const k = m.grow ? m.size * Math.min(1, 0.12 + 0.88 * (1 - Math.exp(-m.t / m.grow))) : m.size, D = this.D, l = this.lit(m.p, m.n, m.tint), i = m.i; D.p.setXYZ(i, m.p.x, m.p.y, m.p.z); D.x.setXYZ(i, m.X.x * k, m.X.y * k, m.X.z * k); D.y.setXYZ(i, m.Y.x * k, m.Y.y * k, m.Y.z * k); D.c.setXYZW(i, l[0], l[1], l[2], m.a); D.u.setXY(i, m.cell % 4, Math.floor(m.cell / 4)); for (const q in D) D[q].needsUpdate = true;
   }
   relight() { for (const m of this.d) if (m) this.write(m); }
+  // Marks on a piece of wall that is gone go with it.
+  lose(D, T) { for (const m of this.d) if (m && !m.D) { const x = m.p.x - D.hx, z = m.p.z - D.hz, s = x * D.cx + z * D.cz; if (s > -0.1 && s < D.w + 0.1 && Math.abs(x * D.ox + z * D.oz) < T && m.p.y > D.y + 0.03 && m.p.y < D.d.y1 + 0.15) { m.size = 0; this.write(m); } } }
   // ---- small things in the air
   puff(o) { if (this.p.length >= NP) this.p.shift(); const p = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0.05, gs: 0.3, life: 1, t: 0, r: Math.random() * 6.28, vr: rnd(-0.6, 0.6), c: [1, 1, 1], a: 0.5, add: 0, st: 0, g: 0, drag: 2, cell: 12 + Math.floor(Math.random() * 2), near: 0, ...o }; if (!p.add && !p.lit) p.lit = this.lit(p, { x: 0, y: 0, z: 0 }); this.p.push(p); return p; }
   hit(h) {
@@ -82,6 +84,7 @@ export class Fx {
     for (const m of this.d) if (m) { if (m.D?.off) { if (m.a) { m.a = 0; this.write(m); } continue; } if (m.D && m.D.d.open !== m.open) this.write(m); if (m.grow && m.t < m.grow * 5) { m.t += dt; this.write(m); } }
     const P = this.P; let n = 0; for (let i = this.p.length - 1; i >= 0; i--) { const p = this.p[i]; p.t += dt; if (p.t >= p.life) this.p.splice(i, 1); }
     for (const p of this.p) { const f = p.t / p.life; if (p.wet && !p.landed) { const l = Math.hypot(p.vx, p.vy, p.vz) || 1, q = p.wet === 1 ? world.ray(p.x, p.y, p.z, p.vx / l || 1e-9, p.vy / l || 1e-9, p.vz / l || 1e-9, l * dt + 0.01, (b) => b.rail) : null; if (q) { p.landed = 1; p.life = p.t; this.mark(8 + Math.floor(Math.random() * 3), [p.x + (p.vx / l) * q.t, p.y + (p.vy / l) * q.t, p.z + (p.vz / l) * q.t], q.n, rnd(0.05, 0.17), { a: 0.95 }); } } if (!p.still) { const e = Math.exp(-dt * p.drag); p.vx *= e; p.vz *= e; p.vy = p.vy * e - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.s += p.gs * dt * (1 - f * 0.6); p.r += p.vr * dt; } const a = p.add ? p.a * (p.flat ? 1 : 1 - f) : p.hard ? p.a * (f > 0.8 ? (1 - f) * 5 : 1) : p.a * Math.min(1, p.t * 22) * (p.mist ? 1 - f * f : (1 - f) * (1 - f * 0.4)); P.p.setXYZW(n, p.x, p.y, p.z, p.s); P.k.setXYZW(n, p.r, p.st, p.add, 0); P.c.setXYZW(n, p.c[0], p.c[1], p.c[2], a); P.v.setXYZ(n, p.vx, p.vy, p.vz); p.lit ? P.a.setXYZ(n, p.lit[0], p.lit[1], p.lit[2]) : P.a.setXYZ(n, 1, 1, 1); P.u.setXY(n, p.cell % 4, Math.floor(p.cell / 4)); n++; } this.pg.instanceCount = n; for (const q in P) { P[q].clearUpdateRanges(); P[q].addUpdateRange(0, Math.max(1, n) * P[q].itemSize); P[q].needsUpdate = true; } this.pm.visible = n > 0;
+    this.glass.frame(dt, world);
     // brass
     if (cam) this.st.airAt(cam.position.x, cam.position.y - 0.8, cam.position.z, this.sh, Math.min(1, dt * 6)); const M = this._m || (this._m = new THREE.Matrix4()), q = new THREE.Quaternion(); let n1 = 0, n2 = 0; this.cs.forEach((c) => { if (!c.still) { c.v.y -= 9.8 * dt; const o = c.p.clone(); c.p.addScaledVector(c.v, dt); let hit = 0; world.near(c.p.x - 0.005, Math.min(o.y, c.p.y) - 0.006, c.p.z - 0.005, c.p.x + 0.005, c.p.y + 0.005, c.p.z + 0.005, (b) => { if (b.rail) return; if (o.y >= b.y1 - 0.02) { c.p.y = b.y1 + 0.006; hit = 1; } else { c.p.x = o.x; c.p.z = o.z; c.v.x *= -0.35; c.v.z *= -0.35; } }); if (hit) { if (c.v.y < -0.5 && c.n < 2) this.ontink?.(c.p, Math.min(1, -c.v.y / 4), c.k); c.n++; c.v.y *= -0.3; c.v.x *= 0.55; c.v.z *= 0.55; c.w.multiplyScalar(0.5); if (c.n > 4 || c.v.length() < 0.25) { c.still = true; const d = v(0, 1, 0).applyQuaternion(c.q); d.y = 0; if (d.lengthSq() < 1e-4) d.set(1, 0, 0); c.q.setFromUnitVectors(v(0, 1, 0), d.normalize()); } } if (!c.still) c.q.premultiply(q.setFromAxisAngle(c.w.clone().normalize(), c.w.length() * dt)); if (c.p.y < -3) c.still = true; } M.compose(c.p, c.q, c.s); c.k === 2 ? this.cm2.setMatrixAt(n2++, M.multiply(this.turnUp)) : this.cm.setMatrixAt(n1++, M); }); this.cm.count = n1; this.cm.instanceMatrix.needsUpdate = true; if (this.cm2) { this.cm2.count = n2; this.cm2.instanceMatrix.needsUpdate = true; }
   }
@@ -100,6 +103,16 @@ export class Fx {
     for (let i = 0; i < 10; i++) this.puff({ ...P, ...ball(rnd(2, 9)), s: rnd(1, 2.2), gs: 5, life: rnd(0.1, 0.32), a: 1, c: [18, 10, 4], add: 1, cell: 14 }); for (let i = 0; i < 40; i++) this.puff({ ...P, ...ball(rnd(4, 16)), s: 0.012, gs: 0, life: rnd(0.4, 1.4), a: 1, c: [10, 5, 1.6], add: 1, st: 0.03, g: 7, drag: 1.2, cell: 15 });
     for (let i = 0; i < 60; i++) this.puff({ ...P, ...ball(rnd(3, 13)), s: rnd(0.012, 0.06), gs: 0, life: rnd(1, 2.4), a: 1, c: Math.random() < 0.5 ? [0.4, 0.34, 0.28] : [0.8, 0.78, 0.74], drag: 0.6, g: 9.8, cell: 4, hard: 1, vr: rnd(-14, 14) }); for (let i = 0; i < 44; i++) this.puff({ ...P, ...ball(rnd(0.6, 7)), s: rnd(0.3, 0.7), gs: rnd(0.8, 2), life: rnd(2.4, 6), a: rnd(0.3, 0.55), c: Math.random() < 0.5 ? [0.32, 0.3, 0.28] : [0.62, 0.58, 0.52], drag: 2.2, g: -0.05 });
     const h = world?.ray(x, y + 0.3, z, 1e-9, -1, 1e-9, 2, (b) => b.rail); if (h) this.mark(12, [x, y + 0.3 - h.t, z], [0, 1, 0], 2.4, { tint: 0.02, a: 0.95 });
+  }
+  // A pane falls to pieces: most of it flies the way somebody came, the rest drops where it hung.
+  smash(w, d, through) {
+    const al = w.axis === 'z', W = w.s1 - w.s0, H = w.y1 - w.y0; this.glass.burst(w, d, Math.min(170, Math.round(50 + W * H * 60)) * (through ? 1 : 0.55));
+    for (let i = 0; i < (through ? 9 : 4); i++) { const s = w.s0 + Math.random() * W; this.puff({ x: al ? s : w.at, y: w.y0 + Math.random() * H, z: al ? w.at : s, vx: d[0] * rnd(0.2, 1.2), vy: rnd(-0.2, 0.4), vz: d[2] * rnd(0.2, 1.2), s: rnd(0.08, 0.16), gs: rnd(0.3, 0.6), life: rnd(0.6, 1.4), a: rnd(0.1, 0.2), c: [0.75, 0.78, 0.8], drag: 3 }); }
+  }
+  // A wall gives way: lumps of plaster and wood across the room, and dust that takes its time.
+  rubble(x, y, z, d, w) {
+    const s = [-d[2], 0, d[0]], at = () => { const u = rnd(-0.5, 0.5) * w; return { x: x + s[0] * u, y: y + rnd(-1.05, 0.9), z: z + s[2] * u }; }; for (let i = 0; i < 70; i++) { const u = rnd(0.5, 6.5) * (i % 5 ? 1 : -0.35), g = rnd(0.5, 0.95); this.puff({ ...at(), vx: d[0] * u + rnd(-1.2, 1.2), vy: rnd(-0.5, 2.6), vz: d[2] * u + rnd(-1.2, 1.2), s: rnd(0.012, 0.06), gs: 0, life: rnd(0.9, 2), a: 1, c: i % 4 ? [g, g * 0.97, g * 0.92] : [0.5, 0.36, 0.22], drag: 0.7, g: 9.8, cell: 4, hard: 1, vr: rnd(-12, 12) }); }
+    for (let i = 0; i < 26; i++) { const u = rnd(-1.6, 3.4); this.puff({ ...at(), vx: d[0] * u + rnd(-0.6, 0.6), vy: rnd(-0.3, 0.9), vz: d[2] * u + rnd(-0.6, 0.6), s: rnd(0.2, 0.42), gs: rnd(0.5, 1.1), life: rnd(2.4, 6), a: rnd(0.24, 0.44), c: [0.84, 0.81, 0.76], drag: 2.3, g: 0.02 }); }
   }
   boom(x, y, z, d, w) {
     this.fp.set(x - d[0] * 0.15, y, z - d[2] * 0.15); this.fc.set(1, 0.7, 0.4).multiplyScalar(22); this.flash = 1; this.fr = 7; const s = [-d[2], 0, d[0]], at = () => { const u = rnd(-0.5, 0.5) * w; return { x: x + s[0] * u, y: y + rnd(-1, 0.9), z: z + s[2] * u }; };

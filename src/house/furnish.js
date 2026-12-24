@@ -7,7 +7,7 @@ export function furnish(house, r) { for (const q of house.rooms) new Room(house,
 class Room {
   constructor(house, q, r) {
     this.h = house; this.q = q; this.r = r; this.plain = house.sg || !!house.land; this.i = q.in; this.used = []; this.thin = []; this.items = [];
-    this.keep = q.doors.map((id) => { const d = house.doors[id], g = 0.92, m = 0.08; return d.axis === 'x' ? (Math.abs(d.at - this.i.x0) < 0.2 ? { x0: this.i.x0, x1: this.i.x0 + g, z0: d.s0 - m, z1: d.s1 + m, side: 'x0' } : { x0: this.i.x1 - g, x1: this.i.x1, z0: d.s0 - m, z1: d.s1 + m, side: 'x1' }) : Math.abs(d.at - this.i.z0) < 0.2 ? { x0: d.s0 - m, x1: d.s1 + m, z0: this.i.z0, z1: this.i.z0 + g, side: 'z0' } : { x0: d.s0 - m, x1: d.s1 + m, z0: this.i.z1 - g, z1: this.i.z1, side: 'z1' }; });
+    this.keep = [...q.doors.map((id) => house.doors[id]), ...(house.spots || []).filter((s) => s.a === q.id || s.b === q.id)].map((d) => { const g = 0.92, m = 0.08; return d.axis === 'x' ? (Math.abs(d.at - this.i.x0) < 0.2 ? { x0: this.i.x0, x1: this.i.x0 + g, z0: d.s0 - m, z1: d.s1 + m, side: 'x0' } : { x0: this.i.x1 - g, x1: this.i.x1, z0: d.s0 - m, z1: d.s1 + m, side: 'x1' }) : Math.abs(d.at - this.i.z0) < 0.2 ? { x0: d.s0 - m, x1: d.s1 + m, z0: this.i.z0, z1: this.i.z0 + g, side: 'z0' } : { x0: d.s0 - m, x1: d.s1 + m, z0: this.i.z1 - g, z1: this.i.z1, side: 'z1' }; });
     this.wins = q.windows.map((id) => { const w = house.windows[id]; return { side: w.axis === 'x' ? (Math.abs(w.at - this.i.x0) < 0.3 ? 'x0' : 'x1') : Math.abs(w.at - this.i.z0) < 0.3 ? 'z0' : 'z1', s0: w.s0 - 0.12, s1: w.s1 + 0.12, w }; });
   }
   len(s) { return s[0] === 'z' ? this.i.x1 - this.i.x0 : this.i.z1 - this.i.z0; }

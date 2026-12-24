@@ -32,7 +32,7 @@ export const MOODS = { normal: { name: 'Ordinary', text: 'An ordinary night. Som
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 // One extra order for each job. ok reads the score when the house is clear.
 export const ORDERS = {
-  alive: { text: () => 'Take at least one of them alive.', pay: 200, ok: (S) => S.tied > 0 }, pick: { text: () => 'Pick the lock on the front door. No noise outside.', pay: 100, ok: (S) => !!S.picked }, clean: { text: (n, team) => (team ? 'Nobody on your side goes down, and nobody hits you.' : 'Get out without a scratch.'), pay: 300, ok: (S) => !S.hurt && !S.downs },
+  alive: { text: () => 'Take at least one of them alive.', pay: 200, ok: (S) => S.tied > 0 }, pick: { text: () => 'Pick a lock to get in. No noise outside.', pay: 100, ok: (S) => !!S.picked }, clean: { text: (n, team) => (team ? 'Nobody on your side goes down, and nobody hits you.' : 'Get out without a scratch.'), pay: 300, ok: (S) => !S.hurt && !S.downs },
   quick: { n: (rooms) => Math.round((60 + rooms * 14) * 1.3 / 30) * 30, text: (n) => `Be done in under ${clock(n)}.`, pay: 200, ok: (S, n) => S.time <= n }, sharp: { text: () => 'Two of every three shots must hit.', pay: 200, ok: (S) => S.shots === 0 || S.hits / S.shots >= 2 / 3 }, few: { n: () => 20, text: (n) => `Fire no more than ${n} shots yourself.`, pay: 200, ok: (S, n) => S.shots <= n },
 };
 // Tonight's job. The same house always comes with the same job.
