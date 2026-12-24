@@ -5,7 +5,8 @@ import { openLib } from './lib.js';
 import { Build } from './build.js';
 import { Post } from './post.js';
 import { VERT, FRAG, DEPTH_FRAG, DEPTH_VERT, GLASS_FRAG } from './shader.js';
-import { shell, leaf, isLamp } from '../house/shell.js';
+import { shell, leaf, plain, isLamp } from '../house/shell.js';
+import { fan } from '../house/estate.js';
 import { solids, World } from '../house/solid.js';
 import { SIZE, ROWS } from '../light/charts.js';
 import { NY, PW, air } from '../light/bake.js';
@@ -28,7 +29,7 @@ export class Stage {
   }
   // set: 1 = large surfaces, 0 = small things. kind: 'room' (own light picture) or 'move'.
   mat(kind, set, own = {}, def = {}, o = {}) {
-    const T = this.tex, u = { ...this.U, uCol: { value: T[set ? 0 : 2] }, uNor: { value: T[set ? 1 : 3] }, uGlow: { value: new V3() }, ...own }; const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(kind === 'room' ? { ROOM: 1 } : { MOVES: 1 }), ...def }, ...o }); return m;
+    const T = this.tex, u = { ...this.U, uCol: { value: T[set ? 0 : 2] }, uNor: { value: T[set ? 1 : 3] }, uGlow: { value: new V3() }, uDim: { value: 0.12 }, ...own }; const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(kind === 'room' ? { ROOM: 1 } : { MOVES: 1 }), ...def }, ...o }); return m;
   }
   get depthMat() { return this._dm || (this._dm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, colorWrite: false })); }
   get depthSkin() { return this._ds || (this._ds = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, colorWrite: false, name: 'depthskin' })); }
@@ -43,15 +44,16 @@ export class Stage {
     this.rooms = [...h.rooms.map((q, i) => ({ i, q, meshes: [], doors: [] })), { i: nR, q: null, meshes: [], doors: [] }];
     const put = (i, b, m, glass) => { if (!b.count) return; const q = this.mesh(b, m, 'room' + i); q.matrixAutoUpdate = false; if (glass) { q.userData.glass = 1; q.renderOrder = 5; } this.scene.add(q); this.rooms[i].meshes.push(q); };
     for (let i = 0; i < nR; i++) { put(i, s.big[i], this.mat('room', 1, own(i))); put(i, s.small[i], this.mat('room', 0, own(i))); put(i, s.glass[i], new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: GLASS_FRAG, uniforms: { ...this.U, ...own(i) }, defines: { ROOM: 1 }, transparent: true, depthWrite: false, side: THREE.DoubleSide }), true); }
-    put(nR, s.street, this.mat('room', 1, { ...own(nR), uGlow: { value: new V3(3.4, 1.45, 0.34) } }));
+    put(nR, s.street, this.mat('room', 1, { ...own(nR), uDim: { value: h.sg ? 0.45 : 0.12 }, uGlow: { value: h.sg ? new V3(3, 3, 3) : new V3(3.4, 1.45, 0.34) } })); put(nR, s.yard, this.mat('room', 0, own(nR)));
+    this.fans = (h.fans || []).map((f) => { const [turn, stay] = fan(lib, f.kind), sh = this.shSet(), g = new THREE.Group(), q = [turn, stay].map((b) => { const m = this.mesh(b, this.mat('move', 1, { uSH: sh }), 'fan'); g.add(m); this.rooms[f.room].meshes.push(m); return m; }); g.position.set(f.x, f.y, f.z); q[0].rotation.y = f.a; this.scene.add(g); return { f, q: q[0], sh, v: f.on ? 1 : 0 }; });
     for (const it of h.items) if (isLamp(it.k)) { const b = new Build(); b.prop(lib, it.k, 0, 0, 0, 0); const sh = this.shSet(), g = { value: new V3() }, m = this.mat('move', lib.items[it.k][4], { uSH: sh, uGlow: g }, it.k === 'tv' ? { SCREEN: 1 } : {}, it.k === 'tv' ? {} : { side: THREE.DoubleSide }), q = this.mesh(b, m, it.k); q.position.set(it.x, it.y, it.z); q.rotation.y = it.r; this.scene.add(q); const L = h.lamps.find((l) => l.item === it || (!l.item && !l.tv && l.main && l.room === it.room && /flush|ceiling/.test(it.k))); this.lamps.push({ it, q, sh, g, L, room: it.room }); this.rooms[it.room].meshes.push(q); }
     for (const d of h.doors) if (d.kind !== 'arch') {
-      const w = d.s1 - d.s0, b = leaf(lib, w, d.y1 - d.y0, { front: d.kind === 'front', color: d.kind === 'front' ? h.facade.door : undefined, brass: d.kind === 'front' || h.seed % 3 === 0, wood: d.kind === 'door' && h.seed % 4 === 1 }), sh = this.shSet(), q = this.mesh(b, this.mat('move', 1, { uSH: sh }), 'door' + d.id), piv = new THREE.Group(), hs = d.hinge ? d.s1 : d.s0, off = d.ext ? d.at - 0.03 : d.at + d.into * (h.T / 2 - 0.022);
+      const w = d.s1 - d.s0, wet = [d.a, d.b].some((k) => k >= 0 && ['bathroom', 'wc'].includes(h.rooms[k].type)), b = h.sg ? plain(lib, w, d.y1 - d.y0, { kind: d.kind === 'front' ? 'front' : d.steel ? 'steel' : wet ? 'wet' : '', color: h.facade.door, leaf: h.look.leaf, brass: h.seed % 3 === 0 }) : leaf(lib, w, d.y1 - d.y0, { front: d.kind === 'front', color: d.kind === 'front' ? h.facade.door : undefined, brass: d.kind === 'front' || h.seed % 3 === 0, wood: d.kind === 'door' && h.seed % 4 === 1 }), sh = this.shSet(), q = this.mesh(b, this.mat('move', 1, { uSH: sh }), 'door' + d.id), piv = new THREE.Group(), hs = d.hinge ? d.s1 : d.s0, off = d.ext ? d.at - 0.03 : d.at + d.into * (h.T / 2 - 0.022);
       piv.add(q); d.axis === 'x' ? piv.position.set(off, d.y0, hs) : piv.position.set(hs, d.y0, off); this.scene.add(piv); this.doors[d.id] = { d, piv, q, sh, base: d.axis === 'z' ? (d.hinge ? Math.PI : 0) : d.hinge ? Math.PI / 2 : -Math.PI / 2, dir: this.swing(d) }; for (const k of [d.a, d.b]) this.rooms[k < 0 ? nR : k].meshes.push(q);
     }
     for (const d of h.doors) { const A = d.a < 0 ? nR : d.a, B = d.b < 0 ? nR : d.b, y = [d.y0, d.y1], P = []; for (const s of [d.s0, d.s1]) for (const k of y) P.push(d.axis === 'x' ? new V3(d.at, k, s) : new V3(s, k, d.at)); this.rooms[A].doors.push({ to: B, d, P }); this.rooms[B].doors.push({ to: A, d, P }); }
     for (const w of h.windows) { const r = w.a < 0 ? w.b : w.a, P = []; for (const s of [w.s0, w.s1]) for (const k of [w.y0, w.y1]) P.push(w.axis === 'x' ? new V3(w.at, k, s) : new V3(s, k, w.at)); this.rooms[r].doors.push({ to: nR, w, P }); this.rooms[nR].doors.push({ to: r, w, P }); }
-    const halls = h.rooms.filter((q) => q.type === 'hall').sort((a, b) => a.f - b.f); for (let i = 0; i + 1 < halls.length; i++) { this.rooms[halls[i].id].doors.push({ to: halls[i + 1].id }); this.rooms[halls[i + 1].id].doors.push({ to: halls[i].id }); }
+    const halls = h.rooms.filter((q) => q.st).sort((a, b) => a.f - b.f); for (let i = 0; i + 1 < halls.length; i++) { this.rooms[halls[i].id].doors.push({ to: halls[i + 1].id }); this.rooms[halls[i + 1].id].doors.push({ to: halls[i].id }); }
     for (const D of this.doors) if (D) this.turn(D.d.id, D.d.open);
     return s;
   }
@@ -71,6 +73,7 @@ export class Stage {
   refresh() {
     if (!this.pr) return; const on = this.on || this.h.lamps.map((l) => l.on);
     for (const l of this.lamps) { this.airAt(l.it.x, l.it.y + 0.3, l.it.z, l.sh, 1, l.room); const lit = l.L && on[l.L.id], c = l.L?.color; if (l.it.k === 'tv') l.g.value.set(...(lit ? [0.24, 0.32, 0.46] : [0, 0, 0])); else lit ? l.g.value.set(c[0], c[1], c[2]).multiplyScalar((l.it.k === 'lamp_flush' ? 1.8 : 1.15) * (l.L.power + 0.4)) : l.g.value.set(0, 0, 0); }
+    for (const f of this.fans || []) this.airAt(f.f.x, f.f.y - 0.35, f.f.z, f.sh, 1, f.f.room);
     const A = new Float32Array(12); for (const D of this.doors) { if (!D || D.free) continue; const d = D.d, m = (d.s0 + d.s1) / 2, y = d.y0 + 1, n = d.axis === 'x' ? [1, 0, 0] : [0, 0, 1], E = [1, -1].map((s) => { const x = d.axis === 'x' ? d.at + s * 0.35 : m, z = d.axis === 'x' ? m : d.at + s * 0.35, r = s > 0 ? d.b : d.a, v = air(this.pr[r < 0 ? this.h.rooms.length : r], this.air_, x, y, z, A), o = []; for (let k = 0; k < 3; k++) o.push(Math.max(v[k] * 0.15, v[k] + 2 * s * (v[3 + k] * n[0] + v[9 + k] * n[2]))); return o; }); const s = D.sh.value; s[0].set(...E[0].map((v, k) => (v + E[1][k]) / 2)); const dif = E[0].map((v, k) => (v - E[1][k]) / 4); s[1].set(...dif.map((v) => v * n[0])); s[2].set(0, 0, 0); s[3].set(...dif.map((v) => v * n[2])); D.n = n; D.sh0 = [s[0].clone(), ...[1, 3].map((i) => s[i].clone())]; }
     this.fresh = false;
   }
@@ -89,7 +92,7 @@ export class Stage {
   size(w, h) { this.W = w; this.H = h; this.cam.aspect = w / h; this.r.setSize(w, h, false); this.apply(); }
   apply() { const k = this.scale; this.post.size(Math.max(16, Math.round((this.W * k) / 2) * 2), Math.max(16, Math.round((this.H * k) / 2) * 2), this.samples); }
   render(dt) {
-    const { r, cam, U, scene } = this; r.info.reset(); if (this.fresh) this.refresh(); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); const seen = (this.seen = this.see(cam)); for (const R of this.rooms) for (const m of R.meshes) m.visible = false; for (const i of seen) for (const m of this.rooms[i].meshes) m.visible = true;
+    const { r, cam, U, scene } = this; r.info.reset(); if (this.fresh) this.refresh(); for (const f of this.fans || []) if (f.v) f.q.rotation.y += Math.min(dt || 0, 0.1) * 11; cam.updateMatrixWorld(); cam.updateProjectionMatrix(); const seen = (this.seen = this.see(cam)); for (const R of this.rooms) for (const m of R.meshes) m.visible = false; for (const i of seen) for (const m of this.rooms[i].meshes) m.visible = true;
     for (const D of this.doors) if (D && D.sh0) { const c = Math.cos(D.piv.rotation.y - D.base); D.sh.value[1].copy(D.sh0[1]).multiplyScalar(c); D.sh.value[3].copy(D.sh0[2]).multiplyScalar(c); }
     if (U.uSpC.value.x + U.uSpC.value.y <= 0) this.bounce(); else {
       const s = this.spot, p = U.uSpP.value, d = U.uSpD.value; s.position.copy(p); s.up.set(Math.abs(d.y) > 0.95 ? 1 : 0, Math.abs(d.y) > 0.95 ? 0 : 1, 0); s.lookAt(p.x + d.x, p.y + d.y, p.z + d.z); s.fov = THREE.MathUtils.radToDeg(U.uSpK.value.x * 2) + 1; s.updateProjectionMatrix(); s.updateMatrixWorld(); U.uSpM.value.multiplyMatrices(s.projectionMatrix, s.matrixWorldInverse); this.bounce();

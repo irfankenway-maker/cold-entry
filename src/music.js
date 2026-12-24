@@ -1,7 +1,8 @@
 // The music: a menu theme, and three layers in a raid that come and go with what you have heard and felt, never with what you can't know.
 import { clamp } from './sim/rules.js';
 import { named } from './files.js';
-const RAID = ['calm', 'tense', 'fight'], ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// How loud each piece plays. In a raid it is a background you feel more than hear.
+const LOUD = { menu: 0.55, calm: 0.27, tense: 0.31, fight: 0.34, won: 0.5, lost: 0.5 }, RAID = ['calm', 'tense', 'fight'], ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export class Music {
   constructor() { this.vol = 0.6; this.heat = 0; this.quiet = 0; this.level = 0; this.scene = null; this.now = {}; this.job = 0; }
   // Called once the game is up: the music comes after everything you need to play.
@@ -18,7 +19,7 @@ export class Music {
   async go() {
     if (!this.c || !this.bin) return; const job = ++this.job, want = this.scene, c = this.c; for (const k in this.now) { const q = this.now[k], t = want === 'won' || want === 'lost' ? 0.25 : 0.6; q.g.gain.cancelScheduledValues(c.currentTime); q.g.gain.setTargetAtTime(0, c.currentTime, t); q.s.stop(c.currentTime + t * 6); } this.now = {}; if (!want) return;
     const L = want === 'raid' ? RAID : [want]; let B; try { B = await Promise.all(L.map((k) => this.open(k))); } catch { return; } if (job !== this.job) return; const at = c.currentTime + 0.06, one = want === 'won' || want === 'lost';
-    L.forEach((k, i) => { const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), lead = this.I.lead; s.buffer = B[i]; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000; if (!one) { s.loop = true; s.loopStart = lead; s.loopEnd = lead + this.I[k][2]; } g.gain.value = 0; g.gain.setTargetAtTime(want === 'raid' ? 0 : 1, at, one ? 0.005 : 0.5); s.connect(f).connect(g).connect(this.top); s.start(at, one ? 0 : lead); this.now[k] = { s, g, f, v: 0 }; }); this.t0 = at;
+    L.forEach((k, i) => { const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), a = c.createGain(), lead = this.I.lead; a.gain.value = LOUD[k]; s.buffer = B[i]; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000; if (!one) { s.loop = true; s.loopStart = lead; s.loopEnd = lead + this.I[k][2]; } g.gain.value = 0; g.gain.setTargetAtTime(want === 'raid' ? 0 : 1, at, one ? 0.005 : 0.5); s.connect(f).connect(a).connect(g).connect(this.top); s.start(at, one ? 0 : lead); this.now[k] = { s, g, f, v: 0 }; }); this.t0 = at;
   }
   // Something you heard, felt or did yourself.
   event(k, o, r) { const P = r.me, n = k === 'shot' ? (o.who === 'me' ? 0.42 : 0.5) : k === 'hurt' ? 0.8 : k === 'boom' || k === 'flash' ? 0.6 : k === 'shout' ? 0.2 : k === 'door' && (o.kind === 'burst' || o.kind === 'kick') ? 0.3 : k === 'say' && o.p.armed && !o.p.mate && Math.hypot(o.p.x - P.x, (o.p.y - P.y) * 2, o.p.z - P.z) < 9 ? 0.18 : 0; if (n) { this.heat = Math.min(1.15, this.heat + n); this.quiet = 0; } }

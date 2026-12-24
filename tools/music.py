@@ -1,4 +1,5 @@
-# Composes the game's music: a menu theme and the three layers a raid mixes as it goes, all in D minor at 96 beats a minute.
+# Composes the game's music: a menu theme and the three quiet layers a raid mixes as it goes, all in D minor at 96 beats a minute.
+# How loud each piece plays in the game is LOUD in src/music.js.
 # usage: python music.py OUT_DIR [WAV_DIR]   (needs numpy, scipy and ffmpeg)
 import numpy as np, sys, json, subprocess, os
 from scipy.signal import butter, sosfilt, fftconvolve
@@ -68,45 +69,34 @@ def theme():
                 else: s.put(horn(up(n, -1), l * B * .94, 2.6, .12, .3), b, q, g=.12, wet=.5)
         if k == 7 and part < 3: s.put(rise(2 * B), b, 2, g=.10 + .05 * part, wet=.4)
     return s.mix()
-# ---- the raid. Eight bars of the same harmony in every layer, so any mix of them fits.
-LOW = ['Dm', 'Dm', 'Bb', 'Bb', 'Gm', 'Gm', 'Asus', 'A']
-def calm():  # always there indoors: a held breath, a far piano, a slow knock
-    s = Song(24)
-    for b in range(24):
-        c = LOW[b % 8]; root, tri = CH[c]; v = b // 8; s.put(bow('D2', BAR, 230, .9, 1.2, n=4, spread=.4), b, g=.34, wet=.3)
-        if b % 2 == 0:
-            for n in (tri[:2] if v == 0 else tri[1:3]): s.put(bow(n, 2 * BAR, 520, 1.6, 1.6, .002, 5, .9), b, g=.13, wet=.6)
-        if b % 2 == 0: s.put(boom(1.6, 40, .55), b, 0, g=.30, wet=.6); s.put(boom(1.4, 38, .4), b, .75, g=.2, wet=.6)
-        for q, n in {0: ((0, 'A4'), (1.5, 'F4')), 2: ((2, 'D4'),), 4: ((0, 'Bb4'), (1.5, 'G4'), (3, 'D4')), 6: ((1, 'E4'),), 7: ((0, 'C#4'),)}.get((b + 3 * v) % 8 if v != 2 else b % 8, ()) if v != 1 else (((0, up(tri[1])),) if b % 4 == 0 else ()): s.put(felt(n, 3.6, .55), b, q, g=.22, pan=R.uniform(-.5, .5), wet=1.1)
-        if b % 8 == 7: s.put(rise(BAR, 120, 900), b, 0, g=.09, wet=.6)
-    return s.mix(3.6, 2000)
-def tense():  # somebody may be behind the next door: the pulse starts and the strings lean in
+# ---- the raid: a background you feel more than hear. No tune, no drums, no brass. One low note that never moves, and a slow line above it that keeps leaning
+# (D minor with a raised seventh). Two bars to a step, the same steps in every layer, so any mix of them fits.
+STEP = [('A3', 'F4'), ('A3', 'E4'), ('Bb3', 'D4'), ('G3', 'D4'), ('Bb3', 'G4'), ('G3', 'E4'), ('A3', 'D4'), ('A3', 'C#4')]
+def shiver(note, d, cut, g=1, rate=7.5):  # strings trembling very softly
+    y = bow(note, d, cut, 1.8, 1.4, .002, 7, .9); t = T(d + 1.4)[:len(y)]; w = .62 + .38 * np.sin(2 * np.pi * (rate * t + .35 * np.sin(2 * np.pi * .4 * t))); return y * w[:, None] * g
+def floor(s, bars, g):  # the low note, breathing
+    for b in range(0, bars, 2): s.put(bow('D2', 2 * BAR, 300, 1.8, 2, .001, 5, .4), b, g=.30 * g, wet=.3); s.put(bow('A2', 2 * BAR, 340, 2.2, 2, .001, 4, .6), b, g=(.16 if b % 4 else .10) * g, wet=.4)
+def calm():  # a held breath, and a piano far away once in a while
+    s = Song(32); floor(s, 32, 1)
+    for b in range(0, 32, 2): lo, hi = STEP[b // 2 % 8]; s.put(bow(lo, 2 * BAR, 520, 2, 2, .002, 5, .9), b, g=.12, wet=.7); s.put(bow(hi, 2 * BAR, 620, 2.4, 2, .002, 5, .9), b, g=.055, wet=.8)
+    for b, q, n in ((3, 1, 'A4'), (3, 2.5, 'F4'), (9, 2, 'D4'), (14, 1, 'E4'), (15, 0, 'C#4'), (20, 2, 'Bb4'), (21, .5, 'G4'), (27, 1, 'D4'), (30, 2, 'E4')): s.put(felt(n, 3.6, .4), b, q, g=.15, pan=R.uniform(-.5, .5), wet=1.3)
+    return s.mix(4, 1800)
+def tense():  # somebody may be behind the next door: a muted pulse, and the line starts to tremble
     s = Song(16)
     for b in range(16):
-        c = LOW[b % 8]; root, tri = CH[c]; r2 = root if hz(root) > 54 else up(root)
-        for i in range(16):
-            if i in (0, 3, 6, 8, 11, 14) or (b % 2 and i in (12, 13)): s.put(pluck(r2, .3, 420 + 260 * (i in (0, 8)) + 25 * b, .06), b, i / 4, g=.34 if i in (0, 8) else .22, pan=.1 * (-1) ** i, wet=.12)
-        for i in range(8): s.put(tick(.06, 1 + .15 * (i % 2)), b, i / 2, g=.05 if i % 2 else .075, pan=.5 * (-1) ** i, wet=.3)
-        s.put(boom(1.5, 45, .8), b, 0, g=.42, wet=.3); s.put(tom(70, .6, .6), b, 2.75, g=.16, pan=.3, wet=.5)
-        if b % 2 == 0: s.put(bow(tri[2], 2 * BAR * .95, 1100, 2.2, .7, .003, 6, .8, .6), b, g=.13, wet=.5); s.put(bow(tri[3] if c != 'Asus' else 'E4', 2 * BAR * .95, 1300, 2.6, .7, .003, 6, .9, .8), b, g=.11, wet=.5)
-        if b >= 8:
-            for i, n in enumerate(FALL[c]): s.put(pluck(n, .42, 1300, .1, .2), b, i + .5, g=.09, pan=-.4 + .27 * i, wet=.9)
-    return s.mix()
-def fight():  # shots: low brass, running strings and a heavy beat
-    s = Song(16); RUN = {'Dm': 'D3 D3 A3 D3 F3 D3 A3 D3 E3 D3 A3 D3 F3 D3 E3 C3', 'Bb': 'Bb2 Bb2 F3 Bb2 D3 Bb2 F3 Bb2 C3 Bb2 F3 Bb2 D3 Bb2 C3 A2', 'Gm': 'G2 G2 D3 G2 Bb2 G2 D3 G2 A2 G2 D3 G2 Bb2 G2 A2 F2', 'Asus': 'A2 A2 E3 A2 D3 A2 E3 A2 D3 A2 E3 A2 D3 A2 E3 A2', 'A': 'A2 A2 E3 A2 C#3 A2 E3 A2 D3 A2 E3 A2 C#3 A2 E3 G3'}
-    CALL = [[('D3', 0, 2.5), ('F3', 3, 1)], [('E3', 0, 1), ('D3', 1, 3)], [('F3', 0, 2.5), ('G3', 3, 1)], [('F3', 0, 1), ('D3', 1, 3)], [('Bb3', 0, 2.5), ('A3', 3, 1)], [('G3', 0, 1), ('D3', 1, 3)], [('A3', 0, 2), ('D4', 2, 2)], [('C#4', 0, 3), ('A3', 3, 1)]]
+        for i in range(8): s.put(pluck('D2' if i != 5 else 'A2', .34, 230 + 90 * (i == 0) + 60 * (b % 8 > 5), .06, .8), b, i / 2, g=[.30, .13, .19, .13, .25, .15, .19, .13][i], pan=.1 * (-1) ** i, wet=.2)
+        for i in (1, 3): s.put(tick(.05, .7), b, i, g=.022, pan=.4 * (i - 2), wet=.5)
+    for b in range(0, 16, 2): lo, hi = STEP[b // 2 % 8]; s.put(shiver(hi, 2 * BAR * .97, 1000), b, g=.15, wet=.6); s.put(shiver(lo, 2 * BAR * .97, 760, 1, 6.8), b, g=.13, wet=.6)
+    return s.mix(3.2, 2200)
+def fight():  # shots: the pulse runs, low strings with it, a heart under them
+    s = Song(16); RUN = [0, 0, 1, 0, 0, 2, 0, 1, 0, 0, 1, 0, 2, 0, 1, 0]
     for b in range(16):
-        c = LOW[b % 8]; root, tri = CH[c]; r2 = root if hz(root) > 54 else up(root)
-        for i, n in enumerate(RUN[c].split()): a = i % 4 == 0; s.put(bow(n, B / 4 * .7, 2500 if a else 1700, .012, .09, 0, 5, .7), b, i / 4, g=.40 if a else .26, wet=.25); s.put(bow(up(n), B / 4 * .7, 2400, .012, .09, 0, 4, 1), b, i / 4, g=.12 if a else .08, wet=.3)
-        for i in range(8): s.put(pluck(r2, .28, 1200 if i % 2 == 0 else 700, .08), b, i / 2, g=.36, wet=.05)
-        for q, v in ((0, 1.2), (1.5, .9), (2.75, .8)) if b % 2 == 0 else ((0, 1.2), (1.5, .9), (2.5, .9), (3.5, .7)): s.put(boom(1.1, 48, v), b, q, g=.62, wet=.18)
-        for q in (1, 3): s.put(snap(), b, q, g=.36, wet=.5)
-        for i in range(8): s.put(tick(.07), b, i / 2 + .25, g=.06, pan=.4 * (-1) ** i, wet=.2)
-        if b % 4 == 3: [s.put(tom(110 - 12 * i, .5, .8 + .1 * i), b, 3 + i / 4, g=.30, pan=-.5 + .33 * i, wet=.35) for i in range(4)]
-        for n, q, l in CALL[b % 8]: s.put(horn(n, l * B * .92, 6 if b < 8 else 8, .05, .3), b, q, g=.22, wet=.45); s.put(horn(up(n, -1), l * B * .92, 6, .05, .3), b, q, g=.16, wet=.35)
-        if b >= 8:
-            for n in tri[2:]: s.put(bow(up(n), BAR * .98, 2300, .2, .4, .006, 5, 1), b, g=.10, wet=.5)
-    return s.mix(2.2, 3400)
+        lo, hi = STEP[b // 2 % 8]; low = up(lo, -1); N3 = ['D3', low if hz(low) > 100 else lo, 'A2']
+        for i in range(16): a = i % 4 == 0; s.put(bow(N3[RUN[i]], B / 4 * .62, 950 if a else 700, .014, .1, 0, 5, .7), b, i / 4, g=.30 if a else .19, wet=.3)
+        for i in range(8): s.put(pluck('D2', .3, 420 if i % 2 == 0 else 280, .07), b, i / 2, g=.27 if i % 2 == 0 else .19, wet=.12)
+        s.put(boom(1.2, 42, .55), b, 0, g=.34, wet=.3); s.put(boom(1.1, 40, .4), b, .5, g=.24, wet=.3)
+    for b in range(0, 16, 2): lo, hi = STEP[b // 2 % 8]; s.put(shiver(hi, 2 * BAR * .97, 1300, 1, 9), b, g=.17, wet=.5); s.put(shiver(lo, 2 * BAR * .97, 1000, 1, 8.4), b, g=.13, wet=.5)
+    return s.mix(2.6, 2600)
 def cue(kind):  # the end of a raid: a door closing on it, or a chord left hanging
     s = Song(5, 5)
     if kind == 'won':
@@ -120,7 +110,7 @@ def cue(kind):  # the end of a raid: a door closing on it, or a chord left hangi
     y = s.mix(3.4); y[-int(1.2 * SR):] *= np.linspace(1, 0, int(1.2 * SR))[:, None] ** 2; return y
 def loud(y): x = flt(y, 60, 'high'); w = int(.4 * SR); p = np.array([(x[i:i + w] ** 2).mean() for i in range(0, len(x) - w, w // 2)]); p = p[p > p.max() * .01]; return 10 * np.log10(p.mean())
 def main():
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); from concurrent.futures import ProcessPoolExecutor; jobs = {'menu': (theme, (), -17, 112, 1, 1), 'calm': (calm, (), -25, 80, 1, 1), 'tense': (tense, (), -22.5, 88, 1, 2.2), 'fight': (fight, (), -18, 104, 1, 1.5), 'won': (cue, ('won',), -19, 88, 0, .2), 'lost': (cue, ('lost',), -20, 80, 0, .8)}; idx = {'lead': LEAD, 'bar': BAR}; pack = bytearray()
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); from concurrent.futures import ProcessPoolExecutor; jobs = {'menu': (theme, (), -17, 112, 1, 1), 'calm': (calm, (), -25, 72, 1, 1.4), 'tense': (tense, (), -24, 80, 1, 1.8), 'fight': (fight, (), -22, 88, 1, 1.4), 'won': (cue, ('won',), -19, 88, 0, .2), 'lost': (cue, ('lost',), -20, 80, 0, .8)}; idx = {'lead': LEAD, 'bar': BAR}; pack = bytearray()
     with ProcessPoolExecutor(4) as ex: got = {k: ex.submit(f, *a) for k, (f, a, *_) in jobs.items()}
     for k, (_, _, lu, br, loop, air) in jobs.items():  # air: more of the upper part, because that is all a small speaker plays
         y = flt(got[k].result(), 34, 'high'); y = y - .3 * flt(y, 95, o=1) + air * flt(y, 420, 'high', 1); y *= 10 ** ((lu - loud(y)) / 20); y = np.where(abs(y) > .7, np.sign(y) * (.7 + .28 * np.tanh((abs(y) - .7) / .28)), y); n = int(LEAD * SR); z = np.concatenate([y[-n:], y, y[:n]]) if loop else y  # a little of each end again, so the loop point is never at the edge of the file

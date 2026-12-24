@@ -57,6 +57,11 @@ button { font: 600 1.05rem/1 Barlow, system-ui, sans-serif; color: inherit; back
 .box h2 { font-weight: 600; font-size: 1.75rem; line-height: 1; }
 .box .body { overflow-y: auto; padding: .4rem 1.2rem 1.1rem; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #4a524b transparent; }
 .box .x { min-height: 2.4rem; padding: 0 1rem; }
+/* choosing a map */
+#maps .box { width: min(62rem, 100%); } #maps .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .8rem 0 .5rem; } #maps .line:first-child { margin-top: .3rem; } #maps .line p { margin: 0; color: var(--soft); } #maps h3 { font-weight: 600; font-size: 1.25rem; } #maps .any { flex: none; min-height: 2.3rem; padding: 0 1rem; border-radius: 4px; font-size: .95rem; background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px var(--line); transition: background .18s, color .18s; } #maps .any:hover { background: rgba(255, 255, 255, .1); } #maps .any.on { background: #d9dcd5; color: var(--ink); }
+#maps .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: .5rem; }
+#maps .cards button { display: grid; grid-template-rows: 5.4rem auto auto; justify-items: start; text-align: left; padding: .6rem .75rem .65rem; border-radius: 4px; background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); transition: background .18s, color .18s, transform .18s; } #maps .cards button:hover { background: rgba(255, 255, 255, .1); } #maps .cards button:active { transform: scale(.98); } #maps .cards button.on { background: #d9dcd5; color: var(--ink); }
+#maps svg { width: 100%; height: 5rem; overflow: visible; } #maps svg path { fill: none; stroke: currentColor; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: .8; } #maps svg .o { stroke: #171b17; stroke-width: 3px; opacity: 1; } #maps .on svg .o { stroke: #d9dcd5; } #maps .cards b { font-weight: 600; font-size: 1.02rem; margin-top: .35rem; } #maps .cards small { opacity: .7; font-size: .86rem; }
 #pause .box { width: min(21rem, 100%); }
 #pause .body { display: grid; gap: .5rem; padding-top: 1rem; }
 #pause .info { color: var(--soft); margin: 0 0 .3rem; }

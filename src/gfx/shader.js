@@ -81,7 +81,7 @@ uniform vec3 uSH[4];
 in vec3 vRest; uniform vec4 uWa[8], uWd[8]; uniform int uWn;
 float rag(vec3 p) { return sin(p.x + 1.7 * sin(p.y * 1.3 + p.z)) * sin(p.y * 1.1 + 1.3 * sin(p.z * 1.7 - p.x)) * sin(p.z * 1.2 + p.y * .6); }
 #endif
-uniform vec3 uGlow; uniform vec4 uFog;
+uniform vec3 uGlow; uniform float uDim; uniform vec4 uFog;
 ${LIGHT}
 layout(location = 0) out vec4 o;
 #ifdef ROOM
@@ -110,9 +110,9 @@ void main() {
 #else
   vec3 a0 = uSH[0], ax = uSH[1], ay = uSH[2], az = uSH[3];
 #endif
-  vec3 sh = max(a0 + 2. * (ax * N.x + ay * N.y + az * N.z), a0 * .12), irr = sh * ao;
+  vec3 sh = max(a0 + 2. * (ax * N.x + ay * N.y + az * N.z), a0 * uDim), irr = sh * ao;
 #ifdef ROOM
-  if (vLm.y < .9999) { vec3 sg = max(a0 + 2. * (ax * g.x + ay * g.y + az * g.z), a0 * .12); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
+  if (vLm.y < .9999) { vec3 sg = max(a0 + 2. * (ax * g.x + ay * g.y + az * g.z), a0 * uDim); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
 #endif
   vec3 F0 = mix(vec3(.04), al, me), df = al * (1. - me); float nv = max(dot(N, V), 1e-3), a = ro * ro; vec3 R = reflect(-V, N), F = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
   vec3 lum = vec3(.3, .55, .15), Ld = vec3(dot(ax, lum), dot(ay, lum), dot(az, lum)); float ll = length(Ld), l0 = max(dot(a0, lum), 1e-6), dirn = clamp(ll / l0 * 1.6, 0., 1.);

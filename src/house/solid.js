@@ -1,26 +1,26 @@
+import { around } from './around.js';
 // The house as solid boxes, for walking, seeing and shooting. Doors are separate because they move.
 export function solids(h) {
   const B = [], T = h.T / 2, add = (x0, y0, z0, x1, y1, z1, mat, o) => { if (x1 - x0 > 1e-4 && y1 - y0 > 1e-4 && z1 - z0 > 1e-4) B.push({ x0, y0, z0, x1, y1, z1, mat, ...o }); };
   for (const w of h.walls) {
-    const y0 = w.f * h.FH - (w.ext ? 0.28 : 0), y1 = w.f * h.FH + h.H, t0 = w.ext ? (w.a < 0 ? w.at - h.EXT : w.at) : w.at - T, t1 = w.ext ? (w.a < 0 ? w.at : w.at + h.EXT) : w.at + T, mat = w.ext ? 'brick' : 'stud', e = w.ext ? 0 : T;
+    const y0 = w.f * h.FH - (w.ext ? 0.28 : 0), y1 = w.f * h.FH + h.H, t0 = w.ext ? (w.a < 0 ? w.at - h.EXT : w.at) : w.at - T, t1 = w.ext ? (w.a < 0 ? w.at : w.at + h.EXT) : w.at + T, mat = w.ext || w.thick ? 'brick' : 'stud', e = w.ext ? 0 : T;
     const box = (s0, s1, a, b, m = mat, o) => (w.axis === 'x' ? add(t0, a, s0, t1, b, s1, m, o) : add(s0, a, t0, s1, b, t1, m, o));
     const H = [...w.holes].sort((a, b) => a.s0 - b.s0); let s = w.s0 - e;
     for (const o of H) { box(s, o.s0, y0, y1); box(o.s0, o.s1, o.y1, y1); if (o.y0 > y0 + 0.01) box(o.s0, o.s1, y0, o.y0); if (o.window !== undefined) { const m = (t0 + t1) / 2; w.axis === 'x' ? add(m - 0.01, o.y0, o.s0, m + 0.01, o.y1, o.s1, 'glass', { window: o.window, veil: h.windows[o.window].drape !== 'open' }) : add(o.s0, o.y0, m - 0.01, o.s1, o.y1, m + 0.01, 'glass', { window: o.window, veil: h.windows[o.window].drape !== 'open' }); } s = o.s1; }
     box(s, w.s1 + e, y0, y1);
   }
   const { W, D, FH, H, n, stair: st } = h;
-  for (const x of [-2.6, W + 5.2]) add(x - 0.06, -0.4, -3.06, x + 0.06, 2.1, -2.94, 'metal', { lamppost: 1 });
   add(-0.3, -0.4, -0.3, W + 0.3, 0, D + 0.3, 'floor', { floor: 0 });
   for (let f = 1; f < n; f++) { const w = h.wells.find((q) => q.f === f), a = f * FH - (FH - H), b = f * FH, o = { floor: f }; add(-0.3, a, -0.3, W + 0.3, b, w.z0, 'floor', o); add(-0.3, a, w.z1, W + 0.3, b, D + 0.3, 'floor', o); add(-0.3, a, w.z0, w.x0, b, w.z1, 'floor', o); add(w.x1, a, w.z0, W + 0.3, b, w.z1, 'floor', o); }
   add(-0.3, (n - 1) * FH + H, -0.3, W + 0.3, (n - 1) * FH + H + 0.3, D + 0.3, 'floor', { floor: n });
   for (let f = 0; f < n - 1; f++) for (let i = 0; i < st.risers - 1; i++) { const y = f * FH + (i + 1) * st.rise, z = st.a + i * st.going; add(st.x0, f === 0 ? f * FH : Math.max(f * FH, y - 0.34), z, st.x1, y, z + st.going, 'stairs', { step: 1 }); }
   // Banisters: a rail beside each flight and around the hole on the landings.
-  h.rails = rails(h); const rx = st.x0 < 0.01 ? st.x1 : st.x0;
+  h.rails = rails(h); const rx = st.left ? st.x1 : st.x0;
   for (const r of h.rails) { if (r.flight) for (let i = 0; i < st.risers - 1; i++) { const z = st.a + i * st.going, y = r.y0 + (i + 1) * st.rise; add(rx - 0.03, y - 0.1, z, rx + 0.03, y + 0.86, z + st.going, 'rail', { rail: 1 }); } else if (r.end) add(r.x0, r.y0, r.z - 0.03, r.x1, r.y0 + 0.95, r.z + 0.03, 'rail', { rail: 1 }); else add(rx - 0.03, r.y0, r.z0, rx + 0.03, r.y0 + 0.95, r.z1, 'rail', { rail: 1 }); }
   const MAT = { toilet: 'tile', basin: 'tile', bath: 'tile', fridge: 'metal', stove: 'metal', washer: 'metal', radiator: 'metal', tv: 'glass', mirror: 'glass' }, SOFT = /^(sofa|arm|bed|day|ottoman|pillows|trash)/;
   for (const i of h.items) if (!['thin', 'small'].includes(i.form) || i.k === 'wallunit' || i.k === 'tv') for (const b of i.boxes) add(...b, MAT[i.k] || (SOFT.test(i.k) ? 'cloth' : 'wood'), { item: i.id });
   // Outside: doorstep, pavement and road.
-  add(-14, -0.75, -16, W + 14, -0.35, -0.3, 'stone', { out: 1 }); const d = h.doors[h.front]; add(d.s0 - 0.25, -0.35, -0.95, d.s1 + 0.25, -0.17, -0.3, 'stone', { out: 1, step: 1 }); add(d.s0 - 0.25, -0.17, -0.62, d.s1 + 0.25, -0.02, -0.3, 'stone', { out: 1, step: 1 }); add(d.s0, -0.02, -0.3, d.s1, 0, 0, 'stone', { step: 1 });
+  for (const b of around(h).boxes) add(...b); const d = h.doors[h.front]; if (!h.sg) { add(d.s0 - 0.25, -0.35, -0.95, d.s1 + 0.25, -0.17, -0.3, 'stone', { out: 1, step: 1 }); add(d.s0 - 0.25, -0.17, -0.62, d.s1 + 0.25, -0.02, -0.3, 'stone', { out: 1, step: 1 }); } add(d.s0, -0.02, -0.3, d.s1, 0, 0, 'stone', { step: 1 });
   return B;
 }
 // A coarse grid so a ray or a body only meets the boxes near it.
@@ -52,7 +52,7 @@ export class World {
   }
 }
 export function rails(h) {
-  const st = h.stair, { FH, n } = h, x = st.x0 < 0.01 ? st.x1 : st.x0, z0 = st.a, z1 = st.a + st.run, L = [];
+  const st = h.stair, { FH, n } = h, x = st.left ? st.x1 : st.x0, z0 = st.a, z1 = st.a + st.run, L = [];
   for (let f = 0; f < n; f++) { if (f < n - 1) L.push({ f, x, z0, z1, y0: f * FH, y1: (f + 1) * FH, flight: true }); if (f > 0) { L.push({ f, x, z0, z1, y0: f * FH, y1: f * FH }); if (f === n - 1) L.push({ f, z: z0, x0: st.x0, x1: st.x1, y0: f * FH, y1: f * FH, end: true }); } }
   return L;
 }
