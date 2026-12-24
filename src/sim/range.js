@@ -7,7 +7,7 @@ const TOP = 1.8, TURN = 0.24;
 const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [e, f] = P[j]; if (b > y !== f > y && x < ((e - a) * (y - b)) / (f - b) + a) c = !c; } return c; };
 export class Range {
   constructor(r) {
-    this.r = r; const h = r.h; this.course = h.drill; this.gold = goldOf(h); this.n = 0; this.last = 0; this.lookAt = 0; r.front.locked = false;
+    this.r = r; const h = r.h; this.course = h.drill; this.gold = goldOf(h); this.n = 0; this.sec = 0; this.last = 0; this.lookAt = 0; r.front.locked = false;
     this.list = h.marks.map((m) => ({ ...m, B: BOARDS[m.b], x0: m.x, z0: m.z, hp: 100, shown: m.kind !== 'turn', edge: m.kind === 'turn' ? m.side * 1.5708 : 0, awake: -1, rock: 0, rv: 0, down: false, a: 0, v: 0, max: 0, twist: 0, way: 1, hit: 0, face: m.yaw })); r.score.armed = this.list.filter((b) => b.foe).length; r.score.calm = this.list.length - r.score.armed; this.place(0);
   }
   // Only a gun in here: nothing that is thrown, stuck on or carried.
@@ -17,8 +17,9 @@ export class Range {
   yaw(b) { return b.face + b.edge; }
   eye(b) { return [b.x, b.y + b.B.neck * 0.86, b.z]; }
   place() { for (const b of this.list) if (b.kind === 'slide' && b.awake >= 0 && !b.down) { const s = b.run * Math.sin(b.ph + ((this.r.time - b.awake) * b.pace) / b.run) , c = Math.cos(b.face), k = -Math.sin(b.face), was = b.off ?? s; b.off = s; b.sp = (s - was) / this.r.dt; b.x = b.x0 + c * s; b.z = b.z0 + k * s; } else if (b.kind === 'slide' && b.awake < 0) { const s = b.run * Math.sin(b.ph); b.off = s; b.x = b.x0 + Math.cos(b.face) * s; b.z = b.z0 - Math.sin(b.face) * s; } }
+  // The clock counts real seconds, also while focus slows the world down.
   step(dt) {
-    const r = this.r, P = r.me, [hx, hy, hz] = P.head(); this.lookAt -= dt; if (this.lookAt <= 0 && r.been) { this.lookAt = 0.09; const at = r.roomOf(P); for (const b of this.list) { if (b.awake >= 0 || b.kind === 'still') continue; const d = Math.hypot(b.x - hx, b.z - hz); if (Math.abs(b.y - P.y) > 1.6 || d > 8) continue; if ((at === b.room && d < 3.2) || r.clear(hx, hy, hz, ...this.eye(b))) { b.awake = r.time; r.emit('board', { b, kind: 'wake' }); } } }
+    const r = this.r, P = r.me; if (r.entered !== undefined && !r.done && !this.over()) this.sec += dt / (r.rate || 1); const [hx, hy, hz] = P.head(); this.lookAt -= dt; if (this.lookAt <= 0 && r.been) { this.lookAt = 0.09; const at = r.roomOf(P); for (const b of this.list) { if (b.awake >= 0 || b.kind === 'still') continue; const d = Math.hypot(b.x - hx, b.z - hz); if (Math.abs(b.y - P.y) > 1.6 || d > 8) continue; if ((at === b.room && d < 3.2) || r.clear(hx, hy, hz, ...this.eye(b))) { b.awake = r.time; r.emit('board', { b, kind: 'wake' }); } } }
     this.place(); for (const b of this.list) {
       if (b.kind === 'turn' && !b.shown && b.awake >= 0 && r.time - b.awake > b.wait) { if (!b.told) { b.told = 1; r.emit('board', { b, kind: 'turn' }); } b.edge = Math.sign(b.edge) * Math.max(0, Math.abs(b.edge) - (dt * 1.5708) / TURN); if (b.edge === 0) { b.shown = true; b.rv += b.side * 1.6; } }
       if (b.rock || b.rv) { b.rv += (-b.rock * 190 - b.rv * 7) * dt; b.rock += b.rv * dt; if (Math.abs(b.rock) < 5e-4 && Math.abs(b.rv) < 0.01) b.rock = b.rv = 0; }
@@ -34,7 +35,7 @@ export class Range {
   struck(b, u, v, pow, d, at, G, back, ball) {
     const r = this.r, S = r.score, part = v > b.B.neck ? 'head' : v > b.B.hips ? 'chest' : 'limb', dmg = G[part] * (0.45 + 0.55 * pow); b.hit++; b.rv += (back ? -1 : 1) * Math.min(3.4, 0.9 + dmg * 0.022); r.emit('board', { b, kind: 'hit', at, dir: d, part, u, v, back, ball, size: G.balls ? 0.7 : G.chest > 60 ? 1.25 : 1 });
     if (!b.foe) { if (!b.counted) { b.counted = 1; S.calmHurt++; r.emit('board', { b, kind: 'calm', at }); } return; }
-    if (this.hitShot !== r.shot) { this.hitShot = r.shot; S.hits++; } b.hp -= dmg; if (b.hp > 0) return; b.down = true; this.n++; this.last = r.time; this.drop(b, d); r.me.focus.earn('down'); r.emit('board', { b, kind: 'down', at, part }); r.check();
+    if (this.hitShot !== r.shot) { this.hitShot = r.shot; S.hits++; } b.hp -= dmg; if (b.hp > 0) return; b.down = true; this.n++; this.last = this.sec; this.drop(b, d); r.me.focus.earn('down'); r.emit('board', { b, kind: 'down', at, part }); r.check();
   }
   // Which way it falls: where there is room for it, away from you if that works.
   drop(b, d) {
@@ -48,7 +49,7 @@ export class Range {
   // Rooms nobody has looked into, and after that the rooms where something armed still stands.
   rooms(L) { if (L.length) return L; const S = new Set(this.up().map((b) => b.room)); return this.r.h.rooms.filter((q) => S.has(q.id)); }
   over() { return !this.up().length; }
-  get time() { const r = this.r; return r.entered === undefined ? 0 : (r.done || this.over() ? this.last : r.time) - r.entered; }
+  get time() { return this.over() ? this.last : this.sec; }
   get extra() { return this.r.score.calmHurt * PENALTY; }
   get total() { return this.time + this.extra; }
   // What is written down at the end.

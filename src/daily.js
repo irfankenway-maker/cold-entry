@@ -9,7 +9,7 @@ export const numberFor = (key) => Math.round(Date.UTC(...key.split('-').map((v, 
 export const dateOf = (key) => { const d = new Date(numberFor(key) * 864e5); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
 // Everything comes round once before anything comes again: a bag of cards that is shuffled anew when it is empty.
 const deal = (n, L, salt) => { const at = Math.floor(n / L.length), bag = (i) => rng(i * 7919 + salt).shuffle([...L]), B = bag(at), old = bag(at - 1); if (B.length > 1 && B[0] === old[old.length - 1]) [B[0], B[1]] = [B[1], B[0]]; return B[((n % L.length) + L.length) % L.length]; };
-const LARGE = KINDS.filter((k) => PLACES[k].group === 'large'), SMALL = KINDS.filter((k) => PLACES[k].group !== 'large');
+const LARGE = KINDS.filter((k) => PLACES[k].group === 'large'), SMALL = KINDS.filter((k) => !['large', 'range'].includes(PLACES[k].group));
 // What waits on a day. At the weekend there is a large building.
 export function planDay(key) {
   const n = numberFor(key), r = rng(n * 48271 + 5), w = (n + 4) % 7, big = w === 0 || w === 6, k = deal(big ? Math.floor(n / 7) * 2 + (w === 0) : n, big ? LARGE : SMALL, big ? 3 : 1), seed = KINDS.indexOf(k) * 1e5 + 1 + Math.floor(r() * 99998);
