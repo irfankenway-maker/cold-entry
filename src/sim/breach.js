@@ -13,7 +13,7 @@ export class Breach {
     const [hx, hy, hz] = P.head(), [ax, ay, az] = P.aim(); let best = null, bs = 0.6; for (const D of this.walls) { if (D.wall.open || D.charge || Math.abs(D.y - P.y) > 0.7) continue; const s = clamp((P.x - D.hx) * D.cx + (P.z - D.hz) * D.cz, 0.1, D.w - 0.1), gap = Math.hypot(P.x - D.hx - D.cx * s, P.z - D.hz - D.cz * s); if (gap > far) continue; const dx = D.x - hx, dy = D.y + 1.15 - hy, dz = D.z - hz, l = Math.hypot(dx, dy, dz) || 1, c = Math.max((ax * dx + ay * dy + az * dz) / l, gap < 0.9 ? Math.abs(ax * D.ox + az * D.oz) * (((D.x - hx) * D.ox + (D.z - hz) * D.oz) * (ax * D.ox + az * D.oz) > 0 ? 1 : 0) * 0.92 : 0); if (c < bs || (far > 1.4 && !this.free(P, D))) continue; bs = c; best = D; } return best;
   }
   // Nothing but air between you and that wall.
-  free(P, D) { const [hx, hy, hz] = P.head(), n = this.r.doors.side(D, P.x, P.z) * (this.r.h.T / 2 + 0.05); return this.r.clear(hx, hy, hz, D.x + D.ox * n, D.y + 1.4, D.z + D.oz * n); }
+  free(P, D) { const [hx, hy, hz] = P.head(), n = this.r.doors.side(D, P.x, P.z) * (this.r.h.T / 2 + 0.05); return this.r.bare(hx, hy, hz, D.x + D.ox * n, D.y + 1.4, D.z + D.oz * n); }
   // The charge went off: a hole you can walk, see and shoot through.
   blow(D) { const r = this.r, s = D.wall; D.off = s.open = true; const b = this.plugs[s.id]; if (b) b.off = true; if (!this.own) { const n = r.nav; this.own = true; r.nav = Object.assign(Object.create(Object.getPrototypeOf(n)), n, { ok: n.ok.map((g) => g.slice()) }); } r.nav.through(r.world, s); r.lightDue = true; }
   // The glass goes. With somebody coming through it the frame and the curtain go too.

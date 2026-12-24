@@ -37,7 +37,7 @@ export class Tricks {
   quiet(x, y, z, near = 2.2) { const r = this.r; return !r.side.some((P) => !P.out && Math.abs(P.y - y) < 1.5 && (Math.hypot(P.x - x, P.z - z) < near || (Math.hypot(P.x - x, P.z - z) < 9 && r.clear(...P.head(), x, y + 1.2, z)))); }
   // ---- wedging a door: a chair under the handle, in a room with one door that opens into it
   wedge(p) {
-    const r = this.r, q = r.h.rooms[r.roomOf(p)]; if (!q || q.type === 'hall' || q.doors.length !== 1) return false; const D = r.doors.by[q.doors[0]]; if (!D || D.off || D.broken || D.locked || D.block || D.d.ext) return false; const cx = (q.in.x0 + q.in.x1) / 2, cz = (q.in.z0 + q.in.z1) / 2, sd = r.doors.side(D, cx, cz); if (sd < 0 || r.doors.side(D, p.x, p.z) !== sd || !this.quiet(D.x, D.y, D.z)) return false;
+    const r = this.r, q = r.h.rooms[r.roomOf(p)]; if (!q || q.type === 'hall' || q.doors.length !== 1) return false; const D = r.doors.by[q.doors[0]]; if (!D || D.off || D.broken || D.locked || D.block || D.wedge || D.d.ext) return false; const cx = (q.in.x0 + q.in.x1) / 2, cz = (q.in.z0 + q.in.z1) / 2, sd = r.doors.side(D, cx, cz); if (sd < 0 || r.doors.side(D, p.x, p.z) !== sd || !this.quiet(D.x, D.y, D.z)) return false;
     const n = r.nav, sg = [D.ox * 0.62, D.oz * 0.62], c = n.snap(q.f, D.x + sg[0] + D.cx * 0.1, D.z + sg[1] + D.cz * 0.1, 6); if (c < 0) return false; const [x, z] = n.xz(c); if (r.roomOf({ x, y: p.y, z }) !== q.id) return false; r.minds.go(p, q.f, x, z, 'run'); if (!p.path && Math.hypot(p.x - x, p.z - z) > 0.4) return false; Object.assign(p, { mode: 'block', trick: 'block', t: 0, job: { D, t: 0 } }); r.minds.say(p, 'block', 5); return true;
   }
   // ---- taking hold of a resident in the same room or the next

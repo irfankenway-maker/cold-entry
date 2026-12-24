@@ -21,7 +21,20 @@ def crash(i):  # a wooden chair goes over and slides to a stop
     y = np.zeros(int(1.0 * SR)); at = 0
     for g in (1, .8, .55, .4, .22): put(y, knock(WOOD, .3), at, g); put(y, knock(PANEL, .3), at + .006, g * .5); at += R.uniform(.07, .16)
     s = T(.35); put(y, f(N(len(s)), [180, 1200], 'band') * np.exp(-s / .12), .2, .3); return norm(y)
-NEW = {'scrape': [scrape(0), scrape(1)], 'stuck': [stuck()], 'breath': [breath(i) for i in range(4)], 'fuse': [fuse()], 'chair': [crash(0), crash(1)]}
+def hiss():  # the lever flies, a dull pop, then the can blows itself empty
+    d = 5.2; t = T(d); y = np.zeros(len(t)); put(y, knock(((74, 1, .07), (128, .8, .05), (240, .4, .03)), .3, 2.2, .3), .0, 1); w = np.clip(t / .09, 0, 1) * np.interp(t, [0, .25, .9, 3.4, 4.6, 5.2], [0, 1, .8, .55, .18, 0]); x = N(len(t)); g = 1 + .22 * f(N(len(t)), 11, 'low') * 45 / 3
+    put(y, (f(x, [380, 1500], 'band') * 1. + f(x, [1500, 2900], 'band') * .55 + f(x, [90, 260], 'band') * .5) * w * np.clip(g, .4, 1.7), .05, .62); return norm(y, .8, 1.1)
+def rap():  # a rubber wedge pushed under a door and knocked home with the boot
+    y = np.zeros(int(.95 * SR)); s = T(.26); put(y, f(N(len(s)), [160, 900], 'band') * np.sin(np.pi * s / .26) ** 1.5, 0, .22)
+    for at, g in ((.3, .7), (.56, 1)): put(y, knock(((118, 1, .05), (190, .8, .035), (300, .45, .025)), .3, 1.6, .2), at, g); put(y, knock(PANEL, .3), at + .004, g * .5)
+    return norm(y)
+def lift(down):  # the shield comes up (or is let go): strap, plate, handle
+    y = np.zeros(int(.85 * SR)); s = T(.3); put(y, f(N(len(s)), [220, 1300], 'band') * np.sin(np.pi * s / .3) ** 2, 0, .25); put(y, knock(((92, 1, .06), (171, .9, .045), (287, .6, .03), (455, .3, .02)), .35, 1.2, .25), .22 if not down else .06, .8); put(y, knock(METAL, .2, .4, .3), .34 if not down else .2, .28); return norm(y, .7)
+def plate(i):  # a bullet stopped by the shield: a hard dull blow in the arm, nothing rings
+    y = np.zeros(int(.5 * SR)); s = T(.05); put(y, f(N(len(s)), [500, 3200], 'band') * np.exp(-s / .009), 0, 3.2); put(y, knock(((68 + 7 * i, 1.3, .05), (137, 1, .04), (223, .8, .032), (361 + 20 * i, .5, .022), (590, .28, .014)), .4, 2.6, .8), .001, 1); return norm(y, .92, 2.2)
+def cable():  # a thin cable slides in under the door
+    d = .9; t = T(d); v = np.interp(t, [0, .1, .45, .52, .8, .9], [0, 1, .7, .25, .8, 0]); x = N(len(t)); return norm(f(x, [420, 1900], 'band') * v * (1 + .5 * np.sin(2 * np.pi * np.cumsum(26 + 14 * v) / SR)), .55, .8)
+NEW = {'hiss': [hiss()], 'rap': [rap()], 'shieldup': [lift(0)], 'shielddown': [lift(1)], 'plate': [plate(i) for i in range(3)], 'cable': [cable()], 'scrape': [scrape(0), scrape(1)], 'stuck': [stuck()], 'breath': [breath(i) for i in range(4)], 'fuse': [fuse()], 'chair': [crash(0), crash(1)]}
 enc = lambda y: subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '56k', '-f', 'ogg', '-'], input=y.astype(np.float32).tobytes(), stdout=subprocess.PIPE, check=True).stdout
 if __name__ == '__main__':
     old, data = json.load(open(f'{OUT}/sounds.json')), open(f'{OUT}/sounds.bin', 'rb').read(); pack = bytearray(); idx = {}

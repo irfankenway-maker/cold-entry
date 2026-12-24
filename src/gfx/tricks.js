@@ -4,7 +4,7 @@ const V3 = THREE.Vector3, Q4 = THREE.Quaternion, E3 = THREE.Euler, clamp = (x, a
 export class Extras {
   constructor(stage, cast) { this.st = stage; this.c = cast; this.L = new Map(); this.pool = []; }
   make() {
-    const st = this.st, m = this.c.picture('extra', { uSH: (this.sh = st.shSet()) }, { VMETAL: 1 }), g = (this.g = new THREE.Group()), one = (k, x, y, z) => { const o = new THREE.Mesh(this.c.geo(k), m); o.userData = { mat: m, depth: st.depthMat, shared: 1 }; o.position.set(x, y, z); g.add(o); return o; }; one('fuse', 0, 0, 0); this.cover = one('cover', -W, 0, D0); this.lever = one('lever', 0, 0.3085, 0.072); g.userData.keep = 1; st.scene.add(g); this.a = this.b = 0;
+    const st = this.st, m = this.c.picture('extra', { uSH: (this.sh = st.shSet()) }, { VMETAL: 1 }), g = (this.g = new THREE.Group()), one = (k, x, y, z) => { const o = new THREE.Mesh(this.c.geo(k), m); o.userData = { mat: m, depth: st.depthMat, shared: 1 }; o.position.set(x, y, z); g.add(o); return o; }; one('fuse', 0, 0, 0); this.cover = one('cover', -W, 0, D0); this.lever = one('breaker', 0, 0.3085, 0.072); g.userData.keep = 1; st.scene.add(g); this.a = this.b = 0;
   }
   start(r) { this.clear(); const F = r.fuse; if (!F) { if (this.g) this.g.visible = false; return; } this.c.need('extra'); if (!this.g) this.make(); this.g.position.set(F.x, F.y, F.z); this.g.rotation.y = F.yaw; this.a = 0; this.b = r.power ? 0 : 1; this.st.airAt(F.x + Math.sin(F.yaw) * 0.2, F.y + 0.2, F.z + Math.cos(F.yaw) * 0.2, this.sh); this.turn(); }
   clear() { for (const q of this.L.values()) { q.m.visible = false; this.pool.push(q); } this.L.clear(); }
