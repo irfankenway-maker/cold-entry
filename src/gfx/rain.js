@@ -45,6 +45,6 @@ export class Rain {
   frame(cam, dt, high, air, seen) {
     this.t.value = (this.t.value + dt) % 4000; const U = this.U; let k = 0; if (this.pulse.length) { this.at += dt; for (const p of this.pulse) { const t = this.at - p.at; if (t > 0) k = Math.max(k, p.g * Math.min(1, t / p.up) * Math.exp(-Math.max(0, t - p.up) / p.down)); } if (this.at > 2.4) this.pulse.length = 0; } U.uBolt.value.set(0.82, 0.92, 1.15).multiplyScalar(k * this.power); this.k = k;
     if (k > 0.004) { const c = cam.position, D = U.uBoD.value, L = this.wins.map((w) => [Math.hypot(w.x - c.x, (w.y - c.y) * 2.5, w.z - c.z), w]).filter((q) => seen.has(q[1].room)).sort((a, b) => a[0] - b[0]).slice(0, 6); U.uBn.value = L.length; L.forEach(([, w], i) => { const v = w.w, open = v.broken ? 1 : v.drape === 'open' ? 0.85 : v.drape === 'blind' ? 0.35 : 0.14; U.uBwA.value[i].set(w.ax, v.at, v.s0, v.s1); U.uBwB.value[i].set(v.y0, v.y1, open, w.out); U.uBwR.value[i].set(w.b[0], w.b[1], w.b[2], w.b[3]); }); } else U.uBn.value = 0;
-    this.q.visible = this.on; if (!this.on) return; this.u.uCam.value.copy(cam.position); this.u.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / high; this.u.uMany.value = this.S.rain * (this.few || 1); this.u.uLit.value.set(...air);
+    this.q.visible = this.on; if (!this.on) return; this.u.uCam.value.copy(cam.position); this.u.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / high; this.u.uMany.value = this.S.rain * (this.few || 1); this.q.geometry.instanceCount = Math.ceil(2600 * this.u.uMany.value); this.u.uLit.value.set(...air);
   }
 }
