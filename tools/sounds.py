@@ -97,6 +97,13 @@ for i in range(3):
     for k in range(9): put(y, bp(N(.05), R.uniform(350, 700), R.uniform(1200, 2400)) * env(.05, .003, .009), .02 + abs(R.standard_normal()) * .055, R.uniform(.12, .5))
     save('meat', np.tanh(y * 1.5), .92, 56)
     y = np.pad(modes(.2, [R.uniform(300, 380), R.uniform(620, 760), R.uniform(1100, 1300)], .014, [1, .8, .4]), (0, int(.12 * SR))) * 1.1; y += np.pad(np.tanh(lp(N(.2), 420) * env(.2, .0005, .026) * 4), (0, int(.12 * SR))); put(y, bp(N(.2), 400, 2300) * env(.2, .006, .04), .012, .7); save('skull', np.tanh(y * 1.4), .92, 56)
+# The bigger guns: an old rifle with a wooden bark, a heavy rifle, the same kind of gun with a suppressor, and a .45 pistol.
+def big(d, crack, body, low, f0, drop, tail, k, cut):
+    t = T(d); y = np.tanh(6 * N(d) * env(d, .0002, crack)) + np.tanh(4 * lp(N(d), cut) * env(d, .0006, body)) * 1.2 + np.sin(2 * np.pi * (f0 * t + drop * .03 * (1 - np.exp(-t / .03)))) * env(d, .0008, low) * 2.3; return y + lp(N(d), 620) * env(d, .01, tail) * 1.25 + np.pad(modes(.2, [R.uniform(150, 190), R.uniform(310, 380), R.uniform(560, 660)], .03, [1, .6, .35]) * k, (0, int(d * SR) - int(.2 * SR)))
+for i in range(3):
+    save('varga', np.tanh(room(big(.95, .015, .085, .105, 48, 100, .27, 1.1, 1650 - i * 90), .8, .55, 3800) * 1.5), .97, 80); save('battle', np.tanh(room(big(1.2, .017, .1, .13, 42, 112, .34, .5, 1500 - i * 90), .95, .58, 3600) * 1.6), .98, 80)
+    d = .55; t = T(d); y = np.zeros(int(d * SR)); put(y, np.tanh(3 * bp(N(.16), 210, 2200 + i * 110) * env(.16, .0003, .026)), 0, 1.45); y += np.sin(2 * np.pi * (49 * t + 95 * .026 * (1 - np.exp(-t / .026)))) * env(d, .0008, .078) * 2.2; put(y, hp(N(.24), 3200) * env(.24, .002, .05), .004, .15); put(y, clack(.09, R.uniform(980, 1120)), .026, .3); put(y, clack(.1, R.uniform(700, 800)), .074, .36); put(y, lp(N(.1), 440) * env(.1, .001, .022), .074, .65); save('bigshot', np.tanh(room(y, .5, .4, 2500) * 1.9), .97, 80)
+    save('heavy', np.tanh(room(big(.8, .01, .055, .09, 55, 105, .2, .35, 1900 - i * 120), .7, .5, 3900) * 1.45), .97, 76)
 def enc(a): y, br = a; return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', f'{br}k', '-f', 'ogg', '-'], input=y.tobytes(), stdout=subprocess.PIPE, check=True).stdout
 idx = {}; pack = bytearray(); L = [(k, i, a) for k, v in bank.items() for i, a in enumerate(v)]
 with ThreadPoolExecutor(4) as ex:

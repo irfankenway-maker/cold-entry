@@ -12,10 +12,11 @@ const HANDS = {
 };
 const smooth = (t) => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Cast {
-  async load(stage, base, progress = () => {}) {
-    this.stage = stage; const pics = ['a1', 'a2', 'a3', 'a4', 'c1', 'c2', 'c3', 's1', 's2', 's3', 'carbine', 'enemy', 'gear', 'smg', 'shotgun', 'pistol'], files = pics.flatMap((k) => [`tex/${k}.col.ktx2`, `tex/${k}.nor.ktx2`]); let got = 0; const one = (p) => p.then((r) => { progress(++got / (files.length + 2)); return r; });
+  // guns: whose pictures are needed first. The others come when somebody looks at them.
+  async load(stage, base, progress = () => {}, guns = []) {
+    this.stage = stage; this.base = base; this.late = new Map(); this.held = new Map(); const pics = [...new Set(['a1', 'a2', 'a3', 'a4', 'c1', 'c2', 'c3', 's1', 's2', 's3', 'carbine', 'enemy', 'gear', 'pistol', ...guns])], files = pics.flatMap((k) => [`tex/${k}.col.ktx2`, `tex/${k}.nor.ktx2`]); let got = 0; const one = (p) => p.then((r) => { progress(++got / (files.length + 2)); return r; });
     const [J, buf, ...T] = await Promise.all([one(fetch(base + named('data/people.json')).then((r) => r.json())), one(fetch(base + named('data/people.bin')).then((r) => r.arrayBuffer())), ...files.map((f) => one(stage.ktx.loadAsync(base + named(f))))]);
-    const an = Math.min(8, stage.r.capabilities.getMaxAnisotropy()); T.forEach((t, i) => { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = an; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = i % 2 ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; stage.r.initTexture(t); });
+    T.forEach((t, i) => this.ready(t, i % 2));
     this.tex = {}; pics.forEach((k, i) => (this.tex[k] = [T[i * 2], T[i * 2 + 1]])); this.J = J; this.buf = buf; this.geos = {}; J.bones.forEach((n, i) => (B[n] = i)); this.n = J.bones.length; this.par = J.parent; this.clips = {};
     for (const k in J.clips) { const [o, n, v, loop] = J.clips[k], m = J.keep.length; this.clips[k] = { n, v, loop, q: new Int16Array(buf, o, n * m * 4), r: new Int16Array(buf, o + n * m * 8, n * 3) }; }
     this.clips.sit = this.clips.stand; this.rest = {}; for (const k in J.people) { const j = J.people[k].J.map((a) => new V3(...a)), t = J.people[k].tips.map((a) => new V3(...a)), side = (s, tip) => { const h = j[B[s + 'Hand']], f = tip.clone().sub(h).normalize(), ac = j[B[s + 'Thumb']].clone().sub(h); ac.addScaledVector(f, -ac.dot(f)).normalize(); const n = new V3().crossVectors(f, ac).normalize(); if (n.x * (s === 'Left' ? -1 : 1) < 0) n.negate(); return { f, n, ax: new V3().crossVectors(f, n).normalize(), inv: basis(f, n).invert(), opp: new V3().crossVectors(ac, n).normalize(), n0: n, fing: FING.map((q, i) => { const b = q.map((x) => B[s + x]), d = new V3(...J.people[k].ends[i + (s === 'Right' ? 5 : 0)]).sub(j[b[0]]).normalize(), flat = d.clone().addScaledVector(n, -d.dot(n)).normalize(); return { b, ax: new V3().crossVectors(d, n).normalize(), fan: i < 4 ? Math.atan2(new V3().crossVectors(flat, f).dot(n), flat.dot(f)) : 0 }; }) }; }; this.rest[k] = { j, t, L: side('Left', t[3]), R: side('Right', t[4]), leg: j[B.LeftUpLeg].y - j[B.LeftFoot].y }; }
@@ -27,7 +28,17 @@ export class Cast {
     if (e.m !== undefined) g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(b, e.m, e.n * 4), 4)); if (e.t !== undefined) g.setAttribute('aTint', new THREE.BufferAttribute(new Uint8Array(b, e.t, e.n * 4), 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, e.i[0], e.i[1]), 1)); g.computeBoundingSphere(); g.userData.keep = 1; return (this.geos[k] = g);
   }
-  picture(k, own, def = {}, o = {}) { const [c, n] = this.tex[k]; return this.stage.mat('move', 0, { ...own, uCol: { value: c }, uNor: { value: n }, uTone: own.uTone || { value: new V3(1, 1, 1) }, uRough: { value: 1 } }, { PICTURE: 1, ...def }, o); }
+  ready(t, flat) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = Math.min(8, this.stage.r.capabilities.getMaxAnisotropy()); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = flat ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; this.stage.r.initTexture(t); return t; }
+  // A picture that is not there yet: plain dark metal stands in until it is. Resolves once it shows.
+  need(k) {
+    if (this.tex[k]) return Promise.resolve(); let q = this.late.get(k); if (q) return q; q = Promise.all(['col', 'nor'].map((e, i) => this.stage.ktx.loadAsync(this.base + named(`tex/${k}.${e}.ktx2`)).then((t) => this.ready(t, i)))).then((T) => { this.tex[k] = T; this.held.set(k, performance.now()); for (const [c, n] of this.wait?.get(k) || []) { c.value = T[0]; n.value = T[1]; } this.wait?.delete(k); }, () => { this.late.delete(k); }); this.late.set(k, q); return q;
+  }
+  // Lets go of gun pictures nobody has held for a while, so browsing every gun does not fill a phone.
+  tidy(using) { const now = performance.now(); for (const k of using) if (this.held.has(k)) this.held.set(k, now); const L = [...this.held].filter(([k]) => !using.includes(k)).sort((a, b) => a[1] - b[1]); while (L.length > 2) { const [k] = L.shift(); this.tex[k]?.forEach((t) => t.dispose()); delete this.tex[k]; this.held.delete(k); this.late.delete(k); } }
+  picture(k, own, def = {}, o = {}) {
+    if (!this.blank) this.blank = [[34, 35, 37, 150], [128, 128, 255, 255]].map((q) => { const t = new THREE.DataTexture(new Uint8Array(q), 1, 1); t.needsUpdate = true; return t; }); const [c, n] = (this.tex[k] || this.blank).map((t) => ({ value: t })); if (!this.tex[k]) { this.wait = this.wait || new Map(); this.wait.set(k, [...(this.wait.get(k) || []), [c, n]]); }
+    return this.stage.mat('move', 0, { ...own, uCol: c, uNor: n, uTone: own.uTone || { value: new V3(1, 1, 1) }, uRough: { value: 1 } }, { PICTURE: 1, ...def }, o);
+  }
   depth(k) { const m = this['d' + k]; if (m) return m; return (this['d' + k] = this.stage.depth(k)); }
 }
 // Turns that take the x, y, z axes to: forward f, and n (out of the palm).

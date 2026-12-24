@@ -36,4 +36,4 @@ Everything in it is original: the houses, weapons, sounds and code were made for
 - Voices: spoken by [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0)
 - Drawing: [three.js](https://threejs.org) (MIT). Lettering: Barlow (OFL)
 
-So far: townhouses at night, a team of three who act on their own, a career with four guns and their parts, Free Play, and music made by the code in `tools/music.py`.
+So far: townhouses at night, a team of three who act on their own, a career with ten guns and their parts, Free Play, and music made by the code in `tools/music.py`.
