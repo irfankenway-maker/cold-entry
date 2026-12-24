@@ -15,6 +15,12 @@ def stuck():  # the handle goes down, the leaf gives a finger's breadth and stop
 def breath(i):  # in through the nose, unsteady, and out through the mouth
     a, b, gap = R.uniform(.42, .55), R.uniform(.55, .75), .12; y = np.zeros(int((a + gap + b + .1) * SR)); s = T(a); x = N(len(s)); q = (f(x, [900, 2100], 'band') * .7 + f(x, [300, 700], 'band') * .5) * np.sin(np.pi * s / a) ** .8 * (1 + .35 * np.sin(2 * np.pi * (7 + i) * s)); put(y, q, 0, .8)
     s = T(b); x = N(len(s)); w = np.minimum(1, s / .05) * np.exp(-s / (b * .42)); q = (f(x, [420, 900], 'band') * 1.1 + f(x, [1100, 1900], 'band') * .55 + f(x, [160, 340], 'band') * .4) * w * (1 + .3 * np.sin(2 * np.pi * 9 * s + i)); put(y, q, a + gap, 1); return norm(y, .8, 1)
+def cough(i):  # two or three short bursts from the chest, the mouth mostly shut: dull, no whistle
+    d = 1.5; y = np.zeros(int(d * SR)); at = .02
+    for k in range(2 + i % 2 + (i == 2)):
+        m = .2 + R.uniform(-.03, .05); s = T(m); x = N(len(s)); p = 92 + R.uniform(-8, 10) - 6 * k; vo = sum(np.sin(2 * np.pi * np.cumsum(p * h * (1 - .25 * s / m)) / SR + R.uniform(0, 6)) / h for h in range(1, 9)); e = np.minimum(1, s / .006) * np.exp(-s / (.055 + .02 * R.uniform(0, 1)))
+        put(y, (f(x, [280, 1100], 'band') * 1.5 + f(x, [1100, 2300], 'band') * .5 + f(x, 260, 'low') * 1.2 + f(vo, [120, 900], 'band') * .3) * e, at, 1 - .16 * k); g = T(.16); put(y, f(N(len(g)), [500, 1500], 'band') * np.sin(np.pi * g / .16) ** 2, at + m * .85, .05); at += m + R.uniform(.06, .16)
+    return norm(y, .85, 1.5)
 def fuse():  # the cover, then the big switch goes over and everything that hummed stops
     y = np.zeros(int(1.0 * SR)); put(y, knock(METAL, .3, .6, .7), 0, .4); put(y, knock(((96, 1, .06), (172, .9, .05), (300, .6, .04), (610, .3, .02)), .4, 1.8, 1), .3, 1); put(y, knock(METAL, .3, .6, .7), .325, .45); t = T(.6); put(y, (np.sin(2 * np.pi * 100 * t) + .5 * np.sin(2 * np.pi * 200 * t)) * np.exp(-t / .12), .32, .25); return norm(y)
 def crash(i):  # a wooden chair goes over and slides to a stop
@@ -34,7 +40,7 @@ def plate(i):  # a bullet stopped by the shield: a hard dull blow in the arm, no
     y = np.zeros(int(.5 * SR)); s = T(.05); put(y, f(N(len(s)), [500, 3200], 'band') * np.exp(-s / .009), 0, 3.2); put(y, knock(((68 + 7 * i, 1.3, .05), (137, 1, .04), (223, .8, .032), (361 + 20 * i, .5, .022), (590, .28, .014)), .4, 2.6, .8), .001, 1); return norm(y, .92, 2.2)
 def cable():  # a thin cable slides in under the door
     d = .9; t = T(d); v = np.interp(t, [0, .1, .45, .52, .8, .9], [0, 1, .7, .25, .8, 0]); x = N(len(t)); return norm(f(x, [420, 1900], 'band') * v * (1 + .5 * np.sin(2 * np.pi * np.cumsum(26 + 14 * v) / SR)), .55, .8)
-NEW = {'hiss': [hiss()], 'rap': [rap()], 'shieldup': [lift(0)], 'shielddown': [lift(1)], 'plate': [plate(i) for i in range(3)], 'cable': [cable()], 'scrape': [scrape(0), scrape(1)], 'stuck': [stuck()], 'breath': [breath(i) for i in range(4)], 'fuse': [fuse()], 'chair': [crash(0), crash(1)]}
+NEW = {'cough': [cough(i) for i in range(4)], 'hiss': [hiss()], 'rap': [rap()], 'shieldup': [lift(0)], 'shielddown': [lift(1)], 'plate': [plate(i) for i in range(3)], 'cable': [cable()], 'scrape': [scrape(0), scrape(1)], 'stuck': [stuck()], 'breath': [breath(i) for i in range(4)], 'fuse': [fuse()], 'chair': [crash(0), crash(1)]}
 enc = lambda y: subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '56k', '-f', 'ogg', '-'], input=y.astype(np.float32).tobytes(), stdout=subprocess.PIPE, check=True).stdout
 if __name__ == '__main__':
     old, data = json.load(open(f'{OUT}/sounds.json')), open(f'{OUT}/sounds.bin', 'rb').read(); pack = bytearray(); idx = {}
