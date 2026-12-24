@@ -23,7 +23,8 @@ export function course(seed) {
 export const MEDALS = [['gold', 'Gold', 1], ['silver', 'Silver', 1.4], ['bronze', 'Bronze', 2]];
 // The seconds for gold: written down for a course. For one that is new they come from its rooms, its targets and how far it is to walk past all of them, measured on 350 layouts.
 export const goldOf = (h) => h.drill.gold || Math.max(10, Math.round(3 + (h.drill.dark ? 1.85 : 1.7) * (h.rooms.length * 2.6 + h.tour * 0.21 + h.drill.armed * 0.19 + (h.drill.turn || 0) * 0.45 + h.drill.calm * 0.06 - 5.4)));
-export const medalOf = (t, gold) => MEDALS.find(([, , k]) => t <= gold * k)?.[0] || null;
+export const limit = (gold, k) => Math.round(gold * k * 10) / 10; // one number for the page and for the medal
+export const medalOf = (t, gold) => MEDALS.find(([, , k]) => t <= limit(gold, k) + 1e-6)?.[0] || null;
 // ---- How the rooms lie
 // Cuts a rectangle into n rooms, the longer side first, never narrower than 2.75 m.
 function cut(r, x0, z0, x1, z1, n, L) {
@@ -55,7 +56,7 @@ export function drill(r, seed) { const C = course(seed); if (C.rooms > 9) return
 // ---- What it is made of
 export function dressDrill(h, r) {
   // Sheets from different piles, blocks, and boards that got a coat of paint.
-  const paint = r.pick([[0.07, 0.12, 0.08], [0.05, 0.1, 0.17], [0.3, 0.07, 0.04]]), PLY = [[1, 1, 1], [0.84, 0.86, 0.88], [1, 0.93, 0.82], [0.72, 0.74, 0.76]], WALLS = [['pine'], ['pine'], ['pine'], ['block', [0.5, 0.5, 0.48]], ['block', [0.62, 0.61, 0.57]], ['stucco', [0.52, 0.53, 0.5]], ['stucco', [0.4, 0.44, 0.42]]];
+  const paint = r.pick([[0.07, 0.12, 0.08], [0.05, 0.1, 0.17], [0.3, 0.07, 0.04]]), PLY = [[1, 1, 1], [0.84, 0.86, 0.88], [0.96, 0.93, 0.88], [0.72, 0.74, 0.76]], WALLS = [['pine'], ['pine'], ['pine'], ['block', [0.5, 0.5, 0.48]], ['block', [0.62, 0.61, 0.57]], ['stucco', [0.52, 0.53, 0.5]], ['stucco', [0.4, 0.44, 0.42]]];
   h.look = { ...h.look, leaf: 'wood', frame: [0.16, 0.17, 0.17], grille: 0, stair: 'steel', cool: true, ceil: true }; h.facade = { brick: 'block', paint: [0.6, 0.59, 0.55], band: [0.7, 0.42, 0.04], trim: [0.2, 0.2, 0.2], roof: [0.6, 0.62, 0.64], door: paint, gate: 0 }; h.hallMat = { wall: 'pine', tint: r.pick(PLY), floor: 'stucco', ftint: [0.36, 0.35, 0.33] };
   for (const q of h.rooms) { const [w, t] = q.type === 'hall' ? ['pine'] : r.pick(WALLS); q.mat = { wall: w, tint: t || r.pick(PLY), floor: q.f ? 'pine' : 'stucco', ftint: q.f ? [0.62, 0.62, 0.62] : [0.36, 0.35, 0.33], ceil: q.f === h.n - 1 ? 'zinc' : 'pine' }; }
 }
