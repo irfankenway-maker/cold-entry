@@ -1,4 +1,4 @@
-# Records every spoken line with the free Kokoro speech model. usage: python voices.py MODEL_DIR OUT_DIR   (pip install kokoro-onnx; needs ffmpeg)
+# Records every spoken line with the free Kokoro speech model. usage: python voices.py MODEL_DIR OUT_DIR [START, such as hq. , to record only those lines again and keep the others]   (pip install kokoro-onnx; needs ffmpeg)
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from kokoro_onnx import Kokoro
@@ -11,7 +11,7 @@ MEN = {'a1': ('am_onyx', 1.03, SHOUT), 'a2': ('am_eric', 1.04, SHOUT), 'a3': ('a
 SAY = {'who': ['Who is there?', 'Did you hear that?', 'Hello? Is that you?'], 'alarm': ["They're in the house!", "Someone's inside!", 'Get up! Get your gun!'], 'contact': ['There! There!', 'I see you!', 'Over here! Over here!'], 'yield': ["Okay! Okay! Don't shoot!", 'I give up! I give up!', "Don't shoot! Don't shoot!"], 'pain': ['Aah! No!', 'Ugh! I am hit!']}
 SOFT = {'plead': ["Please! Don't hurt me!", 'Please! I live here!', "I'm not with them!"], 'scream': ['No! No! No!', 'Oh my God!'], 'sob': ['Please... please...', 'Make it stop...']}
 ME = {'order': ['Get down! Get on the ground!', 'Hands! Show me your hands!', "Don't move! Get down!", 'On the floor! Now!']}
-HQ = {'go': ['Zero to Entry. Cordon is set, no movement outside. You have control.', 'Entry, this is Zero. All call signs in position. Stand by. Stand by. You have control.', 'Zero to Entry. Side streets are sealed. Approach is clear. On your go.'], 'loud': ['Compromised, compromised. Go loud.'], 'mistake': ['Check fire, check fire. That was a non combatant.'], 'gave': ['Cease fire. That one had surrendered.'], 'down': ['Entry, radio check. Entry, respond.'], 'won': ['All call signs, this is Zero. Building secure. Good work.', 'Zero to Entry. That is the last of them. Building secure.']}
+HQ = {'go': ['Entry, this is Overwatch. Cordon is set, no movement outside. You have control.', 'All call signs, this is Overwatch. Everyone is in position. Stand by. Stand by. You have control.', 'Entry, Overwatch. Side streets are sealed. Approach is clear. On your go.'], 'loud': ['Compromised, compromised. Go loud.'], 'mistake': ['Check fire, check fire. That was a non combatant.'], 'gave': ['Cease fire. That one had surrendered.'], 'down': ['Entry, this is Overwatch. Radio check. Entry, respond.'], 'won': ['All call signs, this is Overwatch. Building secure. Good work.', 'Entry, Overwatch. That is the last of them. Building secure.']}
 TV = ['And turning to the weather. Rain moving in from the west tonight, clearing by the early morning, with a chance of fog along the river.', 'He came home late, and the kitchen light was still on. She had not slept. You said nine, she told him. You always say nine.', 'Tonight on the programme, we visit a small workshop where three brothers still build wooden boats entirely by hand.']
 # Your team, on a headset: voice, pitch, how fast they talk.
 CREW = {'s1': ('bm_daniel', .98, 1.14), 's2': ('bm_fable', .95, 1.1), 's3': ('bf_alice', 1.0, 1.12)}
@@ -30,7 +30,8 @@ L += [(f'{w}.{key}', t, v, 1.2 if key != 'who' else 1.05, p, f) for w, (v, p, f)
 def rec(l):
     _, t, v, s, p, f = l; a, sr = k.create(t, voice=v, speed=s / p, lang='en-gb' if v[0] == 'b' else 'en-us'); f = f'asetrate={int(sr * p)},aresample=48000,' + f
     return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f + ',silenceremove=start_periods=1:start_threshold=-45dB', '-ar', '48000', '-c:a', 'libopus', '-b:a', '26k', '-f', 'ogg', '-'], input=a.astype('<f4').tobytes(), stdout=subprocess.PIPE, check=True).stdout
-idx, pack = {}, bytearray()
+idx, pack = {}, bytearray(); only = (sys.argv + [''])[3]; old = json.load(open(f'{out}/voices.json')) if only else {}; raw = open(f'{out}/voices.bin', 'rb').read() if only else b''; had = {(key, t): raw[a:a + n] for key, T in old.items() for a, n, t in T}
+def take(l): return rec(l) if l[0].startswith(only) else had[l[0], l[1]]
 with ThreadPoolExecutor(4) as ex:
-    for l, b in zip(L, ex.map(rec, L)): idx.setdefault(l[0], []).append([len(pack), len(b), l[1]]); pack += b
+    for l, b in zip(L, ex.map(take, L)): idx.setdefault(l[0], []).append([len(pack), len(b), l[1]]); pack += b
 open(f'{out}/voices.bin', 'wb').write(pack); json.dump(idx, open(f'{out}/voices.json', 'w'), separators=(',', ':')); print(len(L), 'lines', len(pack) // 1024, 'KB')
