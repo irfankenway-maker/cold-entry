@@ -59,7 +59,7 @@ class Room {
   }
   fill() {
     const { q, r } = this, t = q.type, w = this.i.x1 - this.i.x0, d = this.i.z1 - this.i.z0, big = w * d > 13;
-    if (this[t]) this[t](w, d, big); if (this.h.big) this.more(t, w, d, w * d);
+    if (this[t]) this[t](w, d, big); if (this.h.big) this.more(t, w, d, w * d); else if (this.h.flat && t === 'living' && w * d > 27) { this.group(w * d < 34); if (w * d > 38) this.group(); this.wall('plant_a', { at: 'end' }); const b = this.wall(r.pick(['bookshelf', 'drawers', 'cupboard'])); if (b?.k === 'bookshelf') this.shelve(b); }
     for (const win of this.wins) if (!this.h.sg && this.h.land !== 'us' && win.w.y0 - q.y < 1 && r.chance(0.55)) this.hang('radiator', win.side, (win.s0 + win.s1) / 2, 0.12);
     if (!['bathroom', 'wc', 'utility', 'storage', 'kitchen', 'garage'].includes(t)) for (let i = 0, n = r.int(1, 3); i < n; i++) this.picture();
     // Lamps. Most of the house sleeps; a few rooms are still lit.

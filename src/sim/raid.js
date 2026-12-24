@@ -12,6 +12,7 @@ import { Team } from './team.js';
 import { Gear } from './gear.js';
 // You or one of yours, as opposed to someone in the house.
 export const ours = (who) => who === 'me' || !!who?.mate;
+const LATE = 2; // so long after somebody gives up, shooting them is not held against you: your finger was already on it
 export class Raid {
   constructor(h, o = {}) {
     this.h = h; this.level = o.level || 'normal'; this.L = LEVELS[this.level]; this.rand = rng((h.seed * 7919 + (o.salt || 1)) >>> 0); this.world = o.world || new World(solids(h)); this.nav = o.nav || new Nav(h, this.world); this.time = 0; this.dt = 1 / 60; this.ev = []; this.people = []; this.lightDue = false; this.power = true; this.done = null; this.seen = new Set(); this.score = { shots: 0, hits: 0, hurt: 0, tied: 0, wrong: 0, calmHurt: 0, calmDead: 0, dropped: 0, lamps: 0, picked: 0, armed: 0, calm: 0, rooms: h.rooms.length, level: this.level };
@@ -51,16 +52,16 @@ export class Raid {
   lampHit(at, r, who) { for (const l of this.h.lamps) if (!l.broken && Math.hypot(l.x - at[0], l.y - at[1], l.z - at[2]) < r) this.smash(l, who); }
   smash(l, who) { const was = l.on; if (who === 'me') this.score.lamps++; l.broken = true; l.on = false; this.emit('lamp', { l, was }); this.lightDue = true; this.lampDue = true; this.noise(l.x, l.y, l.z, 7, 'glass', 'me'); }
   struck(p, part, dmg, d, at, who = 'me') {
-    const S = this.score, given = p.mode === 'yield' || p.mode === 'down' || p.mode === 'tied', dead = p.dead; if (dead) { this.emit('blood', { p, at, dir: d, part, dmg, late: 1 }); return; } this.minds.hit(p, part, dmg, d, at, who); if (who !== 'me') { if (p.dead) this.check(); return; } if (p.armed) { this.met = this.time; if (this.hitShot !== this.shot) { this.hitShot = this.shot; S.hits++; } p.counted = 1; if (given && !p.fake && this.time - (p.gave ?? -9) > 0.35 && this.wrongShot !== this.shot) { this.wrongShot = this.shot; S.wrong++; this.emit('mistake', { kind: 'gave', p }); } } else { if (!p.counted) { S.calmHurt++; p.counted = 1; this.emit('mistake', { kind: 'calm', p }); } if (p.dead) S.calmDead++; } if (p.dead) this.check();
+    const S = this.score, given = p.mode === 'yield' || p.mode === 'down' || p.mode === 'tied', dead = p.dead; if (dead) { this.emit('blood', { p, at, dir: d, part, dmg, late: 1 }); return; } this.minds.hit(p, part, dmg, d, at, who); if (who !== 'me') { if (p.dead) this.check(); return; } if (p.armed) { this.met = this.time; if (this.hitShot !== this.shot) { this.hitShot = this.shot; S.hits++; } p.counted = 1; if (given && !p.fake && (p.mode === 'tied' || this.time - (p.gave ?? -9) > LATE) && this.wrongShot !== this.shot) { this.wrongShot = this.shot; S.wrong++; this.emit('mistake', { kind: 'gave', p }); } } else { if (!p.counted) { S.calmHurt++; p.counted = 1; this.emit('mistake', { kind: 'calm', p }); } if (p.dead) S.calmDead++; } if (p.dead) this.check();
   }
   hurt(dmg, d, who) { const P = this.me; if (P.dead || this.done || this.god) return; P.hp -= dmg; this.score.hurt += Math.min(dmg, 100); P.healAt = this.time + 6; this.emit('hurt', { dmg, dir: d, who }); P.kx += (this.rand() - 0.5) * 0.06; P.ky += (this.rand() - 0.3) * 0.05; if (P.hp <= 0) { P.hp = 0; P.dead = true; this.emit('dead', { who }); this.end(false); } }
   noticeEnd() { this.check(); }
   here() { return this.people.filter((p) => p.armed && !p.dead && !p.tied && !p.over).length; }
   left() { return this.here() + (this.late?.list.length || 0); }
   // ---- more of them, from outside
-  // In most raids a few more armed men turn up once you are well inside, sometimes in two groups. Until then only this list knows them.
+  // In most raids some of the armed men are out, and come back once you are well inside, sometimes in two groups. They are taken from those in the house, so a longer raid is not a fuller one. Until then only this list knows them.
   backup(sure) {
-    const h = this.h, R = this.rand, F = this.front, big = !!h.big; if (!sure && R() > (big ? 0.65 : 0.9)) return null; const group = () => 2 + (R() < 0.3 && this.L.extra ? 1 : 0) + (big ? 1 : 0), groups = [group()], list = []; if (R() < (big ? 0.25 : 0.45)) groups.push(group() - (big ? 1 : 0)); const n = groups.reduce((a, b) => a + b); for (let i = 0; i < n; i++) { const p = this.minds.make({ id: h.people.length + i, kind: 'armed', role: 'guard', room: this.roomOf({ x: F.x, y: 0, z: 0.3 }), f: 0, x: F.x, y: h.gy, z: -2, yaw: 0, pose: 'walk', gun: R() < 0.55 ? 'rifle' : 'pistol', nerve: 0.5 + R() * 0.5, fake: R() < 0.1 }); p.away = p.yard = true; p.mode = 'hunt'; p.seek = true; list.push(p); }
+    const h = this.h, R = this.rand, F = this.front, big = !!h.big; if (!sure && R() > (big ? 0.65 : 0.9)) return null; const group = () => 2 + (R() < 0.3 && this.L.extra ? 1 : 0) + (big ? 1 : 0), groups = [group()], list = []; if (R() < (big ? 0.25 : 0.45)) groups.push(group() - (big ? 1 : 0)); const home = this.people.filter((p) => p.armed), most = Math.min(home.length - 2, Math.ceil(home.length * 0.4)); while (groups.length && groups.reduce((a, b) => a + b) > most) if (!--groups[groups.length - 1]) groups.pop(); if (!groups.length) return null; const n = groups.reduce((a, b) => a + b); for (let i = 0; i < n; i++) { const [p] = home.splice(Math.floor(R() * home.length), 1); this.people.splice(this.people.indexOf(p), 1); this.score.armed--; } for (let i = 0; i < n; i++) { const p = this.minds.make({ id: h.people.length + i, kind: 'armed', role: 'guard', room: this.roomOf({ x: F.x, y: 0, z: 0.3 }), f: 0, x: F.x, y: h.gy, z: -2, yaw: 0, pose: 'walk', gun: R() < 0.55 ? 'rifle' : 'pistol', nerve: 0.5 + R() * 0.5, fake: R() < 0.1 }); p.away = p.yard = true; p.mode = 'hunt'; p.seek = true; list.push(p); }
     return { list, groups, when: Math.floor(this.score.armed / 3), at: 0, from: 0, told: 0 };
   }
   // Room for somebody to stand here, outside.
@@ -89,6 +90,8 @@ export class Raid {
   }
   roomsLeft() { return this.h.rooms.filter((q) => !this.seen.has(q.id)); }
   check() { this.checkAt = 0; }
+  // Rooms as people count them: a yard belongs to the kitchen, a passage to the living room. A place is left while any part of it is.
+  places(L = this.h.rooms) { return new Set(L.map((q) => q.of ?? q.id)).size; }
   end(won) { if (this.done) return; this.done = { won, at: this.time }; this.score.time = this.time - (this.entered ?? this.time); this.score.dead = !won; this.score.looked = this.seen.size; this.emit('end', { won, score: this.score }); }
   step(dt, I) {
     this.dt = dt; this.time += dt; this.me.step(dt, I); this.doors.step(dt); this.gear.step(dt); this.team?.step(dt); const M = this.minds; M.hunting = 0; for (const p of this.people) if (p.mode === 'hunt') M.hunting++; for (const p of this.people) M.step(p, dt); const P = this.me; if (this.entered === undefined && (P.z > 0.1 || this.loud)) { this.entered = this.time; this.emit('entered', {}); }

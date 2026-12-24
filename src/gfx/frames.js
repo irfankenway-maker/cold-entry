@@ -21,7 +21,7 @@ export class Frames {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); this.m[0].geometry.dispose(); for (const m of this.m) m.geometry = g;
   }
   frame(dt, r) {
-    const L = r.entered === undefined ? [] : r.roomsLeft(), on = L.length > 0 && L.length <= AT && !r.done, key = on ? L.map((q) => q.id).join() : ''; if (on && key !== this.key) { this.key = key; this.build(r.h, L); }
+    const L = r.entered === undefined ? [] : r.roomsLeft(), on = L.length > 0 && r.places(L) <= AT && !r.done, key = on ? L.map((q) => q.id).join() : ''; if (on && key !== this.key) { this.key = key; this.build(r.h, L); }
     if (!on && this.k < 0.01) this.key = ''; this.k += ((on ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (on ? 1.8 : 5))); this.u.k.value = this.k; for (const m of this.m) m.visible = this.k > 0.01; this.u.eye.value = this.st.post.eye[this.st.post.flip].texture;
   }
   clear() { this.k = 0; this.key = ''; for (const m of this.m) m.visible = false; }
