@@ -1,7 +1,7 @@
 // The career: ranks and what each one opens, tonight's job, and what a raid earned. Nothing here draws or saves, so tests can run it.
 import { rng } from './rng.js';
 import { floorsOf } from './house/plan.js';
-import { KINDS, isFlat, placeOf, pool, unitOf, numberOf, blockOf } from './house/places.js';
+import { KINDS, isFlat, placeOf, pool, unitOf, numberOf, blockOf, nameOf } from './house/places.js';
 import { ARMS, KIT, MAIN, SIDE, paints } from './sim/guns.js';
 // What each rank opens. The key says where it goes: the slot, then the part.
 export const OPEN = [
@@ -24,7 +24,7 @@ export function sound(kit, rank = 1e9) {
 const ROADS = ['Alder Row', 'Finch Street', 'Mercer Terrace', 'Quarry Lane', 'Harrow Street', 'Linden Row', 'Copper Street', 'Weaver Terrace', 'Gannet Road', 'Orchard Row', 'Tanner Street', 'Bellfield Terrace', 'Station Row', 'Marsh Lane', 'Coronet Street', 'Priory Terrace'];
 const ESTATES = ['Kenari Rise', 'Lorong Seroja', 'Tembusu Walk', 'Cempaka Link', 'Jalan Serindit', 'Merbah Close', 'Angsana Way', 'Lorong Kelip', 'Jalan Tiong Mas', 'Rambai Drive'], LANES = ['Jalan Melur Dua', 'Senduduk Avenue', 'Jalan Kelicap', 'Lorong Pinang Tua', 'Merpati Grove', 'Taman Bayan', 'Kemuning Hill', 'Jalan Raja Udang', 'Siglap Rise', 'Bidadari Lane'];
 // The address. storey: which floor a flat is on.
-export const street = (seed, storey = 0) => { const k = placeOf(seed); return k === 'town' ? `${2 + ((seed * 37) % 97)} ${ROADS[(seed * 13) % ROADS.length]}` : isFlat(k) ? `Blk ${blockOf(seed)} ${ESTATES[(seed * 13) % ESTATES.length]}, #${String(storey).padStart(2, '0')}-${unitOf(seed)}` : `${numberOf(seed)} ${LANES[(seed * 13) % LANES.length]}`; };
+export const street = (seed, storey = 0) => { const k = placeOf(seed); return k === 'town' ? `${2 + ((seed * 37) % 97)} ${ROADS[(seed * 13) % ROADS.length]}` : isFlat(k) ? `Blk ${blockOf(seed)} ${ESTATES[(seed * 13) % ESTATES.length]}, #${String(storey).padStart(2, '0')}-${unitOf(seed)}` : `${k === 'hotel' || k === 'block' ? `${k === 'hotel' ? 'Hotel ' : ''}${nameOf(seed)[0]}${nameOf(seed).slice(1).toLowerCase()}${k === 'block' ? ' Court' : ''}, ` : ''}${numberOf(seed)} ${LANES[(seed * 13) % LANES.length]}`; };
 export const MOODS = { normal: { name: 'Ordinary', text: 'An ordinary evening. Some lights are on and some of them are up.' }, asleep: { name: 'Asleep', text: 'Most of them are asleep. Stay quiet and they may stay that way.', more: 1 }, dark: { name: 'No power', text: 'The power is out. They can barely see, and you have goggles.' }, awake: { name: 'Alert', text: 'Someone warned them. They are up, and watching the doors.' } };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 // One extra order for each job. ok reads the score when the house is clear.
@@ -38,7 +38,7 @@ export const orderText = (k, rooms, team) => { const o = ORDERS[k]; return o.tex
 // Small places first; later any kind, or the kind you asked for. last: where you have just been, so that the next one is somewhere else.
 export function nextSeed(rank, wish = 'any', last = '', rand = Math.random) { const small = rank < 3 && wish === 'any', all = pool(wish, small), L = all.filter((k) => k !== last), P = L.length ? L : all, k = P[Math.floor(rand() * P.length)], at = KINDS.indexOf(k) * 100000; for (let i = 0; i < 400; i++) { const s = 1 + Math.floor(rand() * 99998); if (k !== 'town' || !small || floorsOf(s) === 2) return at + s; } return at + 1; }
 // Nobody knows how many there are, before or during a raid.
-export const known = (floors) => `Armed men inside, nobody knows how many. ${floors > 2 ? 'Two or three' : 'One or two'} people live there who have nothing to do with it.`;
+export const known = (floors, big, place) => `Armed men inside, nobody knows how many. ${floors > 2 || big ? 'Two or three' : 'One or two'} people ${place === 'hotel' ? 'are staying' : 'live'} there who have nothing to do with it.`;
 export const PRIZE = { S: 300, A: 150, B: 50 };
 // What a raid adds to your career. twice: the house was already cleared once.
 export function earn(res, o) { const L = [['Raid', res.total]]; if (o.won) { if (PRIZE[res.grade]) L.push([`Rating ${res.grade}`, PRIZE[res.grade]]); if (o.order && o.done) L.push(['Extra order', ORDERS[o.order].pay]); } let sum = L.reduce((a, q) => a + q[1], 0); if (o.twice) { L.push(['Same place again', -Math.round(sum / 2)]); sum = L.reduce((a, q) => a + q[1], 0); } return { list: L, sum }; }

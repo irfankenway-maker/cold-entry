@@ -60,6 +60,7 @@ export class Light {
   }
   // open: angle of each door. Fills G (light on each texel) and sh (light in the air).
   solve(open, on = this.on, turns = 3) {
+    on = this.s.lamps.map((l, i) => (l.out ? 1 : on[i] || 0)); // lamps outside always burn
     const { s, TT, PP, alb, G, B, sh, dir, pass } = this, nT = s.nT; pass[0] = 1; for (let i = 0; i < s.fix.length; i++) for (let k = 0; k < 8; k++) { const f = s.fix[i], c = Math.cos(Math.min(Math.PI / 2, open[i] || 0)); pass[1 + i * 8 + k] = f >= 0 ? f : Math.max(0.004, Math.min(1, ((k + 0.5) / 8 - c) * 8 + 0.5) * (open[i] > 0.02 ? 1 : 0)); }
     const E = this.E || (this.E = new Float32Array(G.length)); E.fill(0); const col = s.lamps.map((l) => l.color.map((c) => c * l.power));
     for (const T of TT) { const D = T.D; for (let i = 0; i < D.length; i += 5) { const l = D[i + 1]; if (!on[l]) continue; const w = D[i + 2] * pass[D[i + 3]] * pass[D[i + 4]] * on[l], t = s.live[D[i]] * 3, c = col[l]; E[t] += c[0] * w; E[t + 1] += c[1] * w; E[t + 2] += c[2] * w; } }

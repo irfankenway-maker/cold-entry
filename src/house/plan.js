@@ -108,7 +108,7 @@ export function plan(seed, opt = {}) {
     for (let t = 0; t < 4; t++) for (const w of W2) if (linked.has(w.a) !== linked.has(w.b) && w.s1 - w.s0 >= 1.3 && addDoor(w, 'door')) { linked.add(w.a); linked.add(w.b); }
     for (const w of W2) { const A = house.rooms[w.a], B = house.rooms[w.b]; if (A.type === 'hall' || B.type === 'hall' || w.holes.length || w.s1 - w.s0 < 2) continue; const wet = [A, B].some((q) => ['bathroom', 'wc'].includes(q.type)); if (r.chance(f === 0 ? 0.6 : wet ? 0.3 : 0.25)) addDoor(w, f === 0 && !wet && r.chance(0.5) ? 'arch' : 'door'); }
   }
-  if (house.rooms.some((q) => !linked.has(q.id))) return plan(seed + 1000003, opt);
+  if (house.rooms.some((q) => !linked.has(q.id))) return plan(seed + 1000003, { ...opt, place: 'town' });
   // The front door and the windows.
   const fw = house.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === hallOf(0)); house.front = addDoor(fw, 'front').id;
   for (const w of house.walls) {
@@ -147,7 +147,7 @@ function mirror(h) {
 const TILES = ['tile_a', 'tile_c', 'terrazzo', 'pavement', 'pavement'], WHITES = [[0.8, 0.79, 0.75], [0.76, 0.77, 0.74], [0.8, 0.76, 0.68], [0.72, 0.76, 0.76]], ACCENT = [[0.56, 0.68, 0.6], [0.62, 0.7, 0.76], [0.76, 0.62, 0.52], [0.74, 0.7, 0.5], [0.66, 0.6, 0.68]];
 function local(kind, seed, opt, turn = 0) {
   const r = rng(seed * 7919 + 13 + turn * 104711), p = MAKE[kind](r), { W, D, n } = p, mir = r.chance(0.5), flat = isFlat(kind), S = p.st || { x: -50, a: -50 }, q0 = S.x > 0 ? S.x + T / 2 : S.x;
-  const h = { seed, place: kind, sg: true, flat, gy: flat ? -0.02 : -0.15, storey: flat ? r.int(3, 14) : 0, sides: p.sides || { x0: 'party', x1: 'party' }, W, D, n, mir, H, FH, T, EXT, stair: { left: true, x0: q0, x1: q0 + STAIR_W, a: S.a, run: RUN, risers: RISERS, rise: FH / RISERS, going: GOING }, rooms: [], walls: [], doors: [], windows: [], items: [], lamps: [], people: [], wells: [], fans: [] };
+  const h = { seed, place: kind, sg: true, flat, big: !!p.big, gy: flat ? -0.02 : -0.15, storey: flat ? r.int(3, 14) : 0, sides: p.sides || { x0: 'party', x1: 'party' }, W, D, n, mir, H, FH, T, EXT, stair: { left: true, x0: q0, x1: q0 + STAIR_W, a: S.a, run: RUN, risers: RISERS, rise: FH / RISERS, going: GOING }, rooms: [], walls: [], doors: [], windows: [], items: [], lamps: [], people: [], wells: [], fans: [] };
   h.look = { floor: r.pick(TILES), ftint: [0.6, 0.58, 0.54], bed: r.pick(['parquet', 'parquet', 'laminate', 'planks', 'tile_a']), wall: r.pick(WHITES), wet: r.pick(['tile_a', 'tile_b', 'terrazzo', 'tile_a']), frame: r.pick([[0.8, 0.8, 0.78], [0.12, 0.1, 0.085], [0.05, 0.05, 0.052], [0.5, 0.51, 0.52]]), leaf: r.pick(['wood', 'wood', 'white', 'dark']), grille: r.pick([0, 1, 2, 1]), stair: r.pick(['wood', 'stone']), cool: r.chance(0.45) }; if (kind === 'new4') h.look.floor = 'pavement'; h.hallMat = { wall: 'stucco', tint: h.look.wall, floor: h.look.floor, ftint: h.look.ftint };
   h.facade = { brick: 'stucco', paint: r.pick([[0.78, 0.77, 0.72], [0.74, 0.7, 0.6], [0.66, 0.72, 0.7], [0.76, 0.74, 0.74]]), band: r.pick([[0.55, 0.2, 0.14], [0.14, 0.34, 0.42], [0.72, 0.42, 0.12], [0.2, 0.36, 0.24], [0.4, 0.42, 0.46]]), door: r.pick([[0.16, 0.08, 0.04], [0.24, 0.13, 0.07], [0.1, 0.05, 0.03], [0.32, 0.2, 0.11]]), gate: r.int(0, 2) };
   const id = {}; for (const [k, [type, f, x0, z0, x1, z1, o = {}]] of Object.entries(p.R)) { id[k] = h.rooms.length; h.rooms.push({ id: id[k], f, x0, x1, z0, z1, kind: 'main', type, st: 0, ...o }); }
@@ -157,7 +157,7 @@ function local(kind, seed, opt, turn = 0) {
   const fw = h.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === id[p.front]); h.front = add(fw, 'front', p.at).id;
   for (const w of h.walls) if (w.ext && !w.party) view(h, w, r);
   for (let f = 1; f < n; f++) h.wells.push({ f, x0: h.stair.x0, x1: h.stair.x1, z0: S.a + 0.02, z1: S.a + RUN });
-  settle(h); furnish(h, r); populate(h, r, { ...opt, few: (p.more || 0) - (kind === 'flat3' ? 1 : 0) }); mood(h, opt.mood); if (mir) mirror(h); return h;
+  settle(h); furnish(h, r); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1 }[kind] || 0) }); mood(h, opt.mood); if (mir) mirror(h); return h;
 }
 // One window in the widest free part of an outside wall. Flats look onto the corridor in front, so those are smaller and mostly covered.
 function view(h, w, r) {

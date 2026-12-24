@@ -146,7 +146,7 @@ void main() {
 #ifdef SCREEN
   if (vMat.w > 0.) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
 #else
-  col += uGlow * vMat.w / 255. * (.55 + .45 * nv);
+  if (vMat.w > 0.) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
 #endif
 #endif
   o = vec4(col, 1.);
