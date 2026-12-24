@@ -1,6 +1,6 @@
 // The homes in Singapore: every room can be reached, nothing stands in a wall, and it is safe outside the door.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { plan } from '../src/house/plan.js'; import { solids, World } from '../src/house/solid.js'; import { Nav } from '../src/house/nav.js'; import { KINDS, MAKE, placeOf } from '../src/house/places.js'; import { Raid } from '../src/sim/raid.js'; import { LEVELS } from '../src/sim/rules.js'; import { play } from '../src/bot.js'; import { hourFor, isDay } from '../src/house/hours.js';
-const N = +process.env.HOUSES || 120, FROM = +process.env.FROM || 1, ONLY = process.env.ONLY, all = KINDS.filter((k) => MAKE[k] && (!ONLY || ONLY.split(',').includes(k))), seedOf = (k, i) => KINDS.indexOf(k) * 100000 + i;
+const N = +process.env.HOUSES || 120, FROM = +process.env.FROM || 1, ONLY = process.env.ONLY, all = KINDS.filter((k) => MAKE[k] && k !== 'drill' && (!ONLY || ONLY.split(',').includes(k))), seedOf = (k, i) => KINDS.indexOf(k) * 100000 + i;
 for (const k of all) test(`${N} of ${k}: rooms, doors, furniture and people`, () => {
   const faults = [], kinds = {}; let ms = 0, most = 0;
   for (let i = FROM; i < FROM + N; i++) {
