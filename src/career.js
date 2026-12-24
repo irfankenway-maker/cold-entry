@@ -34,9 +34,8 @@ export function job(seed, rank) { const r = rng(seed * 104729 + 11), M = ['norma
 export const orderText = (k, rooms, team) => { const o = ORDERS[k]; return o.text(o.n?.(rooms), team); }, orderDone = (k, S) => ORDERS[k].ok(S, ORDERS[k].n?.(S.rooms));
 // Small houses first; later any size, or the size you asked for in Free Play.
 export function nextSeed(rank, size = 'any', rand = Math.random) { const n = size === 'any' ? (rank < 3 ? 2 : 0) : +size; for (let i = 0; i < 400; i++) { const s = 1 + Math.floor(rand() * 99999); if (!n || floorsOf(s) === n) return s; } return 1; }
-// How many of them, as far as anyone knows. The house itself holds three or four, and more on top for the level, the team and the mood.
-const W = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-export const known = (more, floors) => { const a = 3 + more, up = floors > 2 ? 1 : 0, A = W[a]; return `${A[0].toUpperCase()}${A.slice(1)} or ${W[a + 1]} armed men. ${up ? 'Two or three' : 'One or two'} people live there who have nothing to do with it.`; };
+// Nobody knows how many there are, before or during a raid.
+export const known = (floors) => `Armed men inside, nobody knows how many. ${floors > 2 ? 'Two or three' : 'One or two'} people live there who have nothing to do with it.`;
 export const PRIZE = { S: 300, A: 150, B: 50 };
 // What a raid adds to your career. twice: the house was already cleared once.
 export function earn(res, o) { const L = [['Raid', res.total]]; if (o.won) { if (PRIZE[res.grade]) L.push([`Rating ${res.grade}`, PRIZE[res.grade]]); if (o.order && o.done) L.push(['Extra order', ORDERS[o.order].pay]); } let sum = L.reduce((a, q) => a + q[1], 0); if (o.twice) { L.push(['Same house again', -Math.round(sum / 2)]); sum = L.reduce((a, q) => a + q[1], 0); } return { list: L, sum }; }

@@ -5,7 +5,7 @@ export function solids(h) {
     const y0 = w.f * h.FH - (w.ext ? 0.28 : 0), y1 = w.f * h.FH + h.H, t0 = w.ext ? (w.a < 0 ? w.at - h.EXT : w.at) : w.at - T, t1 = w.ext ? (w.a < 0 ? w.at : w.at + h.EXT) : w.at + T, mat = w.ext ? 'brick' : 'stud', e = w.ext ? 0 : T;
     const box = (s0, s1, a, b, m = mat, o) => (w.axis === 'x' ? add(t0, a, s0, t1, b, s1, m, o) : add(s0, a, t0, s1, b, t1, m, o));
     const H = [...w.holes].sort((a, b) => a.s0 - b.s0); let s = w.s0 - e;
-    for (const o of H) { box(s, o.s0, y0, y1); box(o.s0, o.s1, o.y1, y1); if (o.y0 > y0 + 0.01) box(o.s0, o.s1, y0, o.y0); if (o.window !== undefined) { const m = (t0 + t1) / 2; w.axis === 'x' ? add(m - 0.01, o.y0, o.s0, m + 0.01, o.y1, o.s1, 'glass', { window: o.window }) : add(o.s0, o.y0, m - 0.01, o.s1, o.y1, m + 0.01, 'glass', { window: o.window }); } s = o.s1; }
+    for (const o of H) { box(s, o.s0, y0, y1); box(o.s0, o.s1, o.y1, y1); if (o.y0 > y0 + 0.01) box(o.s0, o.s1, y0, o.y0); if (o.window !== undefined) { const m = (t0 + t1) / 2; w.axis === 'x' ? add(m - 0.01, o.y0, o.s0, m + 0.01, o.y1, o.s1, 'glass', { window: o.window, veil: h.windows[o.window].drape !== 'open' }) : add(o.s0, o.y0, m - 0.01, o.s1, o.y1, m + 0.01, 'glass', { window: o.window, veil: h.windows[o.window].drape !== 'open' }); } s = o.s1; }
     box(s, w.s1 + e, y0, y1);
   }
   const { W, D, FH, H, n, stair: st } = h;
@@ -13,7 +13,7 @@ export function solids(h) {
   add(-0.3, -0.4, -0.3, W + 0.3, 0, D + 0.3, 'floor', { floor: 0 });
   for (let f = 1; f < n; f++) { const w = h.wells.find((q) => q.f === f), a = f * FH - (FH - H), b = f * FH, o = { floor: f }; add(-0.3, a, -0.3, W + 0.3, b, w.z0, 'floor', o); add(-0.3, a, w.z1, W + 0.3, b, D + 0.3, 'floor', o); add(-0.3, a, w.z0, w.x0, b, w.z1, 'floor', o); add(w.x1, a, w.z0, W + 0.3, b, w.z1, 'floor', o); }
   add(-0.3, (n - 1) * FH + H, -0.3, W + 0.3, (n - 1) * FH + H + 0.3, D + 0.3, 'floor', { floor: n });
-  for (let f = 0; f < n - 1; f++) for (let i = 0; i < st.risers - 1; i++) { const y = f * FH + (i + 1) * st.rise, z = st.a + i * st.going; add(st.x0, f === 0 ? f * FH : Math.max(f * FH, y - 0.42), z, st.x1, y, z + st.going, 'stairs', { step: 1 }); }
+  for (let f = 0; f < n - 1; f++) for (let i = 0; i < st.risers - 1; i++) { const y = f * FH + (i + 1) * st.rise, z = st.a + i * st.going; add(st.x0, f === 0 ? f * FH : Math.max(f * FH, y - 0.34), z, st.x1, y, z + st.going, 'stairs', { step: 1 }); }
   // Banisters: a rail beside each flight and around the hole on the landings.
   h.rails = rails(h); const rx = st.x0 < 0.01 ? st.x1 : st.x0;
   for (const r of h.rails) { if (r.flight) for (let i = 0; i < st.risers - 1; i++) { const z = st.a + i * st.going, y = r.y0 + (i + 1) * st.rise; add(rx - 0.03, y - 0.1, z, rx + 0.03, y + 0.86, z + st.going, 'rail', { rail: 1 }); } else if (r.end) add(r.x0, r.y0, r.z - 0.03, r.x1, r.y0 + 0.95, r.z + 0.03, 'rail', { rail: 1 }); else add(rx - 0.03, r.y0, r.z0, rx + 0.03, r.y0 + 0.95, r.z1, 'rail', { rail: 1 }); }

@@ -1,0 +1,8 @@
+// Looks for places where you can see through walls: node scripts/holes.mjs SEEDS [N per house] [list] ["plan options"]. SEEDS: 1,2,3 or 10-20.
+// It stands in many spots (rooms, doorways, stairs, leaning out), draws how far every point of the picture is, and compares that with the solid house.
+import { createRequire } from 'node:module'; import { createServer } from 'vite'; const { chromium } = createRequire(import.meta.url)('playwright');
+const [seeds = '1-4', N = 60, list, opt = '{}'] = process.argv.slice(2), S = seeds.split(',').flatMap((q) => { const [a, b = a] = q.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
+const s = await createServer({ server: { port: 5600 + (process.pid % 300), hmr: false }, logLevel: 'error' }); await s.listen(); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 96, height: 64 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(`http://localhost:${s.config.server.port}/dev.html`); await p.waitForFunction(() => window.boot); let bad = 0, all = 0;
+for (const seed of S) { const r = await p.evaluate(async ([seed, N, opt]) => {
+  const { holes } = await import('/src/holes.js'); return holes(seed, N, opt); }, [seed, +N, JSON.parse(opt)]); all += r.n; bad += r.bad.length; console.log(seed, r.n, 'spots', r.bad.length, 'bad'); if (list) for (const q of r.bad.slice(0, +list)) console.log('  ', JSON.stringify(q)); }
+console.log(bad ? `${bad} of ${all} pictures see through something` : `all good (${all} pictures)`); await b.close(); await s.close(); process.exit(bad ? 1 : 0);

@@ -24,11 +24,11 @@ def room(y, d=.35, wet=.25, cut=3500):  # a small furnished room
     for k in (.007, .013, .019, .028): ir[int(k * SR)] += R.choice([-1, 1]) * 6 * (1 - k * 18)
     w = fftconvolve(y, ir / np.sqrt((ir ** 2).sum())); r = np.zeros(len(w)); r[:len(y)] = y; return r + w * wet
 for i in range(4):  # your suppressed carbine: a flat pop with the bolt clattering behind it
-    d = .42; y = np.zeros(int(d * SR)); t = T(d); put(y, np.tanh(3 * bp(N(.12), 260, 2600 + i * 120) * env(.12, .0004, .013)), 0, 1.0); y += np.sin(2 * np.pi * (74 * t + 60 * .02 * (1 - np.exp(-t / .02)))) * env(d, .001, .032) * 1.1; put(y, hp(N(.2), 3500) * env(.2, .002, .045), .004, .16); put(y, clack(.08, R.uniform(1250, 1450)), .022, .30); put(y, clack(.09, R.uniform(900, 1050)), .062, .34); put(y, lp(N(.1), 500) * env(.1, .001, .02), .062, .6); save('shot', np.tanh(room(y, .4, .30, 2800) * 1.4), .95, 72)
+    d = .42; y = np.zeros(int(d * SR)); t = T(d); put(y, np.tanh(3 * bp(N(.12), 260, 2600 + i * 120) * env(.12, .0003, .019)), 0, 1.35); y += np.sin(2 * np.pi * (58 * t + 95 * .022 * (1 - np.exp(-t / .022)))) * env(d, .0008, .055) * 1.9; put(y, hp(N(.2), 3500) * env(.2, .002, .045), .004, .16); put(y, clack(.08, R.uniform(1250, 1450)), .022, .30); put(y, clack(.09, R.uniform(900, 1050)), .062, .34); put(y, lp(N(.1), 500) * env(.1, .001, .02), .062, .6); save('shot', np.tanh(room(y, .4, .36, 2800) * 1.9), .97, 80)
 for i in range(3):  # their rifle, unsuppressed and indoors
-    d = .9; t = T(d); y = np.tanh(5 * N(d) * env(d, .0002, .012)) + np.tanh(3 * lp(N(d), 1800 - i * 100) * env(d, .0006, .06)) * .9 + np.sin(2 * np.pi * (58 * t + 90 * .025 * (1 - np.exp(-t / .025)))) * env(d, .0008, .07) * 1.5; y += lp(N(d), 700) * env(d, .01, .22) * .9; save('rifle', np.tanh(room(y, .8, .55, 4200) * 1.5), .97, 80)
+    d = .9; t = T(d); y = np.tanh(6 * N(d) * env(d, .0002, .014)) + np.tanh(4 * lp(N(d), 1800 - i * 100) * env(d, .0006, .075)) * 1.15 + np.sin(2 * np.pi * (50 * t + 105 * .028 * (1 - np.exp(-t / .028)))) * env(d, .0008, .1) * 2.1; y += lp(N(d), 700) * env(d, .01, .26) * 1.2; save('rifle', np.tanh(room(y, .8, .55, 4200) * 1.5), .97, 80)
 for i in range(3):  # their pistol
-    d = .7; t = T(d); y = np.tanh(5 * hp(N(d), 300) * env(d, .0002, .009)) + np.tanh(3 * bp(N(d), 250, 2600) * env(d, .0005, .035)) * .8 + np.sin(2 * np.pi * (88 * t + 110 * .015 * (1 - np.exp(-t / .015)))) * env(d, .0006, .045) * 1.1; y += lp(N(d), 900) * env(d, .008, .15) * .6; save('pistol', np.tanh(room(y, .65, .5, 4500) * 1.4), .95, 72)
+    d = .7; t = T(d); y = np.tanh(5 * hp(N(d), 300) * env(d, .0002, .009)) + np.tanh(3 * bp(N(d), 250, 2600) * env(d, .0005, .035)) * .8 + np.sin(2 * np.pi * (66 * t + 125 * .018 * (1 - np.exp(-t / .018)))) * env(d, .0006, .068) * 1.8; y += lp(N(d), 900) * env(d, .008, .18) * .85; save('pistol', np.tanh(room(y, .65, .5, 4500) * 1.4), .95, 72)
 for i in range(4): save('brass', modes(.16, [R.uniform(2600, 3300), R.uniform(4300, 5000), R.uniform(6100, 6900)], .028, [1, .5, .2]) + hp(N(.16), 3000) * env(.16, .0002, .004) * .6, .5, 40)
 save('dry', clack(.1, 1500) + modes(.1, [620, 1010], .01), .5, 48)
 def two(a, b, gap, ga=1, gb=1, d=.4): y = np.zeros(int(d * SR)); put(y, a, 0, ga); put(y, b, gap, gb); return y
@@ -78,9 +78,9 @@ save('pin', two(clack(.08, 1350, .6), bp(N(.12), 900, 3600) * env(.12, .02, .03)
 save('swish', bp(N(.32), 300, 1800) * np.sin(np.pi * T(.32) / .32) ** 3, .35, 40)
 # The other weapons: a hushed submachine gun and pistol, a shotgun with its pump, shells going in, empty shells on the floor.
 for i in range(4):
-    d = .34; t = T(d); y = np.sin(2 * np.pi * (96 * t + 46 * .016 * (1 - np.exp(-t / .016)))) * env(d, .0008, .024) * .9; put(y, np.tanh(3 * bp(N(.1), 340, 2300 + i * 110) * env(.1, .0004, .0095)), 0, .85); put(y, hp(N(.14), 3200) * env(.14, .002, .03), .003, .10); put(y, clack(.07, R.uniform(1050, 1250)), .016, .34); put(y, clack(.08, R.uniform(760, 900)), .046, .36); put(y, lp(N(.09), 460) * env(.09, .001, .017), .046, .6); save('hush9', np.tanh(room(y, .32, .28, 2600) * 1.35), .92, 64)
+    d = .34; t = T(d); y = np.sin(2 * np.pi * (72 * t + 80 * .018 * (1 - np.exp(-t / .018)))) * env(d, .0008, .042) * 1.6; put(y, np.tanh(3 * bp(N(.1), 340, 2300 + i * 110) * env(.1, .0004, .0095)), 0, .85); put(y, hp(N(.14), 3200) * env(.14, .002, .03), .003, .10); put(y, clack(.07, R.uniform(1050, 1250)), .016, .34); put(y, clack(.08, R.uniform(760, 900)), .046, .36); put(y, lp(N(.09), 460) * env(.09, .001, .017), .046, .6); save('hush9', np.tanh(room(y, .32, .28, 2600) * 1.35), .92, 64)
 for i in range(3):
-    d = .38; t = T(d); y = np.sin(2 * np.pi * (108 * t + 60 * .016 * (1 - np.exp(-t / .016)))) * env(d, .0008, .026) * .9; put(y, np.tanh(3 * bp(N(.12), 380, 2900) * env(.12, .0004, .012)), 0, .95); put(y, hp(N(.16), 3300) * env(.16, .002, .036), .003, .13); put(y, clack(.08, R.uniform(1300, 1500)), .024, .30); put(y, clack(.09, R.uniform(950, 1100)), .07, .34); save('hushp', np.tanh(room(y, .34, .3, 2900) * 1.35), .92, 64)
+    d = .38; t = T(d); y = np.sin(2 * np.pi * (78 * t + 90 * .018 * (1 - np.exp(-t / .018)))) * env(d, .0008, .044) * 1.6; put(y, np.tanh(3 * bp(N(.12), 380, 2900) * env(.12, .0004, .012)), 0, .95); put(y, hp(N(.16), 3300) * env(.16, .002, .036), .003, .13); put(y, clack(.08, R.uniform(1300, 1500)), .024, .30); put(y, clack(.09, R.uniform(950, 1100)), .07, .34); save('hushp', np.tanh(room(y, .34, .3, 2900) * 1.35), .92, 64)
 for i in range(3):
     d = 1.15; t = T(d); y = np.tanh(6 * lp(N(d), 5200) * env(d, .0002, .015)) * .9 + np.tanh(4 * lp(N(d), 1500 - i * 120) * env(d, .0006, .075)) * 1.15 + np.sin(2 * np.pi * (47 * t + 100 * .03 * (1 - np.exp(-t / .03)))) * env(d, .0008, .1) * 1.9 + lp(N(d), 600) * env(d, .01, .26) * 1.1; save('shotgun', np.tanh(room(y, .85, .5, 3400) * 1.5), .98, 80)
 for i in range(2):
@@ -90,6 +90,13 @@ for i in range(3): save('shellin', room(two(bp(N(.11), 420, 2200) * env(.11, .02
 for i in range(3):
     y = np.zeros(int(.3 * SR)); [put(y, modes(.1, [R.uniform(420, 520), R.uniform(900, 1050)], .011, [1, .5]) + bp(N(.1), 700, 2600) * env(.1, .0004, .005) * .8, a, g) for a, g in ((0, 1), (.075, .5), (.13, .28))]; save('hull', y, .45, 40)
 save('slide', room(two(clack(.07, 1250, .8), clack(.1, 900) + lp(N(.1), 520) * env(.1, .0008, .017) * 1.8, .04, .45, 1.1, .26), .2, .18), .75, 48); save('sling', bp(N(.34), 260, 2400) * np.sin(np.pi * T(.34) / .34) ** 2 * (1 + .5 * np.sin(2 * np.pi * 11 * T(.34))) + np.pad(clack(.09, 700, .5) * .35, (int(.19 * SR), int(.06 * SR))), .4, 40)
+# What you feel when your own gun goes off, and what a bullet does to a body: a deep knock, then something wet.
+for i in range(3):
+    d = .3; t = T(d); save('thump', np.tanh((np.sin(2 * np.pi * (43 * t + 110 * .02 * (1 - np.exp(-t / .02)))) * env(d, .0008, .06) * 2 + lp(N(d), 560) * env(d, .0008, .026) * 3.2) * 1.5), .95, 48)
+    d = .34; t = T(d); y = np.tanh(lp(N(d), 330) * env(d, .0006, .03) * 4) + np.sin(2 * np.pi * (70 * t + 70 * .015 * (1 - np.exp(-t / .015)))) * env(d, .0006, .036) * 1.2; put(y, bp(N(.12), 480, 2600) * env(.12, .0006, .016), .001, 1.8)
+    for k in range(9): put(y, bp(N(.05), R.uniform(350, 700), R.uniform(1200, 2400)) * env(.05, .003, .009), .02 + abs(R.standard_normal()) * .055, R.uniform(.12, .5))
+    save('meat', np.tanh(y * 1.5), .92, 56)
+    y = np.pad(modes(.2, [R.uniform(300, 380), R.uniform(620, 760), R.uniform(1100, 1300)], .014, [1, .8, .4]), (0, int(.12 * SR))) * 1.1; y += np.pad(np.tanh(lp(N(.2), 420) * env(.2, .0005, .026) * 4), (0, int(.12 * SR))); put(y, bp(N(.2), 400, 2300) * env(.2, .006, .04), .012, .7); save('skull', np.tanh(y * 1.4), .92, 56)
 def enc(a): y, br = a; return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', f'{br}k', '-f', 'ogg', '-'], input=y.tobytes(), stdout=subprocess.PIPE, check=True).stdout
 idx = {}; pack = bytearray(); L = [(k, i, a) for k, v in bank.items() for i, a in enumerate(v)]
 with ThreadPoolExecutor(4) as ex:

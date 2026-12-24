@@ -14,7 +14,13 @@ uniform mat4 uHand;
 #endif
 #include <skinning_pars_vertex>
 out vec3 vW, vN; out vec2 vUv; out vec4 vTint; flat out vec4 vMat;
+#ifdef WOUND
+out vec3 vRest;
+#endif
 void main() {
+#ifdef WOUND
+  vRest = position;
+#endif
   vec3 transformed = position, objectNormal = aN.xyz;
 #ifdef USE_SKINNING
   #include <skinbase_vertex>
@@ -71,6 +77,10 @@ in vec2 vLm; in vec3 vPr; uniform sampler2D uLight; uniform sampler3D uAir; unif
 #else
 uniform vec3 uSH[4];
 #endif
+#ifdef WOUND
+in vec3 vRest; uniform vec4 uWa[8], uWd[8]; uniform int uWn;
+float rag(vec3 p) { return sin(p.x + 1.7 * sin(p.y * 1.3 + p.z)) * sin(p.y * 1.1 + 1.3 * sin(p.z * 1.7 - p.x)) * sin(p.z * 1.2 + p.y * .6); }
+#endif
 uniform vec3 uGlow; uniform vec4 uFog;
 ${LIGHT}
 layout(location = 0) out vec4 o;
@@ -85,6 +95,9 @@ void main() {
   #endif
   #ifdef CUT
   if (c.a < .5) discard; ro = .62;
+  #endif
+  #ifdef WOUND
+  for (int i = 0; i < uWn; i++) { vec3 q = vRest - uWa[i].xyz, D = uWd[i].xyz; q -= D * clamp(dot(q, D) / dot(D, D), 0., 1.); if (q.y < 0.) q.y *= .55; float s = uWd[i].w, R = uWa[i].w, d = length(q) / R + rag(vRest * 95. + s) * .22 + rag(vRest * 38. - s) * .3, k = smoothstep(1.05, .7, d); if (k > 0.) { al = mix(al, mix(vec3(.125, .0035, .003), vec3(.045, .0014, .001), smoothstep(.75, .1, d)), k * .94); ro = mix(ro, .52, k * .85); } } // blood soaking through, wet and darker towards the middle
   #endif
 #else
   vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb * vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a;

@@ -1,0 +1,33 @@
+// The music: a menu theme, and three layers in a raid that come and go with what you have heard and felt, never with what you can't know.
+import { clamp } from './sim/rules.js';
+import { named } from './files.js';
+const RAID = ['calm', 'tense', 'fight'], ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export class Music {
+  constructor() { this.vol = 0.6; this.heat = 0; this.quiet = 0; this.level = 0; this.scene = null; this.now = {}; this.job = 0; }
+  // Called once the game is up: the music comes after everything you need to play.
+  async load(base) { try { const get = (f, k) => fetch(base + named('audio/' + f)).then((r) => { if (!r.ok) throw new Error(f); return r[k](); }); const [a, b] = await Promise.all([get('music.json', 'json'), get('music.bin', 'arrayBuffer')]); this.I = a; this.bin = b; if (this.c) this.go(); } catch { /* play without music */ } }
+  // c: the sound system once it runs. out: where the music goes in.
+  attach(c, out) { this.c = c; this.top = c.createGain(); this.dip = c.createGain(); this.top.gain.value = 0; this.top.connect(this.dip).connect(out); this.volume(this.vol); if (this.bin) this.go(); }
+  volume(v) { this.vol = v; if (this.c) this.top.gain.setTargetAtTime(v * v * 1.5, this.c.currentTime, 0.08); }
+  // A shot pushes the music down for a moment, so guns stay the loudest thing.
+  duck(k, t) { if (!this.c) return; const n = this.c.currentTime, g = this.dip.gain; g.cancelScheduledValues(n); g.setTargetAtTime(1 - k * 0.5, n, 0.008); g.setTargetAtTime(1, n + t * 0.6, 0.22); }
+  // 'menu', 'raid', 'won', 'lost' or null
+  play(scene) { if (scene === this.scene) return; this.scene = scene; if (scene === 'raid') this.heat = this.quiet = this.level = 0; this.go(); }
+  // Unpacked at 32 kHz, which is all this music needs, and only what is playing: a phone's memory is better spent on the house.
+  open(k) { const [o, n] = this.I[k], O = window.OfflineAudioContext || window.webkitOfflineAudioContext, d = O ? new O(2, 1, 32000) : this.c; return d.decodeAudioData(this.bin.slice(o, o + n)); }
+  async go() {
+    if (!this.c || !this.bin) return; const job = ++this.job, want = this.scene, c = this.c; for (const k in this.now) { const q = this.now[k], t = want === 'won' || want === 'lost' ? 0.25 : 0.6; q.g.gain.cancelScheduledValues(c.currentTime); q.g.gain.setTargetAtTime(0, c.currentTime, t); q.s.stop(c.currentTime + t * 6); } this.now = {}; if (!want) return;
+    const L = want === 'raid' ? RAID : [want]; let B; try { B = await Promise.all(L.map((k) => this.open(k))); } catch { return; } if (job !== this.job) return; const at = c.currentTime + 0.06, one = want === 'won' || want === 'lost';
+    L.forEach((k, i) => { const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), lead = this.I.lead; s.buffer = B[i]; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000; if (!one) { s.loop = true; s.loopStart = lead; s.loopEnd = lead + this.I[k][2]; } g.gain.value = 0; g.gain.setTargetAtTime(want === 'raid' ? 0 : 1, at, one ? 0.005 : 0.5); s.connect(f).connect(g).connect(this.top); s.start(at, one ? 0 : lead); this.now[k] = { s, g, f, v: 0 }; }); this.t0 = at;
+  }
+  // Something you heard, felt or did yourself.
+  event(k, o, r) { const P = r.me, n = k === 'shot' ? (o.who === 'me' ? 0.42 : 0.5) : k === 'hurt' ? 0.8 : k === 'boom' || k === 'flash' ? 0.6 : k === 'shout' ? 0.2 : k === 'door' && (o.kind === 'burst' || o.kind === 'kick') ? 0.3 : k === 'say' && o.p.armed && !o.p.mate && Math.hypot(o.p.x - P.x, (o.p.y - P.y) * 2, o.p.z - P.z) < 9 ? 0.18 : 0; if (n) { this.heat = Math.min(1.15, this.heat + n); this.quiet = 0; } }
+  // Once a frame in a raid. Gives back how tense it is, 0 to 1, for the low drone too.
+  frame(dt, r, inside) {
+    this.quiet += dt; if (this.quiet > 3.5) this.heat *= Math.exp(-dt / 5); this.look = (this.look || 0) - dt; if (this.look <= 0) { this.look = 0.4; const i = r.roomOf(r.me); const L = new Set(r.roomsLeft().map((q) => q.id)); this.over = !L.size; this.fresh = i >= 0 && r.h.rooms[i].doors.some((d) => { const D = r.h.doors[d]; return L.has(D.a) || L.has(D.b); }); }
+    const want = r.me.dead || r.done ? 0 : clamp((inside > 0.5 ? (this.over ? 0.22 : this.fresh ? 0.46 : 0.32) : 0.14) + this.heat * 0.6, 0, 1); this.level += (want - this.level) * (1 - Math.exp(-dt * (want > this.level ? 1.6 : 0.3)));
+    const N = this.now; if (!N.fight || !this.c) return this.level; const n = this.c.currentTime, x = this.level, F = (this.hot = this.hot ? this.heat > 0.22 : this.heat > 0.75), set = (q, v, t, at = n) => { if (Math.abs(v - q.v) < 0.015 && v !== 0) return; if (v === q.v) return; q.v = v; q.g.gain.setTargetAtTime(v, at, t); };
+    // The fight comes in on a beat and leaves slowly.
+    const beat = this.I.bar / 4, next = this.t0 + Math.ceil((n + 0.03 - this.t0) / beat) * beat; if (F !== this.was) { this.was = F; N.fight.g.gain.cancelScheduledValues(n); set(N.fight, F ? 1 : 0, F ? 0.03 : 2, F ? next : n); } set(N.calm, F ? 0.35 : 0.55 + 0.45 * ease(0.1, 0.3, x), 1); set(N.tense, F ? 0.45 : ease(0.36, 0.72, x), 0.9); const cut = Math.round(500 + 9000 * ease(0.34, 0.8, x)); if (Math.abs(cut - (N.tense.cut || 0)) > 150) { N.tense.cut = cut; N.tense.f.frequency.setTargetAtTime(cut, n, 0.6); } return x;
+  }
+}

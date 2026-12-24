@@ -3,9 +3,9 @@ import { clamp } from './rules.js';
 import { KIT, VESTS, carry, fit } from './guns.js';
 export const STAND = 1.64, LOW = 1.02;
 export class Player {
-  constructor(raid, at, kit = KIT()) {
+  constructor(raid, at, kit = KIT(), sel = {}) {
     this.r = raid; Object.assign(this, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, eye: STAND, crouch: false, sprint: false, lean: 0, ads: 0, hp: 100, dead: false, block: 0, torch: false, ir: true, nvg: true, fired: -9, still: 0, stride: 0, healAt: 0, kx: 0, ky: 0 });
-    this.kit = kit; this.vest = VESTS[kit.vest] || VESTS.none; this.guns = [kit.main, kit.side || 'pistol'].map((k, i) => carry(fit(k, kit.fit[k]), !i && kit.pouch === 'mag' ? 1 : 0)); this.at = 0; this.sw = null; this.pump = null; this.askFire = 0; this.askLoad = 0; this.rl = null; this.tie = null; this.heat = 0; this.shots = 0; this.lift = 0; this.speed = 0; this.side = 0; this.pickD = null; this.ground = true; this.flash = 2 + (kit.pouch === 'flash' ? 1 : 0); this.charges = 2 + (kit.pouch === 'charge' ? 1 : 0); this.toss = null; this.setD = null; this.mend = null; this.daze = 0; this.busyHands = false;
+    this.kit = kit; this.vest = VESTS[kit.vest] || VESTS.none; this.guns = [kit.main, kit.side || 'pistol'].map((k, i) => carry(fit(k, kit.fit[k]), !i && kit.pouch === 'mag' ? 1 : 0)); this.sel = { ...sel }; this.at = 0; this.sw = null; this.pump = null; this.askFire = 0; this.askLoad = 0; this.rl = null; this.tie = null; this.heat = 0; this.shots = 0; this.lift = 0; this.speed = 0; this.side = 0; this.pickD = null; this.ground = true; this.flash = 2 + (kit.pouch === 'flash' ? 1 : 0); this.charges = 2 + (kit.pouch === 'charge' ? 1 : 0); this.toss = null; this.setD = null; this.mend = null; this.daze = 0; this.busyHands = false;
   }
   get out() { return this.dead; }
   // The white light gives you away. The night-vision lamp can only be seen through goggles.
@@ -24,7 +24,7 @@ export class Player {
     const go = my > 0.35 && ml > 0.6; if (I.sprint && go && !I.fire && !I.ads) { if (this.crouch && !this.low()) this.crouch = false; if (!this.crouch) { this.sprint = true; if (this.rl?.shell) this.rl.stop = 1; } } else this.sprint = false;
     this.daze = Math.max(0, this.daze - dt * (this.daze > 0.6 ? 0.2 : 0.3)); this.busyHands = !!(this.tie || this.pickD || this.mend); const ads = I.ads && !this.sprint && !this.busyHands && !this.toss && !this.sw && !(this.rl && !this.rl.ready); this.ads += ((ads && this.block < 0.6 ? 1 : 0) - this.ads) * (1 - Math.exp(-dt * 14 * this.G.quick)); const want = this.crouch ? LOW : STAND; this.eye += (want - this.eye) * (1 - Math.exp(-dt * 9));
     // lean, as far as there is room
-    { let L = clamp(I.lean || 0, -1, 1); if (this.sprint) L = 0; if (L) { const s = Math.sign(L), dx = -Math.cos(this.yaw) * s, dz = Math.sin(this.yaw) * s, h = w.ray(this.x, this.y + this.eye, this.z, dx, 0, dz, 0.6), d = r.doors.ray(this.x, this.y + this.eye, this.z, dx, 0, dz, 0.6), t = Math.min(h ? h.t : 9, d ? d.t : 9); L = s * Math.min(Math.abs(L), clamp((t - 0.16) / 0.3, 0, 1)); } this.lean += (L - this.lean) * (1 - Math.exp(-dt * 10)); }
+    { let L = clamp(I.lean || 0, -1, 1); if (this.sprint) L = 0; if (L) { const s = Math.sign(L), dx = -Math.cos(this.yaw) * s, dz = Math.sin(this.yaw) * s, h = w.ray(this.x, this.y + this.eye, this.z, dx, 0, dz, 0.6), d = r.doors.ray(this.x, this.y + this.eye, this.z, dx, 0, dz, 0.6), t = Math.min(h ? h.t : 9, d ? d.t : 9); L = s * Math.min(Math.abs(L), clamp((t - 0.16) / 0.3, 0, 1)); } this.lean += (L - this.lean) * (1 - Math.exp(-dt * 10)); for (let i = 0; i < 7 && Math.abs(this.lean) > 0.01 && !this.roomy(); i++) this.lean *= i < 6 ? 0.7 : 0; }
     const top = (this.busyHands ? 0 : this.sprint ? 4.5 : this.crouch ? 1.35 : 2.45 * (1 - 0.42 * this.ads)) * this.vest.speed, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), wx = (sy * my - cy * mx) * top, wz = (cy * my + sy * mx) * top * 1, k = 1 - Math.exp(-dt * (this.sprint ? 7 : 11)); this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k;
     r.doors.yieldTo(this, dt); const x0 = this.x, z0 = this.z, d = Math.hypot(this.vx, this.vz) * dt, n = Math.max(1, Math.ceil(d / 0.08)); for (let i = 0; i < n; i++) { this.x += (this.vx * dt) / n; this.z += (this.vz * dt) / n; this.solid(ml > 0.1); }
     const mvx = (this.x - x0) / dt, mvz = (this.z - z0) / dt; this.speed = Math.hypot(mvx, mvz); if (this.speed < Math.hypot(this.vx, this.vz) * 0.5) { this.vx = mvx; this.vz = mvz; } this.side = clamp((-cy * mvx + sy * mvz) / 2.4, -1, 1);
@@ -41,6 +41,8 @@ export class Player {
     this.gun(dt, I); this.hands(dt, I); this.throwing(dt, I); if (I.shout) r.shout();
     const H = r.L.heal; if (this.hp < H && r.time > this.healAt) this.hp = Math.min(H, this.hp + dt * 7);
   }
+  // Is there a little air around your head? Closer than this and the picture would cut into the wall.
+  roomy() { const R = 0.115, [x, y, z] = this.head(); let ok = true; this.r.world.near(x - R, y - R, z - R, x + R, y + R, z + R, () => { ok = false; }); if (ok) for (const D of this.r.doors.list) { if (Math.abs(this.y - D.y) > 1.6 || Math.hypot(x - D.hx, z - D.hz) > D.w + 0.3) continue; const [ux, uz] = this.r.doors.dir(D), t = clamp((x - D.hx) * ux + (z - D.hz) * uz, 0, D.w); if (Math.hypot(x - D.hx - ux * t, z - D.hz - uz * t) < R + 0.02) return false; } return ok; }
   low() { let hit = false; this.r.world.near(this.x - 0.2, this.y + 1.15, this.z - 0.2, this.x + 0.2, this.y + 1.74, this.z + 0.2, (b) => { if (b.mat !== 'glass') hit = true; }); return hit; }
   solid(push) {
     const R = 0.21, w = this.r.world; for (let k = 0; k < 3; k++) { let moved = false; w.near(this.x - R, this.y + 0.37, this.z - R, this.x + R, this.y + this.eye + 0.1, this.z + R, (b) => { const qx = clamp(this.x, b.x0, b.x1), qz = clamp(this.z, b.z0, b.z1); let dx = this.x - qx, dz = this.z - qz, d = Math.hypot(dx, dz); if (d >= R) return; if (d < 1e-6) { const e = [this.x - b.x0, b.x1 - this.x, this.z - b.z0, b.z1 - this.z], i = e.indexOf(Math.min(...e)); if (i === 0) this.x = b.x0 - R; if (i === 1) this.x = b.x1 + R; if (i === 2) this.z = b.z0 - R; if (i === 3) this.z = b.z1 + R; } else { this.x = qx + (dx / d) * R; this.z = qz + (dz / d) * R; } moved = true; }); if (!moved) break; }
@@ -51,6 +53,8 @@ export class Player {
   get w() { return this.guns[this.at]; }
   get G() { return this.guns[this.at].G; }
   get mags() { return this.w.mags; } get mag() { return this.w.mag; } set mag(n) { this.w.mag = n; } get round() { return this.w.round; } set round(q) { this.w.round = q; } get spare() { return this.w.spare; } get bolt() { return this.w.bolt; } set bolt(q) { this.w.bolt = q; }
+  // How the gun in your hands fires now: once a press, or for as long as you hold it.
+  get mode() { const G = this.w.G; return G.modes ? (G.modes.includes(this.sel[G.k]) ? this.sel[G.k] : G.modes[0]) : 'semi'; }
   get more() { const w = this.w; return w.G.shells ? w.spare > 0 : w.mags.length > 0; }
   // Puts one gun away and takes out the other. A magazine that was on its way in goes back in the pouch.
   swap(to = 1 - this.at) {
@@ -63,7 +67,7 @@ export class Player {
     // A press while the hands are still busy with the pump or the other gun counts a moment later.
     if (I.reload) this.askLoad = 0.7; else if (I.fireTap || I.fire) this.askLoad = 0; else if (this.askLoad > 0) this.askLoad -= dt; if (this.askLoad > 0 && !this.rl && !this.toss && !this.sw && !this.pump && !this.busyHands) { this.askLoad = 0; if (this.more && w.mag < G.mag) this.reload(); }
     // A press a moment too early still counts, for guns that fire once a press.
-    if (I.fireTap) this.askFire = 0.16; else if (this.askFire > 0) this.askFire -= dt; const pull = G.auto ? I.fire : I.fireTap || this.askFire > 0; if (this.rl?.shell && I.fireTap && w.mag + w.round > 0 && this.rl.stage !== 'off') { this.rl.stage = 'off'; this.rl.t = 0; this.rl.T = G.load[2] * 0.7; this.askFire = 0.6; r.emit('shelloff', { T: this.rl.T }); }
+    if (I.fireTap) this.askFire = 0.16; else if (this.askFire > 0) this.askFire -= dt; if (I.mode && G.modes && !this.sw && !this.toss && !this.busyHands) { const L = G.modes; this.sel[w.k] = L[(L.indexOf(this.mode) + 1) % L.length]; r.emit('mode', { k: w.k, mode: this.mode }); } const pull = this.mode === 'auto' ? I.fire : I.fireTap || this.askFire > 0; if (this.rl?.shell && I.fireTap && w.mag + w.round > 0 && this.rl.stage !== 'off') { this.rl.stage = 'off'; this.rl.t = 0; this.rl.T = G.load[2] * 0.7; this.askFire = 0.6; r.emit('shelloff', { T: this.rl.T }); }
     const can = !this.sprint && this.block < 0.55 && !this.busyHands && !this.toss && !this.sw && !this.pump && !(this.rl && !this.rl.ready); if (pull && can && r.time >= w.next) {
       if (w.round) { this.askFire = 0; w.next = Math.max(w.next + 60 / G.rpm, r.time - dt + 60 / G.rpm); this.fire(); } else if (I.fireTap) { w.next = r.time + 0.2; r.emit('dry', { none: !this.more }); if (!this.rl && this.more && w.mag === 0) this.reload(); else if (!this.more && w.mag === 0) { const o = this.guns[1 - this.at]; if (o.round || o.mag > 0) this.swap(); } }
     } else if (I.fireTap && !w.round && !this.rl && !this.sw && !this.pump && this.more) this.reload();

@@ -14,7 +14,7 @@ const V3 = THREE.Vector3;
 export class Stage {
   constructor(canvas) {
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' })); r.setPixelRatio(1); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; r.info.autoReset = false; r.setClearColor(new THREE.Color(0.0035, 0.0045, 0.0075), 1);
-    this.cam = new THREE.PerspectiveCamera(72, 1.7, 0.05, 60); this.cam.rotation.order = 'YXZ'; this.scene = new THREE.Scene(); this.scene.matrixAutoUpdate = true; this.sh = 1024; this.scale = 1; this.samples = 4;
+    this.cam = new THREE.PerspectiveCamera(72, 1.7, 0.03, 60); this.cam.rotation.order = 'YXZ'; this.scene = new THREE.Scene(); this.scene.matrixAutoUpdate = true; this.sh = 1024; this.scale = 1; this.samples = 4;
     const v = (x) => ({ value: x }), arr = () => v([new V3(), new V3(), new V3()]);
     this.U = { uSpP: v(new V3()), uSpD: v(new V3(0, 0, 1)), uSpC: v(new V3()), uSpK: v(new THREE.Vector4(0.42, Math.cos(0.42), 0, 0)), uSpM: v(new THREE.Matrix4()), uShadow: v(null), uShT: v(1 / 1024), uVp: arr(), uVn: arr(), uVc: arr(), uFlP: v(new V3()), uFlC: v(new V3()), uTime: v(0), uNvg: v(0), uAmb: v(new V3()), uLight: v(null), uAir: v(null), uAirS: v(new V3(NY, 0, 0)) };
     this.spot = new THREE.PerspectiveCamera(48, 1, 0.06, 16); this.shadow(1024); this.post = new Post(r, this.U); this.lamps = []; this.doors = []; this.dyn = []; this.hand = v(new THREE.Matrix4()); this.shadowOn = true;
