@@ -19,6 +19,7 @@ export const CATALOG = {
   lamp_table: P(0.32, 0.32, 0.5, 'small'), lamp_floor: P(0.42, 0.42, 1.6, 'lamp'), lamp_desk: P(0.2, 0.5, 0.6, 'small'), lamp_ceiling: P(0.36, 0.36, 0.7, 'thin'), lamp_flush: P(0.34, 0.34, 0.11, 'thin'),
   books: P(0.55, 0.16, 0.24, 'small'), alarm: P(0.12, 0.07, 0.16, 'small'), basket: P(0.38, 0.3, 0.12, 'small'), pillows: P(0.85, 0.5, 0.4, 'small'),
   shower: P(0.3, 0.16, 1.35, 'thin', { y: 0.85 }), rack: P(1.3, 0.8, 0.7, 'thin'), basket_l: P(0.42, 0.42, 0.5), shoes: P(0.8, 0.3, 0.72), car: P(1.86, 4.5, 1.46),
+  tyres: P(0.68, 0.68, 0.95), tyres_s: P(0.68, 0.68, 0.57), drum: P(0.58, 0.58, 0.88), crate: P(0.8, 0.8, 0.8), barrier: P(1.25, 0.5, 1.32),
   suitcase: P(0.7, 0.2, 0.5), box: P(0.39, 0.52, 0.34), trash: P(0.5, 0.44, 0.54), ladder: P(0.55, 0.16, 2.0),
   frame_a: P(0.6, 0.03, 0.46, 'thin', { y: 1.35 }), frame_b: P(0.62, 0.09, 0.74, 'thin', { y: 1.2 }), frame_c: P(0.55, 0.03, 0.78, 'thin', { y: 1.15 }), frame_d: P(0.72, 0.04, 0.48, 'thin', { y: 1.35 }), frame_e: P(0.36, 0.03, 0.47, 'thin', { y: 1.35 }), mirror: P(0.5, 0.03, 0.76, 'thin', { y: 1.15 }),
 };

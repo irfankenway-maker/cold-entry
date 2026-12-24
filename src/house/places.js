@@ -1,9 +1,9 @@
 // Homes in Singapore: how the rooms of each kind lie. Streets and corridors are in front (z = 0), windows look out at the back. No drawing here.
 import { RUN, SW } from './size.js';
 import { LARGE } from './large.js';
-import { WORLD } from './world.js';
+import { WORLD } from './world.js'; import { drill } from './drill.js';
 // A seed says which kind it is: below 100000 a townhouse, then one hundred thousand for each kind.
-export const KINDS = ['town', 'flat3', 'flat4', 'flat5', 'new4', 'maison', 'terrace', 'semi', 'bungalow', 'block', 'hotel', 'mansion', 'ranch', 'suburb', 'trailer', 'shotgun', 'twoup', 'semiuk', 'council', 'shanty', 'stack', 'bto3', 'bto5', 'exec', 'jumbo'];
+export const KINDS = ['town', 'flat3', 'flat4', 'flat5', 'new4', 'maison', 'terrace', 'semi', 'bungalow', 'block', 'hotel', 'mansion', 'ranch', 'suburb', 'trailer', 'shotgun', 'twoup', 'semiuk', 'council', 'shanty', 'stack', 'bto3', 'bto5', 'exec', 'jumbo', 'drill'];
 export const placeOf = (seed) => (seed >= 1e5 ? KINDS[Math.floor(seed / 1e5)] : 0) || 'town';
 export const PLACES = {
   town: { name: 'Victorian townhouse', short: 'Townhouse', group: 'uk', size: '8 to 17 rooms' }, twoup: { name: 'Small terraced house', short: 'Two-up two-down', group: 'uk', size: '11 or 15 rooms' }, semiuk: { name: 'Semi-detached house', short: '1930s semi', group: 'uk', size: '12 rooms' }, council: { name: 'Council flat', short: 'Council flat', group: 'uk', size: '9 rooms' },
@@ -12,7 +12,7 @@ export const PLACES = {
   bto3: { name: 'Three-room BTO flat', short: '3-room BTO', group: 'bto', size: '70 m², 2 bedrooms' }, new4: { name: 'Four-room BTO flat', short: '4-room BTO', group: 'bto', size: '105 m², 3 bedrooms' }, bto5: { name: 'Five-room BTO flat', short: '5-room BTO', group: 'bto', size: '120 m², 3 bedrooms' },
   flat3: { name: 'Three-room resale flat', short: '3-room resale', group: 'hdb', size: '75 m², 1 or 2 bedrooms' }, flat4: { name: 'Four-room resale flat', short: '4-room resale', group: 'hdb', size: '110 m², 2 or 3 bedrooms' }, flat5: { name: 'Five-room resale flat', short: '5-room resale', group: 'hdb', size: '135 m², 2 or 3 bedrooms' }, exec: { name: 'Executive flat', short: 'Executive flat', group: 'hdb', size: '150 m², 3 bedrooms and a study' }, maison: { name: 'HDB maisonette', short: 'Maisonette', group: 'hdb', size: '2 floors, 3 bedrooms' }, jumbo: { name: 'Jumbo flat, two homes joined', short: 'Jumbo flat', group: 'hdb', size: '165 m², 4 bedrooms' },
   terrace: { name: 'Terrace house', short: 'Terrace house', group: 'landed', size: '12 to 17 rooms' }, semi: { name: 'Semi-detached house', short: 'Semi-D', group: 'landed', size: '13 to 18 rooms' }, bungalow: { name: 'Bungalow', short: 'Bungalow', group: 'landed', size: '18 rooms' },
-  block: { name: 'Apartment block', short: 'Apartment block', group: 'large', size: '3 floors, 22 rooms' }, hotel: { name: 'Hotel', short: 'Hotel', group: 'large', size: '3 floors, 21 rooms' }, mansion: { name: 'Mansion', short: 'Mansion', group: 'large', size: '3 floors, 20 rooms' },
+  block: { name: 'Apartment block', short: 'Apartment block', group: 'large', size: '3 floors, 22 rooms' }, hotel: { name: 'Hotel', short: 'Hotel', group: 'large', size: '3 floors, 21 rooms' }, mansion: { name: 'Mansion', short: 'Mansion', group: 'large', size: '3 floors, 20 rooms' }, drill: { name: 'Shooting house', short: 'Shooting house', group: 'range', size: '4 to 12 rooms' },
 };
 // The categories on the page where you choose a map (src/maps.js). You can wish for a category or for one kind.
 export const CATS = [{ id: 'us', name: 'American homes', any: 'Any American home' }, { id: 'uk', name: 'British homes', any: 'Any British home' }, { id: 'slum', name: 'Slums', any: 'Any slum' }, { id: 'large', name: 'Large buildings', any: 'Any large building' }, { id: 'hdb', name: 'HDB resale flats', any: 'Any resale flat' }, { id: 'bto', name: 'HDB BTO flats', any: 'Any BTO flat' }, { id: 'landed', name: 'Landed homes', any: 'Any landed home' }].map((c) => ({ ...c, kinds: KINDS.filter((k) => PLACES[k].group === c.id).sort((a, b) => (c.id === 'bto' ? ['bto3', 'new4', 'bto5'].indexOf(a) - ['bto3', 'new4', 'bto5'].indexOf(b) : 0)) }));
@@ -64,7 +64,7 @@ export const MAKE = {
       hall1: ['hall', 1, 0, 0, SW, e, { st: 1, of: 'living' }], bed: ['bedroom', 1, SW, 0, W, m], bath: ['bathroom', 1, SW, m, x, e], ensuite: ['bathroom', 1, x, m, W, e, { of: 'bed' }], pass: ['hall', 1, 0, e, g, e + PASS, { of: 'living' }], bed2: ['bedroom_s', 1, 0, e + PASS, g, D], bed3: ['bedroom', 1, g, e, W, D] };
     return { W, D, n: 2, R, st: { x: 0, a: PASS }, way: [['living', 'hall', 'open', [0, PASS + 0.3]], ['living', 'kitchen', r.chance(0.5) ? 'wide' : 'arch'], ['kitchen', 'wc', 'door'], ['kitchen', 'store', 'door'], ['kitchen', 'yard', 'door'], ['hall1', 'bed', 'door'], ['hall1', 'bath', 'door'], ['bed', 'ensuite', 'door'], ['hall1', 'pass', 'arch'], ['pass', 'bed2', 'door'], ['pass', 'bed3', 'door']], front: 'living' };
   },
-  ...LARGE, ...WORLD,
+  ...LARGE, ...WORLD, drill,
   terrace: (r) => landed(r, r.range(6.2, 6.8), r.chance(0.45) ? 3 : 2, { x0: 'party', x1: 'party' }), semi: (r) => landed(r, r.range(7.8, 8.8), r.chance(0.35) ? 3 : 2, { x0: 'party', x1: 'open' }),
   // Stands by itself: rooms on both sides of the stairs.
   bungalow(r) {

@@ -17,7 +17,7 @@ export function solids(h) {
   // Banisters: a rail beside each flight and around the hole on the landings.
   h.rails = rails(h); const rx = st.left ? st.x1 : st.x0;
   for (const r of h.rails) { if (r.flight) for (let i = 0; i < st.risers - 1; i++) { const z = st.a + i * st.going, y = r.y0 + (i + 1) * st.rise; add(rx - 0.03, y - 0.1, z, rx + 0.03, y + 0.86, z + st.going, 'rail', { rail: 1 }); } else if (r.end) add(r.x0, r.y0, r.z - 0.03, r.x1, r.y0 + 0.95, r.z + 0.03, 'rail', { rail: 1 }); else add(rx - 0.03, r.y0, r.z0, rx + 0.03, r.y0 + 0.95, r.z1, 'rail', { rail: 1 }); }
-  const MAT = { toilet: 'tile', basin: 'tile', bath: 'tile', fridge: 'metal', stove: 'metal', washer: 'metal', radiator: 'metal', tv: 'glass', mirror: 'glass' }, SOFT = /^(sofa|arm|bed|day|ottoman|pillows|trash)/;
+  const MAT = { toilet: 'tile', basin: 'tile', bath: 'tile', fridge: 'metal', stove: 'metal', washer: 'metal', drum: 'metal', radiator: 'metal', tv: 'glass', mirror: 'glass' }, SOFT = /^(sofa|arm|bed|day|ottoman|pillows|trash|tyres)/;
   for (const i of h.items) if (!['thin', 'small'].includes(i.form) || i.k === 'wallunit' || i.k === 'tv') for (const b of i.boxes) add(...b, MAT[i.k] || (SOFT.test(i.k) ? 'cloth' : 'wood'), { item: i.id });
   // Outside: doorstep, pavement and road.
   for (const b of around(h).boxes) add(...b); const d = h.doors[h.front]; if (!h.sg && !h.flat) { add(d.s0 - 0.25, -0.35, -0.95, d.s1 + 0.25, -0.17, -0.3, 'stone', { out: 1, step: 1 }); add(d.s0 - 0.25, -0.17, -0.62, d.s1 + 0.25, -0.02, -0.3, 'stone', { out: 1, step: 1 }); } add(d.s0, -0.02, -0.3, d.s1, 0, 0, 'stone', { step: 1 });

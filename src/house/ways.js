@@ -3,7 +3,7 @@
 import { rng } from '../rng.js';
 import { DH } from './size.js';
 export const BW = 0.9, HOLE = [0.95, 2.02]; // how wide the back door is, and how wide and high a hole in a wall gets
-const WET = ['bathroom', 'wc'], hits = (b, x0, x1, y0, y1, z0, z1) => b[0] < x1 && b[3] > x0 && b[1] < y1 && b[4] > y0 && b[2] < z1 && b[5] > z0, own = (h, k) => rng(h.seed * 97 + k), isLane = (h) => h.yard === 'lane';
+const WET = ['bathroom', 'wc'], hits = (b, x0, x1, y0, y1, z0, z1) => b[0] < x1 && b[3] > x0 && b[1] < y1 && b[4] > y0 && b[2] < z1 && b[5] > z0, own = (h, k) => rng(h.seed * 97 + k), isLane = (h) => h.yard === 'lane' || h.yard === 'drill';
 // How far everything stands open, in the order the light knows it: doors, then windows (broken or not), then places in walls (blown open or not).
 export const opens = (h) => [...h.doors.map((d) => d.open), ...h.windows.map((w) => (w.broken ? 1 : 0)), ...h.spots.map((s) => (s.open ? Math.PI / 2 : 0))];
 // Everything whole again, for another go.
@@ -25,9 +25,9 @@ export function backDoor(h) {
   if (!best) return; const { w, q, s } = best, d = { id: h.doors.length, kind: 'back', axis: 'z', at: D, s0: s, s1: s + BW, y0: 0, y1: DH, f: 0, a: q.id, b: -1, ext: true, hinge: best.hinge, into: -1, open: 0 }; h.doors.push(d); w.holes.push({ s0: d.s0, s1: d.s1, y0: 0, y1: d.y1, door: d.id }); q.doors.push(d.id); h.back = d.id;
 }
 // Places in walls kept free of furniture (before furnish), then more where it happens to be free, and the windows (after).
-export function reserve(h) { h.spots = []; walls(h, own(h, 911), h.big ? 2 : 1, false); }
+export function reserve(h) { h.spots = []; if (h.yard === 'drill') return; walls(h, own(h, 911), h.big ? 2 : 1, false); }
 export function ways(h) {
-  h.climb = []; h.rope = null; const lane = isLane(h); walls(h, own(h, 77), h.big ? 3 : 2, true);
+  h.climb = []; h.rope = null; const lane = isLane(h); if (h.yard === 'drill') return h; walls(h, own(h, 77), h.big ? 3 : 2, true);
   if (!h.flat && !lane && (h.land || h.place === 'town')) for (const w of h.windows) if (w.f === 0 && w.axis === 'z' && climbs(h, w)) h.climb.push(w.id); if (!lane) rope(h, own(h, 12)); return h;
 }
 // Low and wide enough for a man with a gun, with room to stand on both sides.
