@@ -1,8 +1,9 @@
 // What lies outside the front door: where you start, where your team lines up, what is solid out there, its lamps and its flat pieces. No drawing here.
+import { HOURS, skyLamp } from './hours.js';
 const memo = new WeakMap();
 export function around(h) { let A = memo.get(h); if (!A) memo.set(h, (A = make(h))); return A; }
 function make(h) {
-  const d = h.doors[h.front], x = (d.s0 + d.s1) / 2, w = (d.s1 - d.s0) / 2; return { x, w, ...(h.flat ? corridor(h, x, w) : h.sg ? porch(h, x, w) : street(h, x, w)) };
+  const d = h.doors[h.front], x = (d.s0 + d.s1) / 2, w = (d.s1 - d.s0) / 2, A = { x, w, ...(h.flat ? corridor(h, x, w) : h.sg ? porch(h, x, w) : street(h, x, w)) }, k = HOURS[h.time || 'night'].lamps; A.lamps = A.lamps.map((l) => (l.k === 'moon' ? skyLamp(h, l) : k === 1 ? l : { ...l, power: l.power * k })); return A; // by day the street lamps are off and the sun takes the place of the moon
 }
 const chart = (part, o, U, V, w, d, n, mat, tint, per) => ({ part, o, U, V, w, h: d, n, mat, tint, per }), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // Little squares high in the air, one for each way a wall can face: everything far away takes its night light from them.

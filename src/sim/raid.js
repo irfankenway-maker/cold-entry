@@ -1,4 +1,5 @@
 // One raid: the house, you, everyone inside, bullets, noise, lamps and the score. The screen only draws what this says.
+import { isDay } from '../house/hours.js';
 import { rng } from '../rng.js';
 import { solids, World } from '../house/solid.js';
 import { around } from '../house/around.js';
@@ -20,7 +21,7 @@ export class Raid {
   take() { const e = this.ev; this.ev = []; return e; }
   roomOf(p) { const h = this.h; if (p.z < -0.12) return -1; const f = clamp(Math.floor((p.y + 0.4) / h.FH), 0, h.n - 1); for (const q of h.rooms) if (q.f === f && p.x >= q.x0 && p.x <= q.x1 && p.z >= q.z0 - 0.2 && p.z <= q.z1) return q.id; return -1; }
   // How bright it is somewhere, 0 dark to about 0.3 under a lamp.
-  lum(x, y, z) { if (this.lumFn) return this.lumFn(x, y, z); const r = this.roomOf({ x, y: y - 1, z }); if (r < 0) return 0.02; return this.h.lamps.some((l) => l.room === r && l.on) ? 0.14 : 0.008; }
+  lum(x, y, z) { if (this.lumFn) return this.lumFn(x, y, z); const r = this.roomOf({ x, y: y - 1, z }); const day = isDay(this.h.time); if (r < 0) return day ? 1 : 0.02; if (day) return this.h.rooms[r].windows.length ? 0.25 : 0.05; return this.h.lamps.some((l) => l.room === r && l.on) ? 0.14 : 0.008; }
   // Nothing solid between two places. Clear glass does not count; a drawn curtain does.
   clear(ax, ay, az, bx, by, bz) { let dx = bx - ax, dy = by - ay, dz = bz - az; const d = Math.hypot(dx, dy, dz); if (d < 1e-3) return true; dx /= d; dy /= d; dz /= d; return !this.world.ray(ax, ay, az, dx || 1e-9, dy || 1e-9, dz || 1e-9, d, (b) => (b.mat === 'glass' && !b.veil) || b.rail) && !this.doors.ray(ax, ay, az, dx, dy, dz, d); }
   // Is somebody of yours pointing a gun at him?

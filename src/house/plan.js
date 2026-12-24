@@ -3,6 +3,7 @@ import { rng } from '../rng.js';
 import { furnish } from './furnish.js';
 import { populate } from './people.js';
 import { T, EXT, H, FH, RISERS, GOING, RUN, STAIR_W, SW, DW, DH } from './size.js';
+import { daylight } from './hours.js';
 import { MAKE, PLACES, isFlat, placeOf } from './places.js';
 export { T, EXT, H, FH, RISERS, GOING, RUN, STAIR_W, SW };
 
@@ -120,7 +121,7 @@ export function plan(seed, opt = {}) {
     }
   }
   for (let f = 1; f < n; f++) house.wells.push({ f, x0: 0, x1: STAIR_W, z0: a + 0.02, z1: a + RUN });
-  settle(house); furnish(house, r); populate(house, r, opt); mood(house, opt.mood);
+  settle(house); furnish(house, r); populate(house, r, opt); mood(house, opt.mood); daylight(house, opt.time);
   if (mir) mirror(house);
   return house;
 }
@@ -157,7 +158,7 @@ function local(kind, seed, opt, turn = 0) {
   const fw = h.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === id[p.front]); h.front = add(fw, 'front', p.at).id;
   for (const w of h.walls) if (w.ext && !w.party) view(h, w, r);
   for (let f = 1; f < n; f++) h.wells.push({ f, x0: h.stair.x0, x1: h.stair.x1, z0: S.a + 0.02, z1: S.a + RUN });
-  settle(h); furnish(h, r); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1 }[kind] || 0) }); mood(h, opt.mood); if (mir) mirror(h); return h;
+  settle(h); furnish(h, r); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time); if (mir) mirror(h); return h;
 }
 // One window in the widest free part of an outside wall. Flats look onto the corridor in front, so those are smaller and mostly covered.
 function view(h, w, r) {

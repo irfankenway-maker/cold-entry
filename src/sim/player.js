@@ -1,10 +1,11 @@
 // You: walking, crouching, leaning, aiming, firing, reloading and changing guns.
 import { clamp } from './rules.js';
 import { KIT, VESTS, carry, fit } from './guns.js';
+import { isDay } from '../house/hours.js';
 export const STAND = 1.64, LOW = 1.02;
 export class Player {
   constructor(raid, at, kit = KIT(), sel = {}) {
-    this.r = raid; Object.assign(this, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, eye: STAND, crouch: false, sprint: false, lean: 0, ads: 0, hp: 100, dead: false, block: 0, torch: false, ir: true, nvg: true, fired: -9, still: 0, stride: 0, healAt: 0, kx: 0, ky: 0 });
+    this.r = raid; Object.assign(this, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, eye: STAND, crouch: false, sprint: false, lean: 0, ads: 0, hp: 100, dead: false, block: 0, torch: false, ir: true, nvg: !isDay(raid.h?.time), fired: -9, still: 0, stride: 0, healAt: 0, kx: 0, ky: 0 });
     this.kit = kit; this.vest = VESTS[kit.vest] || VESTS.none; this.guns = [kit.main, kit.side || 'pistol'].map((k, i) => carry(fit(k, kit.fit[k]), !i && kit.pouch === 'mag' ? 1 : 0)); this.sel = { ...sel }; this.at = 0; this.sw = null; this.pump = null; this.askFire = 0; this.askLoad = 0; this.rl = null; this.tie = null; this.heat = 0; this.shots = 0; this.lift = 0; this.speed = 0; this.side = 0; this.pickD = null; this.ground = true; this.flash = 2 + (kit.pouch === 'flash' ? 1 : 0); this.charges = 2 + (kit.pouch === 'charge' ? 1 : 0); this.toss = null; this.setD = null; this.mend = null; this.daze = 0; this.busyHands = false;
   }
   get out() { return this.dead; }

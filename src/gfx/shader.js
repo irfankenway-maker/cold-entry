@@ -81,7 +81,12 @@ uniform vec3 uSH[4];
 in vec3 vRest; uniform vec4 uWa[8], uWd[8]; uniform int uWn;
 float rag(vec3 p) { return sin(p.x + 1.7 * sin(p.y * 1.3 + p.z)) * sin(p.y * 1.1 + 1.3 * sin(p.z * 1.7 - p.x)) * sin(p.z * 1.2 + p.y * .6); }
 #endif
-uniform vec3 uGlow; uniform float uDim; uniform vec4 uFog;
+uniform vec3 uGlow; uniform float uDim, uOff, uDay; uniform vec4 uFog;
+#ifdef ROOM
+uniform vec4 uMa[6]; uniform vec3 uMb[6]; uniform int uMn;
+// People stand in the way of the light: a soft shadow away from where most of it comes from, and a dark spot where they touch the floor.
+vec2 crowd(vec3 p, vec3 L) { vec2 s = vec2(1.); for (int i = 0; i < uMn; i++) { vec3 a = uMa[i].xyz - p, b = uMb[i]; float R = uMa[i].w, bb = dot(b, b), ab = dot(a, b), bl = dot(b, L), t = clamp((dot(a, L) * bl - ab) / max(bb - bl * bl, 1e-3), 0., 1.); vec3 c = a + b * t; float z = dot(c, L); if (z > 0.) s.x *= 1. - smoothstep(R * 1.25 + z * .3, R * .55 - z * .02, length(c - L * z)) / (1. + z * z * .035); c = a + b * clamp(-ab / bb, 0., 1.); float d = max(length(c) - R * .7, 0.); s.y *= 1. - .55 * exp(-d * d * 26.); } return s; }
+#endif
 ${LIGHT}
 layout(location = 0) out vec4 o;
 #ifdef ROOM
@@ -100,7 +105,7 @@ void main() {
   for (int i = 0; i < uWn; i++) { vec3 q = vRest - uWa[i].xyz, D = uWd[i].xyz; q -= D * clamp(dot(q, D) / dot(D, D), 0., 1.); if (q.y < 0.) q.y *= .55; float s = uWd[i].w, R = uWa[i].w, d = length(q) / R + rag(vRest * 95. + s) * .22 + rag(vRest * 38. - s) * .3, k = smoothstep(1.05, .7, d); if (k > 0.) { al = mix(al, mix(vec3(.125, .0035, .003), vec3(.045, .0014, .001), smoothstep(.75, .1, d)), k * .94); ro = mix(ro, .52, k * .85); } } // blood soaking through, wet and darker towards the middle
   #endif
 #else
-  vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb * vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a;
+  vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb * vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a; if (vMat.w > 4.5 && vMat.w < 40.) { al = mix(al, vec3(.012, .015, .02), uOff); ro = mix(ro, .12, uOff); } // windows of other homes, lit at night, are dark glass by day
 #endif
   vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) g = -g;
   vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = cross(dy, g), py = cross(g, dx), T = px * ux.x + py * uy.x, Bt = px * ux.y + py * uy.y; float m = max(dot(T, T), dot(Bt, Bt)); vec3 N = g;
@@ -116,8 +121,11 @@ void main() {
 #endif
   vec3 F0 = mix(vec3(.04), al, me), df = al * (1. - me); float nv = max(dot(N, V), 1e-3), a = ro * ro; vec3 R = reflect(-V, N), F = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
   vec3 lum = vec3(.3, .55, .15), Ld = vec3(dot(ax, lum), dot(ay, lum), dot(az, lum)); float ll = length(Ld), l0 = max(dot(a0, lum), 1e-6), dirn = clamp(ll / l0 * 1.6, 0., 1.);
+#ifdef ROOM
+  if (uMn > 0 && ll > 1e-6) { vec2 q = crowd(vW + g * .01, Ld / ll); irr *= mix(1., q.x, dirn * .8) * q.y; }
+#endif
   vec3 col = df * irr, sp = max(a0 + 3. * (ax * R.x + ay * R.y + az * R.z) * (1. - ro * .5), a0 * .08) * F * mix(1., ao, .8) * (1. - .5 * a);
-  if (ll > 1e-6) { vec3 L = Ld / ll; sp += F0 * a0 * dirn * 9. * ggx(N, V, L, max(a, .05), max(dot(N, L), 0.)); }
+  if (ll > 1e-6) { vec3 L = Ld / ll; sp += F0 * a0 * dirn * 9. * ggx(N, V, L, max(a, .05 + .3 * uDay), max(dot(N, L), 0.)); }
 #ifdef HELD
   col += df * (uVc[0] + uVc[1] + uVc[2]) * (.05 + .05 * max(N.y, 0.)); // light coming back from the room
 #endif
@@ -148,6 +156,9 @@ void main() {
 #else
   if (vMat.w > 0.) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
 #endif
+#endif
+#ifdef ROOM
+  if (uFog.w > 0.) col = mix(uFog.rgb, col, exp(-max(distance(cameraPosition, vW) - 16., 0.) * uFog.w)); // haze in the distance
 #endif
   o = vec4(col, 1.);
 }`;

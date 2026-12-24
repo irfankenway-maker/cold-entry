@@ -4,6 +4,7 @@ import { charts, lmAt, CEIL, TINTED } from '../light/charts.js';
 import { CATALOG } from './catalog.js';
 import { rails } from './solid.js';
 import { rng } from '../rng.js';
+import { isDay } from './hours.js';
 import { estate, pane, join, MADE } from './estate.js';
 const q8 = (c) => c.map((v) => Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255)));
 const WHITE = q8([1, 1, 1]), TRIM = q8([0.8, 0.78, 0.73]), OAK = q8([0.3, 0.17, 0.085]), STEEL = q8([0.75, 0.76, 0.78]), BLACK = q8([0.03, 0.03, 0.032]), BRASS = q8([0.62, 0.45, 0.2]);
@@ -140,8 +141,11 @@ export function shell(h, lib) {
     for (const x of [-2.6, W + 5.2]) { const iron = S('metal', 0.9, 1), z = -3.0; b.lathe([[0.001, y], [0.11, y], [0.1, 0.2], [0.05, 0.32], [0.045, 3.5], [0.075, 3.56], [0.11, 3.62], [0.001, 3.62]], x, 0, z, iron, BLACK, 10); b.lathe([[0.001, 3.62], [0.1, 3.62], [0.17, 4.02], [0.001, 4.02]], x, 0, z, S('smooth', 1, 0, 1), WHITE, 6); b.lathe([[0.19, 4.02], [0.2, 4.05], [0.07, 4.2], [0.02, 4.32], [0.001, 4.34]], x, 0, z, iron, BLACK, 6); }
     // Other side of the road: a dark terrace against the sky.
     const br = S('brick_b'); b.box(-13, -0.4, -13.2, W + 13, 7.6, -12.6, br, WHITE, { skip: 'yz' }); for (let x = -11; x < W + 12; x += 2.7) for (const y0 of [0.7, 3.6]) { b.box(x, y0, -12.6, x + 1.1, y0 + 1.5, -12.57, dk, dark); b.box(x - 0.08, y0 - 0.1, -12.6, x + 1.18, y0, -12.5, st, stone); } b.box(-13, -0.47, -12.6, W + 13, -0.35, -11.2, S('pavement'), WHITE);
+    for (const [p, e] of [[-44, -8.99], [W + 8.99, W + 44]]) { b.box(p, -0.6, -12.6, e, -0.47, -3.2, S('asphalt'), WHITE, { skip: 'yxX' }); b.box(p, -0.5, -3.3, e, -0.35, -0.3, S('pavement'), WHITE, { skip: 'yxXZ' }); b.box(p, -0.47, -13, e, -0.35, -11.2, S('pavement'), WHITE, { skip: 'yxXz' }); }
+    for (const [p, e] of [[-46, -13], [W + 13, W + 46]]) { b.box(p, -0.4, -13.2, e, 7.6, -12.6, br, WHITE, { skip: 'yz' }); for (let x = p + 1.4; x < e - 1.2; x += 2.7) for (const y0 of [0.7, 3.6]) { b.box(x, y0, -12.6, x + 1.1, y0 + 1.5, -12.57, dk, dark); b.box(x - 0.08, y0 - 0.1, -12.6, x + 1.18, y0, -12.5, st, stone); } }
+    for (const [p, s] of [[-46, 1], [W + 46, -1]]) { b.box(Math.min(p, p + s), -0.6, -24, Math.max(p, p + s), 7.4, 14, br, WHITE, { skip: 'y' }); for (let z = -22; z < 13; z += 2.7) for (const y0 of [0.7, 3.6]) { const a = p + s, c = a + s * 0.03; b.box(Math.min(a, c), y0, z, Math.max(a, c), y0 + 1.5, z + 1.1, dk, dark); } }
     // Back garden wall, seen from the back windows.
-    const nt = q8([0.012, 0.022, 0.05]); b.box(-9, -0.4, h.D + 6, W + 9, 1.7, h.D + 6.2, br, nt); b.box(-9, -0.42, h.D + 0.3, W + 9, -0.38, h.D + 6, S('pavement'), nt); b.box(-13, -0.4, h.D + 15, W + 13, 7, h.D + 15.2, br, nt); for (let x = -11; x < W + 12; x += 2.9) b.box(x, 3.6, h.D + 14.95, x + 1.1, 5, h.D + 15, dk, dark);
+    const dayT = isDay(h.time), nt = q8(dayT ? [0.62, 0.62, 0.55] : [0.012, 0.022, 0.05]); b.box(-9, -0.4, h.D + 6, W + 9, 1.7, h.D + 6.2, br, nt); b.box(-9, -0.42, h.D + 0.3, W + 9, -0.38, h.D + 6, S('pavement'), nt); b.box(-13, -0.4, h.D + 15, W + 13, 7, h.D + 15.2, br, nt); for (let x = -11; x < W + 12; x += 2.9) b.box(x, 3.6, h.D + 14.95, x + 1.1, 5, h.D + 15, dk, dark);
   }
   for (const i of h.items) if (MADE[i.k]) { const m = new Build(); MADE[i.k](m, S, R); join(big[i.room], m, i.x, i.y, i.z, i.r); }
   for (const i of h.items) if (!isLamp(i.k) && lib.items[i.k]) (lib.items[i.k][4] ? big : small)[i.room].prop(lib, i.k, i.x, i.y, i.z, i.r);
