@@ -199,6 +199,9 @@ void main() {
   if (uFlC.x > 0.) { vec3 l = uFlP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float nl = max(dot(N, l), 0.), k = 1. / (d2 + .15) * smoothstep(9., 3., sqrt(d2)); col += df * uFlC * (nl * .85 + .15) * k; sp += uFlC * k * F0 * ggx(N, V, l, max(a, .04), nl) * 3.14; }
 #ifndef ROOM
   sp *= .35 + .65 * nv;
+#if defined(PICTURE) && !defined(HELD)
+  if (uCut < 9e3) sp *= .22; // from high above, small shiny things would only sparkle
+#endif
 #endif
 #ifdef SKINTONE
   col += df * vec3(.30, .07, .03) * sh * .35;
