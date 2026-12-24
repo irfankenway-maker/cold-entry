@@ -94,6 +94,13 @@ export class Fx {
     for (let i = 0; i < 20; i++) { const a = Math.random() * 6.28, u = rnd(0.6, 4.2); this.puff({ ...P, vx: Math.cos(a) * u, vy: rnd(0.1, 1.9), vz: Math.sin(a) * u, s: rnd(0.12, 0.24), gs: rnd(0.35, 0.9), life: rnd(1.8, 5), a: rnd(0.22, 0.42), c: [0.86, 0.87, 0.9], drag: 3.2, g: -0.03 }); }
     const h = world?.ray(x, y + 0.05, z, 1e-9, -1, 1e-9, 0.6, (b) => b.rail); if (h) this.mark(12, [x, y + 0.05 - h.t, z], [0, 1, 0], 0.62, { tint: 0.03, a: 0.75 });
   }
+  // A whole room goes: fire first, then dust and pieces everywhere.
+  blast(x, y, z, world) {
+    this.fp.set(x, y + 0.5, z); this.fc.set(1, 0.66, 0.36).multiplyScalar(60); this.flash = 1; this.fr = 16; const P = { x, y: y + 0.4, z }, ball = (u) => { const a = Math.random() * 6.28, e = rnd(-0.2, 1.2), c = Math.cos(e); return { vx: Math.cos(a) * c * u, vy: Math.sin(e) * u, vz: Math.sin(a) * c * u }; };
+    for (let i = 0; i < 10; i++) this.puff({ ...P, ...ball(rnd(2, 9)), s: rnd(1, 2.2), gs: 5, life: rnd(0.1, 0.32), a: 1, c: [18, 10, 4], add: 1, cell: 14 }); for (let i = 0; i < 40; i++) this.puff({ ...P, ...ball(rnd(4, 16)), s: 0.012, gs: 0, life: rnd(0.4, 1.4), a: 1, c: [10, 5, 1.6], add: 1, st: 0.03, g: 7, drag: 1.2, cell: 15 });
+    for (let i = 0; i < 60; i++) this.puff({ ...P, ...ball(rnd(3, 13)), s: rnd(0.012, 0.06), gs: 0, life: rnd(1, 2.4), a: 1, c: Math.random() < 0.5 ? [0.4, 0.34, 0.28] : [0.8, 0.78, 0.74], drag: 0.6, g: 9.8, cell: 4, hard: 1, vr: rnd(-14, 14) }); for (let i = 0; i < 44; i++) this.puff({ ...P, ...ball(rnd(0.6, 7)), s: rnd(0.3, 0.7), gs: rnd(0.8, 2), life: rnd(2.4, 6), a: rnd(0.3, 0.55), c: Math.random() < 0.5 ? [0.32, 0.3, 0.28] : [0.62, 0.58, 0.52], drag: 2.2, g: -0.05 });
+    const h = world?.ray(x, y + 0.3, z, 1e-9, -1, 1e-9, 2, (b) => b.rail); if (h) this.mark(12, [x, y + 0.3 - h.t, z], [0, 1, 0], 2.4, { tint: 0.02, a: 0.95 });
+  }
   boom(x, y, z, d, w) {
     this.fp.set(x - d[0] * 0.15, y, z - d[2] * 0.15); this.fc.set(1, 0.7, 0.4).multiplyScalar(22); this.flash = 1; this.fr = 7; const s = [-d[2], 0, d[0]], at = () => { const u = rnd(-0.5, 0.5) * w; return { x: x + s[0] * u, y: y + rnd(-1, 0.9), z: z + s[2] * u }; };
     for (let i = 0; i < 4; i++) this.puff({ ...at(), s: rnd(0.5, 0.95), gs: 2, life: rnd(0.06, 0.12), a: 1, c: [15, 9.5, 4.6], add: 1, cell: 14 });

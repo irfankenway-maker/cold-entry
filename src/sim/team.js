@@ -38,7 +38,7 @@ export class Team {
     for (const p of r.people) {
       if (!this.inside && !r.loud && p.mode !== 'fight') continue; // from the street they only watch
       if (p.dead || p.tied || Math.abs(p.y - m.y) > 3) continue; const [ex, ey, ez] = r.minds.eye(p), dx = ex - hx, dz = ez - hz, d = Math.hypot(dx, ey - hy, dz); if (d > 13 || (d > 1.3 && Math.abs(wrap(Math.atan2(dx, dz) - at)) > 1.3)) continue; if (!r.clear(hx, hy, hz, ex, ey, ez) && !(d < 9 && r.clear(hx, hy, hz, p.x, p.y + (p.flat ? 0.2 : 0.95), p.z))) continue;
-      m.sees.push(p); p.met = r.time; if (threat(p)) { const s = d - (p.mode === 'fight' ? 3 : 0) - (p === m.foe ? 1.5 : 0); if (s < fs) { fs = s; foe = p; } } else if (!p.armed && !['down', 'cower'].includes(p.mode) && d < 7) m.soft = m.soft || p;
+      m.sees.push(p); p.met = r.time; if (threat(p)) { const s = d - (p.mode === 'fight' ? 3 : 0) - (p === m.foe ? 1.5 : 0); if (s < fs) { fs = s; foe = p; } } else if (!p.armed && !p.goal && !['down', 'cower'].includes(p.mode) && d < 7) m.soft = m.soft || p;
     }
     if (foe && foe !== m.foe) { const quick = r.time - this.hot < 3 || m.busy || m.order; m.grace = !m.order && !this.at(foe, m) && this.yourShot(foe) ? 0.8 : 0; m.reactAt = r.time + (quick ? 0.22 : 0.36) + r.rand() * 0.26 + m.grace; m.err = quick ? 0.05 : 0.075; m.burst = 0; m.shootAt = 0; if (foe.mode === 'fight' || r.time - this.hot > 6) this.say(m, 'contact.' + this.bear(m, foe), 7, { loud: 1, now: 1 }); } if (m.foe && !foe) m.lostAt = r.time; m.foe = foe; if (foe) { this.hot = r.time; m.last = [foe.x, foe.y + (foe.flat ? 0.2 : 1.15), foe.z]; }
   }

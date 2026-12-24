@@ -28,7 +28,7 @@ export class Gear {
   bang(q) {
     const r = this.r, o = [q.x, q.y + 0.04, q.z]; r.emit('flash', { x: q.x, y: q.y, z: q.z, who: q.who }); r.noise(q.x, q.y + 0.3, q.z, 30, 'boom', q.who); for (const p of r.people) { if (p.dead || p.tied) continue; const k = this.reach(o, r.minds.eye(p), p.yaw + p.headYaw, 7.5); if (k > 0.12) this.stagger(p, k, 1.4 + 3.4 * k); } const P = r.me, k = this.reach(o, P.head(), P.yaw, 7); if (k > 0.05 && !P.dead) { P.daze = Math.max(P.daze, k * 1.05); r.emit('dazed', { k }); }
   }
-  stagger(p, k, time) {
+  stagger(p, k, time) { if (p.goal) return;
     const r = this.r; p.daze = Math.max(p.daze || 0, r.time + time); p.stun = Math.max(p.stun || 0, time); p.sees = false; p.notice = 0; p.nt?.fill(0); p.blind = 0; p.burst = 0; p.asleep = false; if (p.path && p.mode !== 'yield') p.path = null; if (!p.armed) { if (!['down', 'tied'].includes(p.mode)) { if (p.lie || p.clip === 'sit') { p.up = p.up || r.time + time * 0.6; p.after = 'cower'; if (p.mode === 'idle') p.mode = 'wary'; } else { p.mode = 'cower'; p.t = 0; } } return; }
     if (['yield', 'down', 'tied'].includes(p.mode)) return; if (p.lie || p.clip === 'sit') { p.up = p.up || r.time + time * 0.7; p.after = 'hold'; } if (!p.known) p.known = { x: r.me.x, y: r.me.y, z: r.me.z, t: r.time, sure: 0.3 }; if (p.mode === 'idle' || p.mode === 'wary') { p.mode = 'hold'; p.t = 0; p.delay = 0; } p.dazedOnce = (p.dazedOnce || 0) + 1; if (!p.lie && p.clip !== 'sit' && r.rand() < (1 - p.nerve) * 0.75 * k * r.L.yield / p.dazedOnce) p.giveAt = r.time + 0.5 + r.rand() * time * 0.8;
   }
