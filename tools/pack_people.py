@@ -3,16 +3,19 @@ import sys, json, glob, os
 import numpy as np
 W, OUT = sys.argv[1:3]; B = bytearray(); J = {'mesh': {}, 'people': {}}
 def put(a): global B; B += bytes(-len(B) % 4); o = len(B); B += a.tobytes(); return o
-def mesh(name, ix, **k):
-    e = {'n': int(len(k['p'])), 'i': [put(ix.astype('<u2')), int(len(ix))]}; assert e['n'] < 65536; p = k.pop('p'); s = 32000/np.abs(p).max(); e['p'] = [put(np.round(p*s).astype('<i2')), float(1/s)]; n = np.round(k.pop('nrm')*127).astype('i1'); e['nrm'] = put(np.column_stack([n, np.zeros(len(n), 'i1')])); u = k.pop('u')
+def mesh(name, ix, f=None, **k):
+    e = {'f': f} if f else {}; e.update({'n': int(len(k['p'])), 'i': [put(ix.astype('<u2')), int(len(ix))]}); assert e['n'] < 65536; p = k.pop('p'); s = 32000/np.abs(p).max(); e['p'] = [put(np.round(p*s).astype('<i2')), float(1/s)]; n = np.round(k.pop('nrm')*127).astype('i1'); e['nrm'] = put(np.column_stack([n, np.zeros(len(n), 'i1')])); u = k.pop('u')
     if u.min() < 0 or u.max() > 1: u = u-np.round((u.min(0)+u.max(0))/2); e['u'] = [put(np.round(u*2048).astype('<i2')), 1/2048]
     else: e['u'] = [put(np.round(u*65535).astype('<u2')), 0]
     for a, b in k.items(): e[a] = put(b.astype('u1'))
     J['mesh'][name] = e
 for f in sorted(glob.glob(f'{W}/people/*.npz')):
     k = os.path.basename(f)[:-4]; z = np.load(f); J['people'][k] = {'J': z['J'].round(4).tolist(), 'tips': z['tips'].round(4).tolist(), 'ends': z['ends'].round(4).tolist()}
-    for g in '01': mesh(k+g, z['i'+g], p=z['p'+g], nrm=z['n'+g], u=z['u'+g].clip(0, 1), b=z['b'+g], w=z['w'+g])
-for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('battle', None), ('varga', None), ('bullpup', None), ('auto12', None), ('heavy', None), ('wasp', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip'))):
+    main = B; f = k if k[0] != 's' else None  # each of the others in a file of their own, loaded when they are in the house
+    if f: B = bytearray()
+    for g in '01': mesh(k+g, z['i'+g], f, p=z['p'+g], nrm=z['n'+g], u=z['u'+g].clip(0, 1), b=z['b'+g], w=z['w'+g])
+    if f: os.makedirs(f'{OUT}/data/people', exist_ok=True); open(f'{OUT}/data/people/{k}.bin', 'wb').write(B); B = main
+for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('battle', None), ('varga', None), ('bullpup', None), ('auto12', None), ('heavy', None), ('wasp', None), ('falk5', None), ('falk7', None), ('singa', None), ('falk41', None), ('remora', None), ('halberd', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip'))):
     z = np.load(f'{W}/gun/{f}.npz')
     for n in names or sorted({a[:-2] for a in z.files}): mesh(n if names else f'{f}.{n}', z[n+'_i'], p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
 z = np.load(f'{W}/arms/arms.npz'); J['arms'] = {}

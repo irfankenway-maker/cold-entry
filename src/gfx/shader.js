@@ -12,6 +12,9 @@ in vec2 aLm; uniform vec4 uBox0, uBox1, uBox2; out vec2 vLm; out vec3 vPr;
 #ifdef HELD
 uniform mat4 uHand;
 #endif
+#ifdef SEE
+out vec3 vE;
+#endif
 #include <skinning_pars_vertex>
 out vec3 vW, vN; out vec2 vUv; out vec4 vTint; flat out vec4 vMat;
 #ifdef WOUND
@@ -49,6 +52,9 @@ void main() {
   vLm = aLm; vec3 pt = clamp((w.xzy - uBox0.xyz) * vec3(uBox0.w, uBox1.xy), 0., 1.); vPr = vec3(uBox2.xy + pt.xy * uBox2.zw, pt.z);
 #endif
 #ifdef HELD
+#ifdef SEE
+  vE = (viewMatrix * w).xyz;
+#endif
   gl_Position = uHand * viewMatrix * w; gl_Position.z = (gl_Position.z + gl_Position.w) * .06 - gl_Position.w;
 #else
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -64,7 +70,7 @@ float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l)
 `;
 export const FRAG = /* glsl */ `
 #ifdef PICTURE
-uniform sampler2D uCol, uNor; uniform vec3 uTone; uniform float uRough;
+uniform sampler2D uCol, uNor; uniform vec3 uTone, uCloth; uniform float uRough;
 #ifdef PAINT
 uniform vec4 uPaint;
 #endif
@@ -72,6 +78,9 @@ uniform vec4 uPaint;
 uniform sampler2DArray uCol, uNor;
 #endif
 in vec3 vW, vN; in vec2 vUv; in vec4 vTint; flat in vec4 vMat;
+#ifdef SEE
+in vec3 vE; uniform vec4 uSee; // the open end of a scope: what lies behind it inside the gun is left out
+#endif
 #ifdef ROOM
 in vec2 vLm; in vec3 vPr; uniform sampler2D uLight; uniform sampler3D uAir; uniform vec3 uAirS;
 #else
@@ -95,8 +104,15 @@ vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z 
 // Light from one side, on a face turned away from it. Where one colour would drop below nothing before the others, all of them follow the brightness, or a low sun leaves blue and violet rims.
 vec3 round3(vec3 a, vec3 r) { vec3 q = r / max(a, vec3(1e-6)), L = vec3(.3, .55, .15); float m = min(q.x, min(q.y, q.z)); return mix(a * max(dot(r, L) / max(dot(a, L), 1e-6), uDim), max(r, a * uDim), smoothstep(uDim, uDim + .4, m)); }
 void main() {
+#ifdef SEE
+  if (uSee.w > 0. && vE.z < uSee.z + .0085 && distance(vE.xy * (uSee.z / vE.z), uSee.xy) < uSee.w) discard;
+#endif
 #ifdef PICTURE
-  vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone; float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
+  vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone;
+#ifdef SKINTONE
+  if (vUv.x > .5 && (vUv.y < .5 || (vUv.x > .75 && vUv.y > .875))) al *= uCloth;
+#endif
+  float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
   #ifdef PAINT
   { float L = dot(al, vec3(.3, .55, .15)), k = uPaint.a * smoothstep(.0165, .0205, L) * (1. - smoothstep(.07, .16, L)); al = mix(al, uPaint.rgb * clamp(L / .029, .35, 1.9), k); me *= 1. - .75 * k; } // paint goes on the dark metal; rubber and worn edges stay
   #endif
