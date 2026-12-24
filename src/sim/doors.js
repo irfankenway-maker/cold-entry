@@ -12,7 +12,7 @@ export class Doors {
   // What holds this door shut for somebody: a chair under the handle on the other side, or a wedge of yours. On its own side it is simply pulled away, and enough kicks break it loose.
   held(D, P) { const s = P ? this.side(D, P.x, P.z) : 0; return D.block && s <= 0 ? D.block : D.wedge && s !== D.wedge.side ? D.wedge : null; }
   stuck(D, who) { if (!D.block && !D.wedge) return null; const B = this.held(D, who === 'me' ? this.r.me : who); if (B) return B; this.loose(D, 0); this.unwedge(D, who); return null; }
-  unwedge(D, who, force = 0) { if (!D.wedge) return; const { side } = D.wedge; D.wedge = null; if (who === 'me' && !force) this.r.me.tools.wedges++; this.r.emit('wedgeout', { D, side, who, force }); }
+  unwedge(D, who, force = 0) { if (!D.wedge) return; const { side } = D.wedge; D.wedge = null; if ((who === 'me' || who?.mate) && !force) this.r.me.tools.wedges++; /* your team hands it back to you */ this.r.emit('wedgeout', { D, side, who, force }); }
   loose(D, force = 1) { if (!D.block) return; D.block = null; this.r.emit('unwedged', { D, force }); }
   open(D, speed = 2.1, who) { if (D.locked) return false; if (this.stuck(D, who)) { D.tried = 1; if (this.r.time > (D.rattle || 0)) { D.rattle = this.r.time + 0.8; this.r.emit('door', { D, kind: 'stuck', who }); this.r.noise(D.x, D.y + 1, D.z, 4, 'door', who); } return false; } if (D.d.open < 0.02) this.r.emit('door', { D, kind: 'open', who }); D.want = WIDE; D.speed = speed; return true; }
   shut(D, speed = 2.3, who) { D.want = 0; D.speed = speed; this.r.emit('door', { D, kind: 'close', who }); }
