@@ -13,7 +13,7 @@ const LARGE = KINDS.filter((k) => PLACES[k].group === 'large'), SMALL = KINDS.fi
 // What waits on a day. At the weekend there is a large building.
 export function planDay(key) {
   const n = numberFor(key), r = rng(n * 48271 + 5), w = (n + 4) % 7, big = w === 0 || w === 6, k = deal(big ? Math.floor(n / 7) * 2 + (w === 0) : n, big ? LARGE : SMALL, big ? 3 : 1), seed = KINDS.indexOf(k) * 1e5 + 1 + Math.floor(r() * 99998);
-  const mission = deal(n, ['clear', 'rescue', 'capture', 'bomb', 'evidence', 'clear'], 11), mood = r.pick(['normal', 'normal', 'asleep', 'dark', 'awake']), time = r() < 0.6 ? 'night' : 'day', sky = r.pick(['clear', 'clear', 'rain', 'storm', 'fog']), kit = KIT();
+  const mission = deal(n, ['clear', 'rescue', 'capture', 'bomb', 'evidence', 'clear'], 11), mood0 = r.pick(['normal', 'normal', 'asleep', 'dark', 'awake']), luck = r(), time = deal(n, ['night', 'night', 'night', 'day', 'day'], 47), sky = r.pick(['clear', 'clear', 'rain', 'storm', 'fog']), kit = KIT(), mood = mood0 === 'asleep' && time === 'day' ? 'normal' : mood0; void luck; // nobody sleeps by day
   kit.main = deal(n, MAIN, 23); kit.side = deal(n, SIDE, 29); kit.vest = r.pick(['none', 'light', 'heavy']); kit.pouch = r.pick(['none', 'flash', 'mag', 'charge']);
   for (const g of [kit.main, kit.side]) for (const s of [...Object.keys(SLOTS), 'paint']) { const L = s === 'paint' ? paints(g) : ARMS[g].on[s]; if (L?.length) kit.fit[g][s] = r.pick(L); }
   const salts = [1, 2, 3, 4].map(() => 1 + Math.floor(r() * 1e6)), tale = pickTale([], r, mission); return { key, n, seed, kind: k, mission, mood, time, sky, kit, salts, tale, big };
@@ -23,12 +23,17 @@ export function today(p, key = keyFor()) { if (p.day === key && p.seed) return f
 // Days won one after the other, up to today. A day that is not over yet does not break the row.
 export function row(days, key) { let n = numberFor(key), c = 0; if (!days[key]?.won) n--; while (days[keyAt(n)]?.won) { c++; n--; } return c; }
 export const PAY = (c) => 300 + 50 * Math.min(6, Math.max(0, c - 1));
-// Puts a result in the book. What comes back says what is new: the first win of the day, your best of the day, how many days in a row.
+// A raid that is started is a try, also when you walk away from it.
+export function begin(p, key) { p.days ||= {}; const D = (p.days[key] ||= { n: 0, won: 0, total: 0, grade: '', level: '', t1: 0, g1: '' }); D.n++; }
+const GRADES = 'FDCBAS';
+// Puts a result in the book. The strip keeps your best grade, the points say at which level. What comes back says what is new: the first win of the day, your best of the day, how many days in a row.
 export function book(p, key, { won, total, grade, level }) {
-  const D = (p.days[key] ||= { n: 0, won: 0, total: 0, grade: '', level: '' }), first = won && !D.won, old = D.total; D.n++; if (D.n === 1) { D.t1 = won ? total : 0; D.g1 = won ? grade : 'D'; } const best = won && total > old; if (best) Object.assign(D, { total, grade, level }); if (won) D.won = 1;
-  const L = Object.keys(p.days).sort(); while (L.length > 90) delete p.days[L.shift()]; const c = row(p.days, key); p.row = Math.max(p.row || 0, c); return { first, best: best && old > 0, up: best && old > 0 ? total - old : 0, tries: D.n, row: c, pay: first ? PAY(c) : 0 };
+  if (!p.days?.[key]) begin(p, key); const D = p.days[key], first = won && !D.won, old = D.total; if (D.n === 1) { D.t1 = won ? total : 0; D.g1 = won ? grade : ''; } const best = won && total > old; if (best) Object.assign(D, { total, level }); if (won) { D.won = 1; if (GRADES.indexOf(grade) > GRADES.indexOf(D.grade || 'x')) D.grade = grade; }
+  const L = Object.keys(p.days).sort(); while (L.length > 400) delete p.days[L.shift()]; const c = row(p.days, key); p.row = Math.max(p.row || 0, c); return { first, best: best && old > 0, key, up: best && old > 0 ? total - old : 0, tries: D.n, row: c, pay: first ? PAY(c) : 0 };
 }
-export const last = (days, key, many = 7) => Array.from({ length: many }, (_, i) => { const n = numberFor(key) - many + 1 + i, k = keyAt(n), D = days[k]; return { key: k, day: DAYS[(n + 4) % 7].slice(0, 2), n: D?.n || 0, won: !!D?.won, grade: D?.won ? D.grade : '', now: k === key }; });
-export const until = (d = new Date()) => { const e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), m = Math.max(1, Math.ceil((e - d) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+export const last = (days, key, many = 7) => Array.from({ length: many }, (_, i) => { const n = numberFor(key) - many + 1 + i, k = keyAt(n), D = days[k]; return { key: k, day: DAYS[(n + 4) % 7].slice(0, 2), n: D?.n || 0, won: !!D?.won, grade: D?.won ? D.grade : '', now: k === key, before: k < (Object.keys(days).sort()[0] || key) }; });
+export const until = (d = new Date()) => { const e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), m = Math.max(1, Math.ceil((e - d) / 6e4)); return m >= 60 ? `${Math.round(m / 60)} h` : `${m} min`; };
+// What waits tomorrow, for whoever has won today.
+export const next = (p, key) => { const k = keyAt(numberFor(key) + 1); return { big: planDay(k).big, pay: PAY(row(p.days, key) + 1) }; };
 const JOBS = { clear: 'Clear the place', rescue: 'Free the hostage', capture: 'Take the wanted man alive', bomb: 'Stop the bomb', evidence: 'Find the evidence' };
 export const lineOf = (p, short) => `${JOBS[p.mission]}${short ? ', ' : `. ${PLACES[placeOf(p.seed)].name}, `}${p.time === 'day' ? 'by day' : 'at night'}${p.sky === 'clear' ? '' : `, ${SKIES[p.sky].line}`}${p.mood === 'normal' ? '' : `. ${{ asleep: 'Most of them sleep', dark: 'The power is out', awake: 'They know you are coming' }[p.mood] || MOODS[p.mood].name}`}.`;
