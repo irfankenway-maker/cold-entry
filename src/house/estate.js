@@ -8,7 +8,8 @@ import { isDay } from './hours.js';
 import { abroad } from './abroad.js'; import { DRILL, training } from './training.js';
 const q8 = (c) => c.map((v) => Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255)));
 const WHITE = q8([1, 1, 1]), OFF = q8([0.74, 0.73, 0.69]), STEEL = q8([0.7, 0.71, 0.73]), BLACK = q8([0.03, 0.03, 0.032]), DARK = q8([0.01, 0.012, 0.016]), GREEN = q8([0.05, 0.1, 0.035]);
-const mats = (lib) => (name, rough = 1, metal = 0, glow = 0) => ({ L: [lib.layers[name], Math.min(255, rough * 127), metal * 255, glow * 255], size: lib.tile[name] || 1 });
+// 'pine' is the plywood again, pale and raw: the shader takes the orange out of it when the last number is 2.
+const mats = (lib) => (name, rough = 1, metal = 0, glow = 0) => { const pine = name === 'pine', k = pine ? 'ply' : name; return { L: [lib.layers[k], Math.min(255, rough * 127), metal * 255, pine ? 2 : glow * 255], size: lib.tile[k] || 1 }; };
 // Puts one drawing into another, turned around y.
 export { rod, flat, mats, drape };
 export function join(to, b, x, y, z, r = 0, s = 1) { const c = Math.cos(r), d = Math.sin(r), n = to.count; for (let i = 0; i < b.count; i++) { const [p, q, w] = [b.p[i * 3], b.p[i * 3 + 1], b.p[i * 3 + 2]], a = b.n[i * 4], e = b.n[i * 4 + 1], g = b.n[i * 4 + 2]; to.p.push(x + (p * c + w * d) * s, y + q * s, z + (-p * d + w * c) * s); to.n.push(a * c + g * d, e, -a * d + g * c, 0); to.u.push(b.u[i * 2], b.u[i * 2 + 1]); for (let k = 0; k < 4; k++) { to.m.push(b.m[i * 4 + k]); to.t.push(b.t[i * 4 + k]); } to.l.push(65535, 65535); } for (const i of b.i) to.i.push(n + i); }

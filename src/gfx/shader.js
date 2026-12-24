@@ -146,7 +146,7 @@ void main() {
   for (int i = 0; i < uWn; i++) { vec3 q = vRest - uWa[i].xyz, D = uWd[i].xyz; q -= D * clamp(dot(q, D) / dot(D, D), 0., 1.); if (q.y < 0.) q.y *= .55; float s = uWd[i].w, R = uWa[i].w, d = length(q) / R + rag(vRest * 95. + s) * .22 + rag(vRest * 38. - s) * .3, k = smoothstep(1.05, .7, d); if (k > 0.) { al = mix(al, mix(vec3(.125, .0035, .003), vec3(.045, .0014, .001), smoothstep(.75, .1, d)), k * .94); ro = mix(ro, .52, k * .85); } } // blood soaking through, wet and darker towards the middle
   #endif
 #else
-  vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb * vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a; if (vMat.w > 4.5 && vMat.w < 40.) { al = mix(al, vec3(.012, .015, .02), uOff); ro = mix(ro, .12, uOff); } // windows of other homes, lit at night, are dark glass by day
+  vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb; if (vMat.w > 1.5 && vMat.w < 2.5) al = mix(vec3(dot(al, vec3(.3, .55, .15))), al, .5) * 1.9; al *= vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a; if (vMat.w > 4.5 && vMat.w < 40.) { al = mix(al, vec3(.012, .015, .02), uOff); ro = mix(ro, .12, uOff); } // windows of other homes, lit at night, are dark glass by day
 #endif
   vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) g = -g;
   vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = cross(dy, g), py = cross(g, dx), T = px * ux.x + py * uy.x, Bt = px * ux.y + py * uy.y; float m = max(dot(T, T), dot(Bt, Bt)); vec3 N = g;
@@ -212,9 +212,9 @@ void main() {
   col += sp;
 #ifndef PICTURE
 #ifdef SCREEN
-  if (vMat.w > 0.) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
+  if (vMat.w > 2.5) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
 #else
-  if (vMat.w > 0.) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
+  if (vMat.w > 2.5) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
 #endif
 #endif
 #ifndef HELD

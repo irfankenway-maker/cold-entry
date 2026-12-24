@@ -84,6 +84,7 @@ export class View {
   crowd(P) {
     const U = this.st.U, A = U.uMa.value, D = U.uMb.value, c = this.st.cam.position, L = []; let n = 0; if (P && !P.dead) { A[0].set(P.x, P.y + 0.24, P.z, 0.2); D[0].set(0, Math.max(0.3, P.eye - 0.3), 0); n = 1; }
     for (const [p, b] of this.bodies) if (b.seen !== false && b.g.visible) { const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < 13) L.push([d, p, b]); } L.sort((a, b) => a[0] - b[0]);
+    const R = this.r?.range; if (R) for (const b of R.list.filter((b) => !b.down && (b.x - c.x) ** 2 + (b.z - c.z) ** 2 < 90 && Math.abs(b.y - c.y) < 3).sort((a, b) => (a.x - c.x) ** 2 + (a.z - c.z) ** 2 - (b.x - c.x) ** 2 - (b.z - c.z) ** 2)) { if (n >= 6) break; A[n].set(b.x, b.y + 0.14, b.z, 0.2); D[n].set(0, b.B.neck, 0); n++; } // printed ones stand on the floor too
     for (const [, , b] of L) { if (n >= 6) break; const h = b.at('Hips'), k = b.at('Head'); D[n].subVectors(k, h); const up = D[n].y > 0.3; A[n].set(h.x, h.y, h.z, up ? 0.22 : 0.2); if (up) { const f = b.at('LeftFoot').add(b.at('RightFoot')).multiplyScalar(0.5); f.y += 0.16; A[n].set(f.x, f.y, f.z, 0.21); D[n].subVectors(k, f); } n++; } U.uMn.value = n;
   }
   // The street outside, for the menu. People in the house stay as they are.

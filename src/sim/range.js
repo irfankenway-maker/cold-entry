@@ -3,7 +3,7 @@ import { clamp } from './rules.js';
 import { BOARDS } from './boards.js';
 import { goldOf, medalOf } from '../house/drill.js';
 export const PENALTY = 5; // seconds for every resident you hit
-const TOP = 1.8, TURN = 0.24;
+const TOP = 1.8, TURN = 0.24, WORTH = { head: 100, chest: 50, limb: 34 }, PELLET = { head: 40, chest: 14, limb: 8 }; // one round in the head or two in the chest, whatever gun you bring
 const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [e, f] = P[j]; if (b > y !== f > y && x < ((e - a) * (y - b)) / (f - b) + a) c = !c; } return c; };
 export class Range {
   constructor(r) {
@@ -35,7 +35,7 @@ export class Range {
   struck(b, u, v, pow, d, at, G, back, ball) {
     const r = this.r, S = r.score, part = v > b.B.neck ? 'head' : v > b.B.hips ? 'chest' : 'limb', dmg = G[part] * (0.45 + 0.55 * pow); b.hit++; b.rv += (back ? -1 : 1) * Math.min(3.4, 0.9 + dmg * 0.022); r.emit('board', { b, kind: 'hit', at, dir: d, part, u, v, back, ball, size: G.balls ? 0.7 : G.chest > 60 ? 1.25 : 1 });
     if (!b.foe) { if (!b.counted) { b.counted = 1; S.calmHurt++; r.emit('board', { b, kind: 'calm', at }); } return; }
-    if (this.hitShot !== r.shot) { this.hitShot = r.shot; S.hits++; } b.hp -= dmg; if (b.hp > 0) return; b.down = true; this.n++; this.last = this.sec; this.drop(b, d); r.me.focus.earn('down'); r.emit('board', { b, kind: 'down', at, part }); r.check();
+    if (this.hitShot !== r.shot) { this.hitShot = r.shot; S.hits++; } b.hp -= (G.balls ? PELLET : WORTH)[part]; if (b.hp > 0) return; b.down = true; this.n++; this.last = this.sec; this.drop(b, d); r.me.focus.earn('down'); r.emit('board', { b, kind: 'down', at, part }); r.check();
   }
   // Which way it falls: where there is room for it, away from you if that works.
   drop(b, d) {
@@ -44,8 +44,10 @@ export class Range {
     // Close to a wall it only leans, so its foot slips forward as far as there is room.
     b.slip = 0; b.sx = b.x; b.sz = b.z; if (best.free < 0.95) { const s = best.way * Math.sin(y + best.t), c = best.way * Math.cos(y + best.t); let f = 0.95 - best.free + 0.1; for (const e of [-0.16, 0.16]) { const h = r.world.ray(b.x + c * e, b.y + 0.15, b.z - s * e, s || 1e-9, 1e-9, c || 1e-9, 1.2, (q) => q.rail); if (h) f = Math.min(f, h.t); } for (const o of this.list) if (o !== b && !o.down && o.f === b.f) { const x = o.x - b.x, z = o.z - b.z, k = x * s + z * c; if (k > 0.1 && Math.abs(x * c - z * s) < 0.5) f = Math.min(f, k); } b.slip = Math.max(0, f - 0.1); b.max = Math.asin(clamp((best.free + b.slip) / TOP, 0.12, 1)); b.go = [s, c]; }
   }
-  // You cannot walk through a board that still stands.
-  solid(P) { for (const b of this.list) { if (b.down || Math.abs(b.y - P.y) > 1) continue; const y = this.yaw(b), c = Math.cos(y), s = -Math.sin(y), dx = P.x - b.x, dz = P.z - b.z, u = clamp(dx * c + dz * s, -0.2, 0.2), x = dx - u * c, z = dz - u * s, l = Math.hypot(x, z); if (l < 0.27 && l > 1e-5) { P.x += (x / l) * (0.27 - l); P.z += (z / l) * (0.27 - l); if (!b.bump || this.r.time > b.bump) { b.bump = this.r.time + 0.8; b.rv += 0.8; this.r.emit('board', { b, kind: 'bump' }); } } } }
+  // You cannot walk through a board that still stands, but it gives way when you keep pushing: its foot slides over the floor as far as there is room, sideways too. When there is none you squeeze past after a second.
+  shove(b, x, z) { for (const t of [0, 0.9, -0.9, 1.6, -1.6]) { const c = Math.cos(t), s = Math.sin(t); if (this.nudge(b, x * c - z * s, x * s + z * c)) return; } }
+  nudge(b, x, z) { const r = this.r, l = Math.hypot(x, z) || 1, s = (0.55 * r.dt) / l, X = b.x - x * s, Z = b.z - z * s; if (this.list.some((o) => o !== b && !o.down && o.f === b.f && Math.hypot(o.x - X, o.z - Z) < 0.42 && Math.hypot(o.x - X, o.z - Z) < Math.hypot(o.x - b.x, o.z - b.z))) return false; for (const h of [0.15, 0.5, 1.2]) { const w = r.world.ray(b.x, b.y + h, b.z, -x / l || 1e-9, 1e-9, -z / l || 1e-9, 0.3, (q) => q.rail); if (w) return false; } b.x = b.x0 = X; b.z = b.z0 = Z; return true; }
+  solid(P) { for (const b of this.list) { if (b.down || Math.abs(b.y - P.y) > 1) continue; const y = this.yaw(b), c = Math.cos(y), s = -Math.sin(y), dx = P.x - b.x, dz = P.z - b.z, u = clamp(dx * c + dz * s, -0.2, 0.2), x = dx - u * c, z = dz - u * s, l = Math.hypot(x, z); if (l < 0.27 && l > 1e-5) { b.push = this.r.time - (b.at ?? -9) < 0.1 ? (b.push || 0) + this.r.dt : 0; b.at = this.r.time; if (b.push > 1) continue; if (b.push > 0.12 && b.kind !== 'slide') this.shove(b, x, z); P.x += (x / l) * (0.27 - l); P.z += (z / l) * (0.27 - l); if (!b.bump || this.r.time > b.bump) { b.bump = this.r.time + 0.8; b.rv += 0.8; this.r.emit('board', { b, kind: 'bump' }); } } } }
   // Rooms nobody has looked into, and after that the rooms where something armed still stands.
   rooms(L) { if (L.length) return L; const S = new Set(this.up().map((b) => b.room)); return this.r.h.rooms.filter((q) => S.has(q.id)); }
   over() { return !this.up().length; }
@@ -53,5 +55,5 @@ export class Range {
   get extra() { return this.r.score.calmHurt * PENALTY; }
   get total() { return this.time + this.extra; }
   // What is written down at the end.
-  result() { const r = this.r, S = r.score, total = Math.round(this.total * 100) / 100; return { time: this.time, extra: this.extra, total, gold: this.gold, medal: medalOf(total, this.gold), shots: S.shots, hits: S.hits, calm: S.calmHurt, armed: S.armed }; }
+  result() { const r = this.r, S = r.score, time = Math.floor(this.time * 10 + 1e-6) / 10, total = Math.round((time + this.extra) * 10) / 10; return { time, extra: this.extra, total, gold: this.gold, medal: medalOf(total, this.gold), shots: S.shots, hits: S.hits, calm: S.calmHurt, armed: S.armed }; }
 }
