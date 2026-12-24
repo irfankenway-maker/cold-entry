@@ -110,7 +110,7 @@ uniform vec3 uSH[4];
 in vec3 vRest; uniform vec4 uWa[8], uWd[8]; uniform int uWn;
 float rag(vec3 p) { return sin(p.x + 1.7 * sin(p.y * 1.3 + p.z)) * sin(p.y * 1.1 + 1.3 * sin(p.z * 1.7 - p.x)) * sin(p.z * 1.2 + p.y * .6); }
 #endif
-uniform vec3 uGlow; uniform float uDim, uOff, uDay; uniform vec4 uFog;
+uniform vec3 uGlow; uniform float uDim, uOff, uDay, uCut; uniform vec4 uFog, uPlot;
 #ifdef ROOM
 uniform vec4 uMa[6]; uniform vec3 uMb[6]; uniform int uMn;
 // People stand in the way of the light: a soft shadow away from where most of it comes from, and a dark spot where they touch the floor.
@@ -124,6 +124,9 @@ vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z 
 // Light from one side, on a face turned away from it. Where one colour would drop below nothing before the others, all of them follow the brightness, or a low sun leaves blue and violet rims.
 vec3 round3(vec3 a, vec3 r) { vec3 q = r / max(a, vec3(1e-6)), L = vec3(.3, .55, .15); float m = min(q.x, min(q.y, q.z)); return mix(a * max(dot(r, L) / max(dot(a, L), 1e-6), uDim), max(r, a * uDim), smoothstep(uDim, uDim + .4, m)); }
 void main() {
+#ifndef HELD
+  float edge = 1.; if (uCut < 9e3) { if (vW.y > uCut) discard; if (any(lessThan(vW.xz, uPlot.xy)) || any(greaterThan(vW.xz, uPlot.zw))) discard; vec2 e = max(-vW.xz, vW.xz - uFoot.xy); edge = 1. - smoothstep(.4, 3.4, max(e.x, e.y)); }
+#endif
 #ifdef SEE
   if (uSee.w > 0. && vE.z < uSee.z + .0085 && distance(vE.xy * (uSee.z / vE.z), uSee.xy) < uSee.w) discard;
 #endif
@@ -211,6 +214,9 @@ void main() {
 #ifndef HELD
   if (uFog.w > 0.) { vec2 L = airway(vW); if (L.x > .5) { float T = exp(-max(L.x - uFogA, 0.) * uFog.w); col = mix(uFog.rgb + uBolt * .2, col, T); if (uFogA < 10.) col += halo_(vW, L.y) * uFog.w * .085 * min(1., L.x * .2); } } // haze in the distance, and the glow of the lamps in it
 #endif
+#ifndef HELD
+  col *= edge;
+#endif
   o = vec4(col, 1.);
 }`;
 export const DEPTH_FRAG = /* glsl */ `
@@ -238,7 +244,7 @@ void main() { vec3 transformed = position, objectNormal = vec3(0., 1., 0.);
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(transformed, 1.); }`;
 export const GLASS_FRAG = /* glsl */ `
 in vec3 vW, vN; in vec2 vUv; in vec4 vTint; flat in vec4 vMat; in vec2 vLm; in vec3 vPr; uniform sampler3D uAir; uniform vec3 uAirS;
-${LIGHT}uniform float uWet, uDay; uniform vec3 uBolt; uniform vec4 uFoot, uFog;
+${LIGHT}uniform float uWet, uDay, uCut; uniform vec4 uPlot; uniform vec3 uBolt; uniform vec4 uFoot, uFog;
 // Rain on the outside of a pane: beads that sit, and drops that run down, stop and run on. xy: how it bends the view, z: how much water.
 float w2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 beads(vec2 p) { vec3 r = vec3(0.); for (int k = 0; k < 2; k++) { float S = k == 0 ? .021 : .037; vec2 i = floor(p / S), f = fract(p / S) - .5, c = (vec2(w2(i + float(k) * 7.), w2(i.yx + 3.)) - .5) * .6; float R = .1 + .26 * w2(i + 11.), d = length(f - c), m = smoothstep(R, R * .55, d) * step(.45, w2(i + 23.)); r += vec3((f - c) / R * m, m); }
@@ -246,7 +252,7 @@ vec3 beads(vec2 p) { vec3 r = vec3(0.); for (int k = 0; k < 2; k++) { float S = 
   return vec3(r.xy, min(r.z, 1.)); }
 layout(location = 0) out vec4 o;
 vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
-void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N), c = max(air(0.) + 2.4 * (air(1.) * R.x + air(2.) * R.y + air(3.) * R.z), 0.) * f; float a = f * .6 + .05;
+void main() { if (uCut < 9e3 && (vW.y > uCut || any(lessThan(vW.xz, uPlot.xy)) || any(greaterThan(vW.xz, uPlot.zw)))) discard; vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N), c = max(air(0.) + 2.4 * (air(1.) * R.x + air(2.) * R.y + air(3.) * R.z), 0.) * f; float a = f * .6 + .05;
   if (uSpC.x + uSpC.y > 0.) { vec3 l = uSpP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float cc = dot(-l, uSpD); if (cc > uSpK.y) c += uSpC * cone(cc) / (d2 + .1) * (.004 + .05 * ggx(N, V, l, .02, max(dot(N, l), 0.))); }
   if (vMat.z > 0.) { a = .82; c += air(0.) * .5; } if (vMat.w > 0.) { a = .3 + .35 * vUv.y; c += air(0.) * (.22 + .5 * vUv.y); }
   if (uWet > 0. && distance(cameraPosition, vW) < 7. && (min(vW.x, uFoot.x - vW.x) < .3 || min(vW.z, uFoot.y - vW.z) < .3) && abs(vN.y) < .5) { vec2 p = vec2(abs(vN.x) > .5 ? vW.z : vW.x, vW.y); vec3 b = beads(p) * (1. - smoothstep(3.5, 7., distance(cameraPosition, vW))); vec3 sky = uFog.rgb + uBolt * .3, in_ = air(0.); float up = clamp(.5 - b.y * .5, 0., 1.); c = mix(c, sky * mix(.35 + 1.5 * up * up, .08 + .5 * up * up * up, uDay) + in_ * (.05 + .3 * (1. - up)) * (1. - .6 * uDay), b.z * .8); a = mix(a, mix(.72, .5, uDay), b.z); }

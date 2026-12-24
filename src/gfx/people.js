@@ -53,7 +53,7 @@ export class Cast {
   tidy(using) { const now = performance.now(); using = [...using, ...this.own.keys(), 'goal', 'extra', 'carry']; for (const k of using) if (this.held.has(k)) this.held.set(k, now); const L = [...this.held].filter(([k]) => !using.includes(k)).sort((a, b) => a[1] - b[1]); while (L.length > 2) { const [k] = L.shift(); this.tex[k]?.forEach((t) => t.dispose()); delete this.tex[k]; this.held.delete(k); this.late.delete(k); } }
   picture(k, own, def = {}, o = {}) {
     if (!this.blank) this.blank = [[34, 35, 37, 150], [128, 128, 255, 255]].map((q) => { const t = new THREE.DataTexture(new Uint8Array(q), 1, 1); t.needsUpdate = true; return t; }); const [c, n] = (this.tex[k] || this.blank).map((t) => ({ value: t })); if (!this.tex[k]) { this.wait = this.wait || new Map(); this.wait.set(k, [...(this.wait.get(k) || []), [c, n]]); }
-    return this.stage.mat('move', 0, { ...own, uCol: c, uNor: n, uTone: own.uTone || { value: new V3(1, 1, 1) }, uRough: { value: 1 } }, { PICTURE: 1, ...def }, o);
+    return this.stage.mat('move', 0, { uCut: this.stage.U.uLid, ...own, uCol: c, uNor: n, uTone: own.uTone || { value: new V3(1, 1, 1) }, uRough: { value: 1 } }, { PICTURE: 1, ...def }, o);
   }
   depth(k) { const m = this['d' + k]; if (m) return m; return (this['d' + k] = this.stage.depth(k)); }
 }
