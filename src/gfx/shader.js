@@ -36,7 +36,7 @@ void main() {
 #endif
   vec4 w = modelMatrix * vec4(transformed, 1.); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vUv = uv;
 #ifdef PICTURE
-  vTint = vec4(1.);
+  vTint = vec4(1., 1., 1., 1. - clamp(aN.w, 0., 1.)); // how much of the room this point sees (tools/shade.mjs)
 #ifdef VMETAL
   vMat = aMat;
 #else
@@ -135,7 +135,7 @@ void main() {
 #ifdef SKINTONE
   if (vUv.x > .5 && (vUv.y < .5 || (vUv.x > .75 && vUv.y > .875))) al *= uCloth;
 #endif
-  float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
+  float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = vTint.a;
   #ifdef PAINT
   { float L = dot(al, vec3(.3, .55, .15)), k = uPaint.a * smoothstep(.0165, .0205, L) * (1. - smoothstep(.07, .16, L)); al = mix(al, uPaint.rgb * clamp(L / .029, .35, 1.9), k); me *= 1. - .75 * k; } // paint goes on the dark metal; rubber and worn edges stay
   #endif
@@ -161,6 +161,9 @@ void main() {
   vec3 a0 = uSH[0], ax = uSH[1], ay = uSH[2], az = uSH[3];
 #endif
   vec3 sh = round3(a0, a0 + 2. * (ax * N.x + ay * N.y + az * N.z)), irr = sh * ao;
+#ifdef SKINTONE
+  irr = sh * pow(vec3(max(ao, .02)), vec3(.9, 1.12, 1.2)); // light that finds its way into a fold comes out redder
+#endif
 #ifdef ROOM
   if (vLm.y < .9999) { vec3 sg = round3(a0, a0 + 2. * (ax * g.x + ay * g.y + az * g.z)); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
 #endif
