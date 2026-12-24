@@ -42,6 +42,7 @@ Plan: docs/superpowers/specs/2026-12-23-cold-entry-design.md. Stages 1 (one hous
 - The simulation never reads the picture except `p.shape`, `p.eyes`, `p.muzzle` (real bones of people you can see) and `raid.lumFn` (how bright a spot is).
 - Checks: `npm test` (houses, raids, guns and career, about a minute), `node scripts/controls.mjs keys|touch|pad|menu`, `npm run build && node scripts/built.mjs [url]`, `node scripts/update.mjs OLD_DIST` (someone with the last release gets the new one cleanly), `node scripts/holes.mjs SEEDS` (stands in many spots and looks for walls you can see through; at most a few false alarms), pictures with `scripts/play.mjs` and `scripts/shot.mjs`.
 - `?dev&fps` on the address shows the frame rate and exposes `G`.
+- Vercel allows 100 uploads in 24 hours for all the games together, side branches included: `vercel.json` lets only main build. Push to main only what is finished.
 - Raise `version` in package.json for every release, or players don't get the update notice. Pushing to main deploys.
 - `public/tex`, `public/data` and `public/audio` are made by the scripts in `tools/`. Load them through `named()` in `src/files.js`: a build puts a print of the contents in each name, so old and new files never mix in a browser that kept them.
 
