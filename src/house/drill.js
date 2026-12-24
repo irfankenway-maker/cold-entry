@@ -5,12 +5,12 @@ import { World, solids } from './solid.js';
 const P = 1.36, B = 1.36, HL = P + RUN + B, AT = 25e5; // AT: the first number of a course; one thousand for each course
 // rooms: how many. armed, calm: how many printed people. pair: how many of the calm ones stand in front of an armed one. turn: how many only turn to you once you are in. slide: how many move along a rail. gold: the seconds for the best medal.
 export const COURSES = [
-  { id: 'first', name: 'First steps', sign: 'ONE', line: 'Four rooms. Every target stands still, and nobody else is in the way.', rooms: 4, armed: 6, calm: 0, time: 'noon', gold: 24, n: 1 },
-  { id: 'corner', name: 'Corners', sign: 'TWO', line: 'Six rooms. The targets stand where you do not see them from the door, so check every corner.', rooms: 6, armed: 9, calm: 1, hard: 1, time: 'morning', gold: 38, n: 1 },
-  { id: 'think', name: 'Think first', sign: 'THREE', line: 'Six rooms with residents between the targets. Some stand right in front of an armed one.', rooms: 6, armed: 8, calm: 7, pair: 3, time: 'noon', gold: 40, n: 1 },
-  { id: 'move', name: 'Moving targets', sign: 'FOUR', line: 'Six rooms. Some targets run along a rail, others only turn to you when you come in.', rooms: 6, armed: 10, calm: 3, turn: 5, slide: 4, time: 'evening', gold: 42, n: 1 },
-  { id: 'dark', name: 'Lights out', sign: 'FIVE', line: 'Seven rooms at night without a single lamp. Your goggles are down.', rooms: 7, armed: 10, calm: 4, pair: 1, turn: 3, time: 'night', dark: 1, gold: 48, n: 1 },
-  { id: 'long', name: 'The long one', sign: 'SIX', line: 'Two floors, twelve rooms, and everything the other courses taught you.', rooms: 12, armed: 17, calm: 8, pair: 3, turn: 5, slide: 3, hard: 0.5, time: 'noon', gold: 84, n: 1 },
+  { id: 'first', name: 'First steps', sign: 'ONE', line: 'Four rooms. Every target stands still, and nobody else is in the way.', rooms: 4, armed: 6, calm: 0, time: 'noon', gold: 16, n: 1 },
+  { id: 'corner', name: 'Corners', sign: 'TWO', line: 'Six rooms. The targets stand where you do not see them from the door, so check every corner.', rooms: 6, armed: 9, calm: 1, hard: 1, time: 'morning', gold: 28, n: 1 },
+  { id: 'think', name: 'Think first', sign: 'THREE', line: 'Six rooms with residents between the targets. Some stand right in front of an armed one.', rooms: 6, armed: 8, calm: 7, pair: 3, time: 'noon', gold: 32, n: 1 },
+  { id: 'move', name: 'Moving targets', sign: 'FOUR', line: 'Six rooms. Some targets run along a rail, others only turn to you when you come in.', rooms: 6, armed: 10, calm: 3, turn: 5, slide: 4, time: 'evening', gold: 30, n: 1 },
+  { id: 'dark', name: 'Lights out', sign: 'FIVE', line: 'Seven rooms at night without a single lamp. Your goggles are down.', rooms: 7, armed: 10, calm: 4, pair: 1, turn: 3, time: 'night', dark: 1, gold: 40, n: 1 },
+  { id: 'long', name: 'The long one', sign: 'SIX', line: 'Two floors, fourteen rooms, and everything the other courses taught you.', rooms: 12, armed: 17, calm: 8, pair: 3, turn: 5, slide: 3, hard: 0.5, time: 'noon', gold: 75, n: 1 },
   { id: 'new', name: 'New every time', sign: 'NEW', line: 'Another layout and other targets each time you open it.', rooms: 0, time: '', gold: 0, n: 0 },
 ];
 export const seedOf = (c, n = COURSES[c].n) => AT + c * 1000 + n, courseOf = (seed) => Math.min(COURSES.length - 1, Math.floor((seed - AT) / 1000));
@@ -21,7 +21,7 @@ export function course(seed) {
 }
 export const MEDALS = [['gold', 'Gold', 1], ['silver', 'Silver', 1.4], ['bronze', 'Bronze', 2]];
 // The seconds for gold: written down for a course, worked out for one that is new.
-export const goldOf = (h) => h.drill.gold || Math.round(4 + h.drill.armed * 1.9 + h.rooms.length * 2.6 + h.drill.calm * 0.7);
+export const goldOf = (h) => h.drill.gold || Math.round(3 + h.drill.armed * 1.5 + h.rooms.length * 1.9 + h.drill.calm * 0.6);
 export const medalOf = (t, gold) => MEDALS.find(([, , k]) => t <= gold * k)?.[0] || null;
 // ---- How the rooms lie
 // Cuts a rectangle into n rooms, the longer side first, never narrower than 2.75 m.

@@ -43,6 +43,8 @@ export class Sound {
   say(who, k, o = {}) { const q = this.play(`${who}.${k}`, { same: 1, wet: 0.3, ref: 2.6, ...o }); const L = this.raw[`${who}.${k}`], text = q?.text || (o.always && L ? L[Math.floor(Math.random() * L.length)].t : null); if (text && (o.always || q.heard > 0.03)) this.onsay?.(who, text, q?.b?.duration || 2.2, q?.side); return q; }
   // A sound that tells you something also appears as text, for whoever plays without sound.
   note(k, text, o, gap = 1) { const q = this.play(k, o), t = performance.now() / 1000; if (q && q.heard > 0.025 && t > (this.noted?.[k] ?? 0)) { (this.noted ||= {})[k] = t + gap; this.onsay?.('*', text, Math.min(q.b.duration + 0.6, 3), q.side); } }
+  // The loudspeaker at the shooting house: a buzzer, or the instructor.
+  speaker(k) { if (k === 'buzz') this.play('buzz', { ui: 1, g: 0.34, same: 1 }); else this.say('ro', k, { ui: 1, g: 0.62, always: 1 }); }
   radio(k) { if (this.on && this.ready) this.play('static', { ui: 1, g: 0.35 }); this.say('hq', k, { ui: 1, g: 0.75, wait: 0.12, always: 1 }); }
   // Once a frame: where you are and how tense it is.
   frame(dt, r, stage) {

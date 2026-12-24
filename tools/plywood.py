@@ -13,7 +13,9 @@ def slide(): # small wheels on a rail
     d = 1.5; t = T(d); y = np.zeros(len(t)); put(y, knock(STEEL, .2, .8, .8), 0, .5); w = np.interp(t, [0, .12, .5, 1.1, 1.5], [0, 1, .8, .55, 0]); x = f(N(len(t)), [90, 700], 'band') * (1 + .5 * np.sign(np.sin(2 * np.pi * 23 * t))) * .8; y += x * w
     for a in np.arange(.14, 1.35, .17): put(y, knock(STEEL, .1, .5, .3), a, .14 * np.interp(a, t, w))
     return norm(y, .7, 1.2)
-NEW = {'pock': [pock() for _ in range(4)], 'flop': [flop() for _ in range(3)], 'turnto': [turn() for _ in range(2)], 'rail': [slide() for _ in range(2)]}
+def buzz(): # the buzzer at the door: low and flat, nothing that rings
+    t = T(.42); y = sum(np.sign(np.sin(2 * np.pi * h * t)) * a for h, a in ((233, 1), (236.5, .8), (117, .5))); return norm(f(y, 1500, 'low') * np.clip(t / .008, 0, 1) * np.clip((.42 - t) / .05, 0, 1), .5, 1.2)
+NEW = {'buzz': [buzz()], 'pock': [pock() for _ in range(4)], 'flop': [flop() for _ in range(3)], 'turnto': [turn() for _ in range(2)], 'rail': [slide() for _ in range(2)]}
 if __name__ == '__main__':
     old, data = json.load(open(f'{OUT}/sounds.json')), open(f'{OUT}/sounds.bin', 'rb').read(); pack = bytearray(); idx = {}
     for k, L in old.items():
