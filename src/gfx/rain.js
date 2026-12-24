@@ -16,7 +16,7 @@ void main() {
   if (aS.w > uMany || l < .35 || hit < .02) { gl_Position = vec4(2., 2., 2., 1.); vK = vU = 0.; return; }
   vec3 s = normalize(cross(d, v)); vU = position.x; vK = (.45 + .55 * fract(aS.w * 31.)) * min(1., .0026 / w) * smoothstep(.35, 1.4, l); p += d * position.y * min(.26 + .2 * fract(aS.w * 97.), hit) + s * position.x * w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
-const FS = /* glsl */ `in float vK, vU, vF; uniform vec3 uLit, uBolt; layout(location = 0) out vec4 o; void main() { float a = vK * vF * (1. - vU * vU); o = vec4((uLit * 1.15 + uBolt * .3) * a, a * .3); }`;
+const FS = /* glsl */ `in float vK, vU, vF; uniform vec3 uLit, uBolt; layout(location = 0) out vec4 o; void main() { float a = vK * vF * (1. - vU * vU); vec3 l = uLit * 1.15 + uBolt * .3; o = vec4(mix(vec3(dot(l, vec3(.3, .5, .2))), l, .35) * a, a * .42); }`;
 export class Rain {
   constructor(U) {
     const n = (x) => ({ value: x }); this.U = U; Object.assign(U, { uTop: n(null), uTopA: n(new V4(0, 0, 1, 1)), uTopB: n(new V4(0, 1, 0, 0)), uWet: n(0), uBolt: n(new V3()), uBoD: n(new V3(0.4, 0.6, -0.7)), uBn: n(0), uBwA: n([0, 1, 2, 3, 4, 5].map(() => new V4())), uBwB: n([0, 1, 2, 3, 4, 5].map(() => new V4())), uBwR: n([0, 1, 2, 3, 4, 5].map(() => new V4())), uLa: n([0, 1, 2, 3].map(() => new V4())), uLc: n([0, 1, 2, 3].map(() => new V3())), uFoot: n(new V4()), uFogA: n(16) });
