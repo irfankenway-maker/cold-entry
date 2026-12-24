@@ -202,6 +202,7 @@ void main() {
 #ifndef ROOM
   sp *= .35 + .65 * nv;
 #if defined(PICTURE) && !defined(HELD)
+  if (uCut < 9e3) col += (df + .014) * (.4 + .6 * max(N.y, 0.)) * mix(.06, .42, uDay); // seen from above, people must not melt into the floor
   if (uCut < 9e3) sp *= .22; // from high above, small shiny things would only sparkle
 #endif
 #endif
@@ -220,7 +221,7 @@ void main() {
   if (uFog.w > 0.) { vec2 L = airway(vW); if (L.x > .5) { float T = exp(-max(L.x - uFogA, 0.) * uFog.w); col = mix(uFog.rgb + uBolt * .2, col, T); if (uFogA < 10.) col += halo_(vW, L.y) * uFog.w * .085 * min(1., L.x * .2); } } // haze in the distance, and the glow of the lamps in it
 #endif
 #ifndef HELD
-  col *= edge;
+  col *= edge; if (uCut < 9e3 && uDay > .5 && open_(vW + normalize(vN) * .2)) col *= .3; // the sun on the walls outside would outshine the rooms
 #endif
   o = vec4(col, 1.);
 }`;
