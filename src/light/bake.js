@@ -3,7 +3,7 @@ import { charts, SIZE, ROWS } from './charts.js';
 import { Tracer } from './trace.js';
 import { solids } from '../house/solid.js';
 import { around, outsideLamps } from '../house/around.js';
-import { HOURS, isDay, skyTable, skyWay } from '../house/hours.js';
+import { hourOf, isDay, skyTable, skyWay } from '../house/hours.js';
 export { outsideLamps };
 export const NY = 4, PW = 72; const RAYS = 40, PRAYS = 96;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
@@ -12,7 +12,7 @@ export function setup(h) {
   const C = charts(h), solid = [], own = [], boxes = solids(h), nT = SIZE * ROWS, extra = []; const ex = new Map(), exId = (key, x, y, z, room, alb) => { if (!ex.has(key)) { ex.set(key, extra.length); extra.push({ x, y, z, room, alb }); } return nT + ex.get(key); };
   const roomAt = (f, x, z) => { for (const q of h.rooms) if (q.f === f && x > q.x0 - 1e-3 && x < q.x1 + 1e-3 && z > q.z0 - 1e-3 && z < q.z1 + 1e-3) return q; return null; }, WOOD = [0.2, 0.13, 0.08], CLOTH = [0.3, 0.27, 0.23], PALE = [0.6, 0.6, 0.58];
   for (const b of boxes) { if (b.rail || b.spot !== undefined || (b.mat === 'glass' && b.window !== undefined)) continue; solid.push(b); if (b.item !== undefined) { const i = h.items[b.item]; own.push(exId('i' + b.item, i.x, i.foot ? Math.max(...i.boxes.map((q) => q[4])) + 0.12 : b.y1, i.z, i.room, b.mat === 'cloth' ? CLOTH : b.mat === 'tile' || b.mat === 'metal' ? PALE : WOOD)); } else if (b.mat === 'stairs') { const f = Math.floor((b.y1 - 0.01) / h.FH), z = (b.z0 + b.z1) / 2; own.push(exId('s' + b.y1 + z, (b.x0 + b.x1) / 2, b.y1 + 0.2, z, h.rooms.find((q) => q.f === f && q.st).id, [0.22, 0.16, 0.12])); } else own.push(-1); }
-  const day = isDay(h.time), gain = HOURS[h.time || 'night'].in, wins = [], holes = [], fix = []; for (const d of h.doors) { const m = d.ext ? d.at + (d.b < 0 ? 0.05 : -0.05) : d.at, e = 0.004, a = { y0: d.y0, y1: d.y1, s0: d.s0, s1: d.s1, axis: d.axis, hinge: d.hinge, id: holes.length }; Object.assign(a, d.axis === 'x' ? { x0: m - e, x1: m + e, z0: d.s0, z1: d.s1 } : { z0: m - e, z1: m + e, x0: d.s0, x1: d.s1 }); holes.push(a); fix.push(d.kind === 'arch' ? 1 : -1); }
+  const day = isDay(h.time), gain = hourOf(h).in, wins = [], holes = [], fix = []; for (const d of h.doors) { const m = d.ext ? d.at + (d.b < 0 ? 0.05 : -0.05) : d.at, e = 0.004, a = { y0: d.y0, y1: d.y1, s0: d.s0, s1: d.s1, axis: d.axis, hinge: d.hinge, id: holes.length }; Object.assign(a, d.axis === 'x' ? { x0: m - e, x1: m + e, z0: d.s0, z1: d.s1 } : { z0: m - e, z1: m + e, x0: d.s0, x1: d.s1 }); holes.push(a); fix.push(d.kind === 'arch' ? 1 : -1); }
   for (const w of h.windows) { const o = w.a < 0 ? -1 : 1, m = w.at + o * h.EXT * 0.5, e = 0.004, a = { y0: w.y0, y1: w.y1, s0: w.s0, s1: w.s1, axis: w.axis, hinge: 0, id: holes.length }; Object.assign(a, w.axis === 'x' ? { x0: m - e, x1: m + e, z0: w.s0, z1: w.s1 } : { z0: m - e, z1: m + e, x0: w.s0, x1: w.s1 }); wins.push({ w, id: a.id, room: o < 0 ? w.b : w.a }); holes.push(a); fix.push((w.drape === 'open' ? 0.8 : w.drape === 'blind' ? 0.3 : w.drape === 'shut' ? 0.03 : 0.5) * gain); }
   for (const s of h.spots) { const e = 0.004, a = { y0: s.y0, y1: s.y1, s0: s.s0, s1: s.s1, axis: s.axis, hinge: 0, id: holes.length }; Object.assign(a, s.axis === 'x' ? { x0: s.at - e, x1: s.at + e, z0: s.s0, z1: s.s1 } : { z0: s.at - e, z1: s.at + e, x0: s.s0, x1: s.s1 }); holes.push(a); fix.push(-1); } // a wall that can be blown open is a door that has never been opened
   // Texels.
@@ -28,7 +28,7 @@ export function setup(h) {
   };
   // Probes: a small grid of light samples in the air of every room, and one for the street.
   const P = [], pr = []; let X = 0, Y = 0, row = 0; for (const q of [...h.rooms.map((r) => ({ x0: r.in.x0, x1: r.in.x1, z0: r.in.z0, z1: r.in.z1, y0: r.y + 0.12, y1: r.y + 2.45, s: 0.5 })), around(h).probe, ...(around(h).back ? [around(h).back.probe] : [])]) { const w = q.x1 - q.x0, d = q.z1 - q.z0, nx = Math.max(2, Math.ceil(w / q.s) + 1), nz = Math.max(2, Math.ceil(d / q.s) + 1), m = Math.min(0.16, w / 8); if (X + nx > PW) { X = 0; Y += row; row = 0; } pr.push({ ...q, x0: q.x0 + m, x1: q.x1 - m, z0: q.z0 + m, z1: q.z1 - m, nx, nz, X, Y, at: P.length / 3 }); const r = pr[pr.length - 1]; for (let j = 0; j < nz; j++) for (let k = 0; k < NY; k++) for (let i = 0; i < nx; i++) P.push(r.x0 + ((r.x1 - r.x0) * i) / (nx - 1), r.y0 + ((r.y1 - r.y0) * k) / (NY - 1), r.z0 + ((r.z1 - r.z0) * j) / (nz - 1)); X += nx; row = Math.max(row, nz); }
-  const lamps = [...h.lamps, ...outsideLamps(h)]; return { h, C, tr, px, py, pz, ci, live: Int32Array.from(live), land, extra, nT, P: Float32Array.from(P), pr, PH: Y + row, fix, gain, lamps, wins: day ? wins : [], sky: skyTable(h), most: HOURS[h.time || 'night'].most, fill: HOURS[h.time || 'night'].fill };
+  const lamps = [...h.lamps, ...outsideLamps(h)]; return { h, C, tr, px, py, pz, ci, live: Int32Array.from(live), land, extra, nT, P: Float32Array.from(P), pr, PH: Y + row, fix, gain, lamps, wins: day ? wins : [], sky: skyTable(h), most: hourOf(h).most, fill: hourOf(h).fill };
 }
 // Lamp light that reaches a point. fn(lamp, strength, code0, code1, dx, dy, dz)
 function direct(s, x, y, z, nx, ny, nz, seed, fn) {

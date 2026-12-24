@@ -1,3 +1,4 @@
+import { WET } from './rain.js';
 // One lighting recipe for everything in the game, with switches for walls and furniture (ROOM), things that move (SH), people (SKIN) and what you hold (HELD).
 export const VERT = /* glsl */ `
 in vec4 aN;
@@ -68,6 +69,25 @@ float cone(float c) { float r = acos(clamp(c, -1., 1.)) / uSpK.x; float hot = ex
 float shade(vec3 w, vec3 n) { vec4 q = uSpM * vec4(w + n * (.006 + .0075 * distance(w, uSpP)), 1.); vec3 s = q.xyz / q.w * .5 + .5; if (q.w <= 0. || s.z > 1.) return 1.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; vec2 e = vec2(cos(a), sin(a)) * uShT * 1.6; s.z -= .0004; float r = texture(uShadow, s + vec3(e, 0.)) + texture(uShadow, s - vec3(e, 0.)) + texture(uShadow, s + vec3(-e.y, e.x, 0.) * .6) + texture(uShadow, s - vec3(-e.y, e.x, 0.) * .6); return r * .25; }
 float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l); float nh = max(dot(n, h), 0.), nv = max(dot(n, v), 1e-3), lh = max(dot(l, h), .05), a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (12.566 * d * d) / max(lh * lh * (a + .5), .02) * nl; }
 `;
+// The weather in a surface: lightning through the windows, mist, wet ground.
+const SKYFX = /* glsl */ `
+uniform vec3 uBolt, uBoD; uniform int uBn; uniform vec4 uBwA[6], uBwB[6], uBwR[6], uLa[4], uFoot; uniform vec3 uLc[4]; uniform float uFogA;
+bool open_(vec3 p) { return p.x < -.05 || p.x > uFoot.x + .05 || p.z < -.05 || p.z > uFoot.y + .05 || p.y > uFoot.z; }
+// Out there the whole sky lights up. Inside it comes through the windows: their shape on the floor and the walls, and a glow around them.
+float flash_(vec3 p, vec3 n) {
+  if (open_(p)) return max(dot(n, uBoD), 0.) * .7 + .36 * (n.y * .4 + .6); float s = 0.;
+  for (int i = 0; i < uBn; i++) { vec4 A = uBwA[i], B = uBwB[i], R = uBwR[i]; if (p.x < R.x || p.x > R.y || p.z < R.z || p.z > R.w || abs(p.y - (B.x + B.y) * .5) > 2.1) continue; bool ax = A.x > .5; float d = ((ax ? p.x : p.z) - A.y) * -B.w; if (d < -.12) continue; d = max(d, .02); float ld = (ax ? uBoD.x : uBoD.z) * B.w;
+    if (ld > .1 && B.z > .5) { float t = d / ld, e = .015 + t * .03; vec3 h = p + uBoD * t; float q = ax ? h.z : h.x; s += smoothstep(A.z - e, A.z + e, q) * smoothstep(A.w + e, A.w - e, q) * smoothstep(B.x - e, B.x + e, h.y) * smoothstep(B.y + e, B.y - e, h.y) * max(dot(n, uBoD), 0.) * 2.4 * smoothstep(.05, .3, d); }
+    vec3 c = vec3(ax ? A.y : (A.z + A.w) * .5, (B.x + B.y) * .5, ax ? (A.z + A.w) * .5 : A.y), l = c - p; float d2 = dot(l, l), a = (A.w - A.z) * (B.y - B.x); l *= inversesqrt(d2); s += B.z * a * (max(dot(n, l), 0.) * .8 + .2) * (.25 + .75 * clamp(d / sqrt(d2) * 1.4, 0., 1.)) / (d2 * 1.5 + a) * (1.1 + .7 * max(ld, 0.)) * (.25 + .75 * smoothstep(.02, .5, d)); } return s; }
+// How far a look goes through the open air: the way through the house does not count.
+vec2 airway(vec3 p) { vec3 d = p - cameraPosition; float L = length(d); vec3 v = 1. / (d / L + 1e-5), q0 = (vec3(-.2, -3., -.2) - cameraPosition) * v, q1 = (vec3(uFoot.x + .2, uFoot.z, uFoot.y + .2) - cameraPosition) * v, lo = min(q0, q1), hi = max(q0, q1); float a = max(max(max(lo.x, lo.y), lo.z), 0.), b = min(min(min(hi.x, hi.y), hi.z), L); return vec2(L - max(b - a, 0.), L); }
+// Lamps glow in mist and rain.
+vec3 halo_(vec3 p, float L) { vec3 d = normalize(p - cameraPosition), s = vec3(0.); for (int i = 0; i < 4; i++) { if (uLa[i].w <= 0.) continue; vec3 q = cameraPosition - uLa[i].xyz; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, 0.) + .012); s += uLc[i] * uLa[i].w * (atan((L + b) / h) - atan(b / h)) / h; } return s; }
+float w2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(w2(i), w2(i + vec2(1., 0.)), f.x), mix(w2(i + vec2(0., 1.)), w2(i + vec2(1.)), f.x), f.y); }
+// Rings where drops land.
+vec2 rings(vec2 p) { vec2 o = vec2(0.); for (int k = 0; k < 2; k++) { float S = k == 0 ? .21 : .33; vec2 i = floor(p / S), f = fract(p / S) - .5; float r = w2(i + float(k) * 17.), t = fract(uTime * (1.1 + r * .7) + r * 9.), n = floor(uTime * (1.1 + r * .7) + r * 9.); vec2 c = (vec2(w2(i + n * 3.1), w2(i.yx + n * 5.7)) - .5) * .5, q = f - c; float d = length(q) * S, R = t * .085; o += q / max(length(q), 1e-3) * sin((d - R) * 260.) * exp(-abs(d - R) * 130.) * (1. - t) * (1. - t); } return o; }
+`;
 export const FRAG = /* glsl */ `
 #ifdef PICTURE
 uniform sampler2D uCol, uNor; uniform vec3 uTone, uCloth; uniform float uRough;
@@ -96,7 +116,7 @@ uniform vec4 uMa[6]; uniform vec3 uMb[6]; uniform int uMn;
 // People stand in the way of the light: a soft shadow away from where most of it comes from, and a dark spot where they touch the floor.
 vec2 crowd(vec3 p, vec3 L) { vec2 s = vec2(1.); for (int i = 0; i < uMn; i++) { vec3 a = uMa[i].xyz - p, b = uMb[i]; float R = uMa[i].w, bb = dot(b, b), ab = dot(a, b), bl = dot(b, L), t = clamp((dot(a, L) * bl - ab) / max(bb - bl * bl, 1e-3), 0., 1.); vec3 c = a + b * t; float z = dot(c, L); if (z > 0.) s.x *= 1. - smoothstep(R * 1.25 + z * .3, R * .55 - z * .02, length(c - L * z)) / (1. + z * z * .035); c = a + b * clamp(-ab / bb, 0., 1.); float d = max(length(c) - R * .7, 0.); s.y *= 1. - .55 * exp(-d * d * 26.); } return s; }
 #endif
-${LIGHT}
+${LIGHT}${WET}${SKYFX}
 layout(location = 0) out vec4 o;
 #ifdef ROOM
 vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
@@ -128,6 +148,9 @@ void main() {
   vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) g = -g;
   vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = cross(dy, g), py = cross(g, dx), T = px * ux.x + py * uy.x, Bt = px * ux.y + py * uy.y; float m = max(dot(T, T), dot(Bt, Bt)); vec3 N = g;
   if (m > 0.) { float s = inversesqrt(m); N = normalize(T * s * nn.x - Bt * s * nn.y + g * sqrt(max(.05, 1. - dot(nn, nn)))); }
+#if !defined(HELD) && !defined(MOVES)
+  float wt = 0.; vec3 g0 = g; if (uWet > 0. && g.y > .35 && open_(vW)) { wt = wetAt(vW + g * .02) * smoothstep(.35, .75, g.y); if (wt > 0.) { float fl = smoothstep(.95, .995, g.y), pu = smoothstep(.5, .66, wn(vW.xz * .62) * .7 + wn(vW.xz * 2.1) * .3 + (1. - c.a) * .06) * fl, mx = max(al.r, max(al.g, al.b)), so = smoothstep(.3, .55, (mx - min(al.r, min(al.g, al.b))) / max(mx, 1e-4)); pu *= 1. - so; ro = mix(ro, mix(mix(clamp(ro * .52, .16, .5), clamp(ro * .85, .42, .8), so), .045, pu), wt); al *= mix(1., mix(.62, .4, pu), wt); N = normalize(mix(N, g, wt * mix(.25, .97, pu))); if (pu > .01 && distance(cameraPosition, vW) < 14.) { vec2 q = rings(vW.xz) * pu * wt * .3 * uWet; N = normalize(N + vec3(q.x, 0., q.y)); } } }
+#endif
 #ifdef ROOM
   vec3 a0 = air(0.), ax = air(1.), ay = air(2.), az = air(3.);
 #else
@@ -160,6 +183,12 @@ void main() {
       vec3 e = uSpC * s; col += df * e * nl; sp += e * F0 * ggx(N, V, l, max(a, .02), nl) * 3.14; } }
     for (int i = 0; i < 3; i++) { vec3 q = uVp[i] - vW; float e2 = dot(q, q); q *= inversesqrt(e2); float f = (max(dot(N, q), 0.) * .75 + .25) * max(dot(-q, uVn[i]) * .8 + .2, 0.) / (e2 + .45); col += (df + F0 * .3) * uVc[i] * f * ao; }
   }
+#ifndef HELD
+  if (uBolt.x > 0.) { float s = flash_(vW, normalize(N * .5 + g)); col += df * uBolt * s * ao; sp += uBolt * F * s * .4; }
+#if !defined(MOVES)
+  if (wt > 0.) { float q = .75 * wt * (1. - uDay); sp = mix(sp, vec3(dot(sp, lum)) * vec3(1.02, 1., .98), q); col = mix(col, vec3(dot(col, lum)) * vec3(1.06, 1., .94), q * .5); for (int i = 0; i < 4; i++) { if (uLa[i].w <= 0.) continue; vec3 l = uLa[i].xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); sp += uLc[i] * uLa[i].w / (d2 + .3) * F0 * ggx(N, V, l, max(a, .012), max(dot(N, l), 0.)) * 3.14 * wt; } }
+#endif
+#endif
   // chem lights: small, green, and only inside their own room
   for (int i = 0; i < uCn; i++) { vec4 q = uCp[i], b = uCb[i]; vec3 l = q.xyz - vW; float d2 = dot(l, l); if (d2 > 14. || vW.x < b.x || vW.x > b.y || vW.z < b.z || vW.z > b.w) continue; l *= inversesqrt(d2); col += df * vec3(.16, 1., .2) * q.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .05) * smoothstep(14., 5., d2); }
   // torches of the other side: a fan of distances from left to right keeps them out of the next room
@@ -179,8 +208,8 @@ void main() {
   if (vMat.w > 0.) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
 #endif
 #endif
-#ifdef ROOM
-  if (uFog.w > 0.) col = mix(uFog.rgb, col, exp(-max(distance(cameraPosition, vW) - 16., 0.) * uFog.w)); // haze in the distance
+#ifndef HELD
+  if (uFog.w > 0.) { vec2 L = airway(vW); if (L.x > .5) { float T = exp(-max(L.x - uFogA, 0.) * uFog.w); col = mix(uFog.rgb + uBolt * .2, col, T); if (uFogA < 10.) col += halo_(vW, L.y) * uFog.w * .085 * min(1., L.x * .2); } } // haze in the distance, and the glow of the lamps in it
 #endif
   o = vec4(col, 1.);
 }`;
@@ -209,9 +238,16 @@ void main() { vec3 transformed = position, objectNormal = vec3(0., 1., 0.);
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(transformed, 1.); }`;
 export const GLASS_FRAG = /* glsl */ `
 in vec3 vW, vN; in vec2 vUv; in vec4 vTint; flat in vec4 vMat; in vec2 vLm; in vec3 vPr; uniform sampler3D uAir; uniform vec3 uAirS;
-${LIGHT}
+${LIGHT}uniform float uWet, uDay; uniform vec3 uBolt; uniform vec4 uFoot, uFog;
+// Rain on the outside of a pane: beads that sit, and drops that run down, stop and run on. xy: how it bends the view, z: how much water.
+float w2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec3 beads(vec2 p) { vec3 r = vec3(0.); for (int k = 0; k < 2; k++) { float S = k == 0 ? .021 : .037; vec2 i = floor(p / S), f = fract(p / S) - .5, c = (vec2(w2(i + float(k) * 7.), w2(i.yx + 3.)) - .5) * .6; float R = .1 + .26 * w2(i + 11.), d = length(f - c), m = smoothstep(R, R * .55, d) * step(.45, w2(i + 23.)); r += vec3((f - c) / R * m, m); }
+  { vec2 S = vec2(.052, .62); float col = floor(p.x / S.x), v = .05 + .16 * w2(vec2(col, 5.)), t = uTime * v; t += .07 * sin(t * 21. + col); float y = p.y + t + w2(vec2(col, 1.)) * 3., row = floor(y / S.y), fy = fract(y / S.y) * S.y; if (w2(vec2(col, row)) > .42) { float x = (fract(p.x / S.x) - .5 - (w2(vec2(col, row + 9.)) - .5) * .5) * S.x + sin(p.y * 47. + col) * .0016, w = .0042 + .003 * w2(vec2(row, col)), e = length(vec2(x, (fy - .03) * .62)), m = smoothstep(w, w * .5, e), tr = smoothstep(w * .62, w * .2, abs(x)) * smoothstep(.034, .05, fy) * smoothstep(.52, .1, fy) * .45; r += vec3(x / w * (m + tr), (fy - .03) / w * m, m + tr); } }
+  return vec3(r.xy, min(r.z, 1.)); }
 layout(location = 0) out vec4 o;
 vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
 void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float f = .04 + .96 * pow(1. - max(dot(N, V), 0.), 5.); vec3 R = reflect(-V, N), c = max(air(0.) + 2.4 * (air(1.) * R.x + air(2.) * R.y + air(3.) * R.z), 0.) * f; float a = f * .6 + .05;
   if (uSpC.x + uSpC.y > 0.) { vec3 l = uSpP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float cc = dot(-l, uSpD); if (cc > uSpK.y) c += uSpC * cone(cc) / (d2 + .1) * (.004 + .05 * ggx(N, V, l, .02, max(dot(N, l), 0.))); }
-  if (vMat.z > 0.) { a = .82; c += air(0.) * .5; } if (vMat.w > 0.) { a = .3 + .35 * vUv.y; c += air(0.) * (.22 + .5 * vUv.y); } o = vec4(c, a); }`;
+  if (vMat.z > 0.) { a = .82; c += air(0.) * .5; } if (vMat.w > 0.) { a = .3 + .35 * vUv.y; c += air(0.) * (.22 + .5 * vUv.y); }
+  if (uWet > 0. && distance(cameraPosition, vW) < 7. && (min(vW.x, uFoot.x - vW.x) < .3 || min(vW.z, uFoot.y - vW.z) < .3) && abs(vN.y) < .5) { vec2 p = vec2(abs(vN.x) > .5 ? vW.z : vW.x, vW.y); vec3 b = beads(p) * (1. - smoothstep(3.5, 7., distance(cameraPosition, vW))); vec3 sky = uFog.rgb + uBolt * .3, in_ = air(0.); float up = clamp(.5 - b.y * .5, 0., 1.); c = mix(c, sky * mix(.35 + 1.5 * up * up, .08 + .5 * up * up * up, uDay) + in_ * (.05 + .3 * (1. - up)) * (1. - .6 * uDay), b.z * .8); a = mix(a, mix(.72, .5, uDay), b.z); }
+  o = vec4(c, a); }`;

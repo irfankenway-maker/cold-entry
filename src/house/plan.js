@@ -125,7 +125,7 @@ export function plan(seed, opt = {}) {
     }
   }
   for (let f = 1; f < n; f++) house.wells.push({ f, x0: 0, x1: STAIR_W, z0: a + 0.02, z1: a + RUN });
-  settle(house); reserve(house); furnish(house, r); ways(house); populate(house, r, opt); mood(house, opt.mood); daylight(house, opt.time);
+  settle(house); reserve(house); furnish(house, r); ways(house); populate(house, r, opt); mood(house, opt.mood); daylight(house, opt.time, opt.sky);
   if (mir) mirror(house);
   return house;
 }
@@ -163,7 +163,7 @@ function local(kind, seed, opt, turn = 0) {
   const fw = h.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === id[p.front]); h.front = add(fw, 'front', p.at).id; backDoor(h);
   for (const w of h.walls) if (w.ext && !w.party) view(h, w, r);
   for (let f = 1; f < n; f++) h.wells.push({ f, x0: h.stair.x0, x1: h.stair.x1, z0: S.a + 0.02, z1: S.a + RUN });
-  settle(h); reserve(h); furnish(h, r); if (land && !['stove', 'toilet'].every((k) => h.items.some((i) => i.k === k))) return again(); ways(h); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1, trailer: -1, ranch: 1, suburb: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time); if (mir) mirror(h); return h;
+  settle(h); reserve(h); furnish(h, r); if (land && !['stove', 'toilet'].every((k) => h.items.some((i) => i.k === k))) return again(); ways(h); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1, trailer: -1, ranch: 1, suburb: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time, opt.sky); if (mir) mirror(h); return h;
 }
 // Windows in America, Britain and the slums: sash windows one or two to a wall, or small holes with bars. Returns true when it has dealt with the wall.
 function glass(h, w, q, r) {
