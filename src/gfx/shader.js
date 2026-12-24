@@ -92,6 +92,8 @@ layout(location = 0) out vec4 o;
 #ifdef ROOM
 vec3 air(float k) { return texture(uAir, vec3(vPr.xy, (k * uAirS.x + .5 + vPr.z * (uAirS.x - 1.)) / (uAirS.x * 4.))).rgb; }
 #endif
+// Light from one side, on a face turned away from it. Where one colour would drop below nothing before the others, all of them follow the brightness, or a low sun leaves blue and violet rims.
+vec3 round3(vec3 a, vec3 r) { vec3 q = r / max(a, vec3(1e-6)), L = vec3(.3, .55, .15); float m = min(q.x, min(q.y, q.z)); return mix(a * max(dot(r, L) / max(dot(a, L), 1e-6), uDim), max(r, a * uDim), smoothstep(uDim, uDim + .4, m)); }
 void main() {
 #ifdef PICTURE
   vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone; float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = 1.;
@@ -115,9 +117,9 @@ void main() {
 #else
   vec3 a0 = uSH[0], ax = uSH[1], ay = uSH[2], az = uSH[3];
 #endif
-  vec3 sh = max(a0 + 2. * (ax * N.x + ay * N.y + az * N.z), a0 * uDim), irr = sh * ao;
+  vec3 sh = round3(a0, a0 + 2. * (ax * N.x + ay * N.y + az * N.z)), irr = sh * ao;
 #ifdef ROOM
-  if (vLm.y < .9999) { vec3 sg = max(a0 + 2. * (ax * g.x + ay * g.y + az * g.z), a0 * uDim); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
+  if (vLm.y < .9999) { vec3 sg = round3(a0, a0 + 2. * (ax * g.x + ay * g.y + az * g.z)); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
 #endif
   vec3 F0 = mix(vec3(.04), al, me), df = al * (1. - me); float nv = max(dot(N, V), 1e-3), a = ro * ro; vec3 R = reflect(-V, N), F = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
   vec3 lum = vec3(.3, .55, .15), Ld = vec3(dot(ax, lum), dot(ay, lum), dot(az, lum)); float ll = length(Ld), l0 = max(dot(a0, lum), 1e-6), dirn = clamp(ll / l0 * 1.6, 0., 1.);

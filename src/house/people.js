@@ -2,6 +2,14 @@
 import { CATALOG } from './catalog.js';
 // How likely each thing is, one after the other: guard, rest, sleep, ambush, and the rest hide. Residents: sleep, rest, and the rest hide.
 const ROLES = { normal: { armed: [0.3, 0.5, 0.62, 0.82], calm: [0.5, 0.7] }, asleep: { armed: [0.14, 0.3, 0.84, 0.92], calm: [0.88, 0.95] }, awake: { armed: [0.46, 0.56, 0.56, 0.88], calm: [0.08, 0.5] }, dark: { armed: [0.36, 0.5, 0.6, 0.84], calm: [0.5, 0.66] } };
+// Every room in the order you would come to it, by how far you walk from the front door.
+export function along(h) {
+  const mid = (q) => [(q.in.x0 + q.in.x1) / 2, (q.in.z0 + q.in.z1) / 2], at = new Map(), F = h.doors[h.front], R = h.rooms, links = R.map(() => []), join = (a, b, w) => { links[a].push([b, w]); links[b].push([a, w]); };
+  for (const d of h.doors) if (d.a >= 0 && d.b >= 0) { const c = d.axis === 'x' ? [d.at, (d.s0 + d.s1) / 2] : [(d.s0 + d.s1) / 2, d.at], [p, q] = [mid(R[d.a]), mid(R[d.b])]; join(d.a, d.b, Math.hypot(p[0] - c[0], p[1] - c[1]) + Math.hypot(q[0] - c[0], q[1] - c[1])); }
+  for (const a of R) for (const b of R) if (a.st && b.st && b.f === a.f + 1) join(a.id, b.id, 5);
+  const todo = [[0, F.a >= 0 ? F.a : F.b]]; while (todo.length) { todo.sort((a, b) => b[0] - a[0]); const [d, i] = todo.pop(); if (at.has(i)) continue; at.set(i, d); for (const [j, w] of links[i]) if (!at.has(j)) todo.push([d + w, j]); }
+  return [...at.keys()].map((i) => R[i]);
+}
 export function populate(house, r, opt = {}) {
   const lv = opt.level ?? 1, armed = r.int(3, 4) + lv + (opt.few || 0), calm = r.int(1, 2) + (house.n > 2 || opt.big ? 1 : 0), rooms = house.rooms.filter((q) => !['wc', 'hall'].includes(q.type)), upper = house.rooms.filter((q) => q.type === 'hall' && q.f > 0);
   const put = (q, kind, role) => {
@@ -22,7 +30,9 @@ export function populate(house, r, opt = {}) {
     if (!best) return false; const y = look(best.x, best.z); return make(best.x, best.z, role === 'guard' && r.chance(0.5) ? y + r.range(-2, 2) : y, role === 'hide' ? 'crouch' : 'stand');
   };
   const fits = (kind) => { const beds = rooms.filter((q) => q.type.startsWith('bedroom')), rest = rooms.filter((q) => ['living', 'kitchen', 'dining', 'study'].includes(q.type)); if (opt.mood === 'asleep' && r.chance(0.72)) { const q = rooms.filter((o) => house.items.some((i) => i.room === o.id && (CATALOG[i.k].form === 'bed' || i.k === 'sofa'))); if (q.length) return r.pick(q); } return kind === 'calm' ? (r.chance(0.75) && beds.length ? r.pick(beds) : r.pick(rooms)) : r.chance(0.18) && upper.length ? r.pick(upper) : r.chance(0.5) && rest.length ? r.pick(rest) : r.pick(rooms); };
-  const fill = (kind, n) => { let left = n; for (let t = 0; t < (opt.big ? 120 : 60) && left > 0; t++) { const q = fits(kind); if (house.people.filter((p) => p.room === q.id).length >= (opt.big && q.type === 'living' ? 3 : 2)) continue; const v = r(), [a, b, c, d] = (ROLES[opt.mood] || ROLES.normal)[kind], role = kind === 'calm' ? (v < a ? 'sleep' : v < b ? 'rest' : 'hide') : v < a ? 'guard' : v < b ? 'rest' : v < c ? 'sleep' : v < d ? 'ambush' : 'hide'; if (put(q, kind, role)) left--; } };
+  // Armed men are spread from the front door to the room farthest from it, so a raid does not end in the first two rooms. In a house that sleeps they lie wherever the beds are.
+  const line = opt.mood === 'asleep' ? null : along(house).filter((q) => rooms.includes(q) || upper.includes(q)), spot = (i, n) => { const a = Math.floor((i / n) * line.length), b = Math.max(a + 1, Math.floor(((i + 1) / n) * line.length)); return r.pick(line.slice(a, b)); };
+  const fill = (kind, n) => { let left = n; for (let t = 0; t < (opt.big ? 120 : 60) && left > 0; t++) { const q = kind === 'armed' && line && t < n * 3 && r.chance(0.85) ? spot(n - left, n) : fits(kind); if (house.people.filter((p) => p.room === q.id).length >= (opt.big && q.type === 'living' ? 3 : 2)) continue; const v = r(), [a, b, c, d] = (ROLES[opt.mood] || ROLES.normal)[kind], role = kind === 'calm' ? (v < a ? 'sleep' : v < b ? 'rest' : 'hide') : v < a ? 'guard' : v < b ? 'rest' : v < c ? 'sleep' : v < d ? 'ambush' : 'hide'; if (put(q, kind, role)) left--; } };
   fill('armed', armed); fill('calm', calm);
   for (const p of house.people) if (p.kind === 'armed') { p.gun = r.chance(0.55) ? 'rifle' : 'pistol'; p.nerve = r.range(0.2, 1); p.fake = r.chance(0.18); } else p.nerve = r.range(0, 0.6);
 }

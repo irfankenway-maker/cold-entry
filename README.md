@@ -28,9 +28,10 @@ It fetches new versions by itself, puts its own pictures in the Steam library (S
 
 ## Where it comes from
 
-Everything in it is original: the houses, weapons, sounds and code were made for this game. It builds on free sources:
+Everything in it is original: the houses, weapons and code were made for this game. It builds on free sources:
 
 - Scanned surfaces and some furniture: [Poly Haven](https://polyhaven.com) (CC0)
+- Gunshots and gun handling: [Free Firearm Sound Library](https://github.com/buddingmonkey/FreeFirearmsSFXLibrary) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney (CC0)
 - Bodies and clothes: [MakeHuman](http://www.makehumancommunity.org) (CC0)
 - Movement: the [CMU motion capture database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217
 - Voices: spoken by [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0)

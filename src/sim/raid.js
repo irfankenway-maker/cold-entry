@@ -15,7 +15,7 @@ export const ours = (who) => who === 'me' || !!who?.mate;
 export class Raid {
   constructor(h, o = {}) {
     this.h = h; this.level = o.level || 'normal'; this.L = LEVELS[this.level]; this.rand = rng((h.seed * 7919 + (o.salt || 1)) >>> 0); this.world = o.world || new World(solids(h)); this.nav = o.nav || new Nav(h, this.world); this.time = 0; this.dt = 1 / 60; this.ev = []; this.people = []; this.lightDue = false; this.power = true; this.done = null; this.seen = new Set(); this.score = { shots: 0, hits: 0, hurt: 0, tied: 0, wrong: 0, calmHurt: 0, calmDead: 0, dropped: 0, lamps: 0, picked: 0, armed: 0, calm: 0, rooms: h.rooms.length, level: this.level };
-    this.doors = new Doors(this); const F = this.doors.by[h.front]; this.front = F; if (h.mood === 'dark') this.power = false; this.out = around(h); { const s = this.out.start; this.me = new Player(this, { x: s.x, y: h.gy, z: s.z, yaw: s.yaw }, o.kit, o.sel); } this.minds = new Minds(this); for (const p of this.people) this.score[p.armed ? 'armed' : 'calm']++; if (o.meter) this.meter = o.meter; this.checkAt = 1; this.lumFn = o.lum || null; this.gear = new Gear(this); this.team = o.team ? new Team(this) : null; this.score.mates = this.team ? 3 : 0; this.side = [this.me, ...(this.team?.list || [])];
+    this.doors = new Doors(this); const F = this.doors.by[h.front]; this.front = F; if (h.mood === 'dark') this.power = false; this.out = around(h); { const s = this.out.start; this.me = new Player(this, { x: s.x, y: h.gy, z: s.z, yaw: s.yaw }, o.kit, o.sel); } this.minds = new Minds(this); for (const p of this.people) this.score[p.armed ? 'armed' : 'calm']++; if (o.meter) this.meter = o.meter; this.checkAt = 1; this.lumFn = o.lum || null; this.gear = new Gear(this); this.team = o.team ? new Team(this) : null; this.score.mates = this.team ? 3 : 0; this.side = [this.me, ...(this.team?.list || [])]; this.late = o.late ? this.backup(o.late === 'sure') : null;
   }
   emit(k, o) { this.ev.push([k, o]); }
   take() { const e = this.ev; this.ev = []; return e; }
@@ -55,7 +55,32 @@ export class Raid {
   }
   hurt(dmg, d, who) { const P = this.me; if (P.dead || this.done || this.god) return; P.hp -= dmg; this.score.hurt += Math.min(dmg, 100); P.healAt = this.time + 6; this.emit('hurt', { dmg, dir: d, who }); P.kx += (this.rand() - 0.5) * 0.06; P.ky += (this.rand() - 0.3) * 0.05; if (P.hp <= 0) { P.hp = 0; P.dead = true; this.emit('dead', { who }); this.end(false); } }
   noticeEnd() { this.check(); }
-  left() { return this.people.filter((p) => p.armed && !p.dead && !p.tied && !p.over).length; }
+  here() { return this.people.filter((p) => p.armed && !p.dead && !p.tied && !p.over).length; }
+  left() { return this.here() + (this.late?.list.length || 0); }
+  // ---- more of them, from outside
+  // In most raids a few more armed men turn up once you are well inside, sometimes in two groups. Until then only this list knows them.
+  backup(sure) {
+    const h = this.h, R = this.rand, F = this.front, big = !!h.big; if (!sure && R() > (big ? 0.65 : 0.9)) return null; const group = () => 2 + (R() < 0.3 && this.L.extra ? 1 : 0) + (big ? 1 : 0), groups = [group()], list = []; if (R() < (big ? 0.25 : 0.45)) groups.push(group() - (big ? 1 : 0)); const n = groups.reduce((a, b) => a + b); for (let i = 0; i < n; i++) { const p = this.minds.make({ id: h.people.length + i, kind: 'armed', role: 'guard', room: this.roomOf({ x: F.x, y: 0, z: 0.3 }), f: 0, x: F.x, y: h.gy, z: -2, yaw: 0, pose: 'walk', gun: R() < 0.55 ? 'rifle' : 'pistol', nerve: 0.5 + R() * 0.5, fake: R() < 0.1 }); p.away = p.yard = true; p.mode = 'hunt'; p.seek = true; list.push(p); }
+    return { list, groups, when: Math.floor(this.score.armed / 3), at: 0, from: 0, told: 0 };
+  }
+  // Room for somebody to stand here, outside.
+  open(x, z) { const g = this.h.gy, Y = this.out.yard; if (x < Y.x0 + 0.2 || x > Y.x1 - 0.2 || z < Y.z0 + 0.1) return false; let ok = true; this.world.near(x - 0.27, g + 0.35, z - 0.27, x + 0.27, g + 1.7, Math.min(z + 0.27, -0.33), () => { ok = false; }); return ok; }
+  // From a place outside to just behind the front door, straight or round one corner.
+  approach(x, z, y = this.h.gy, sure = false) {
+    const F = this.front, g = this.h.gy, tail = [[F.x, -0.02, -0.45], [F.x, 0, 0.12], [F.x, 0, 0.6]]; if (z > -1) return [[x, y, z], ...tail.filter((t) => t[2] > z + 0.05)]; const free = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.15); for (let i = 1; i <= n; i++) if (!this.open(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return false; return true; }, e = [F.x, -0.95];
+    for (const via of [null, [F.x, z], [x, -0.95], [F.x, Math.min(z, -2.2)], [(x + F.x) / 2, Math.max(this.out.yard.z0 + 0.4, z - 1.2)]]) { const L = via ? [[x, z], via, e] : [[x, z], e]; if (L.slice(1).every((b, i) => free(L[i], b))) return [[x, y, z], ...L.slice(1).map(([a, b]) => [a, g, b]), ...tail]; } return sure ? [[x, y, z], [F.x, g, -0.95], ...tail] : null;
+  }
+  // Where the next one comes from: as far off as he can be, and never where you would see him appear.
+  corner(wait) {
+    const F = this.front, Y = this.out.yard, g = this.h.gy, P = this.me, H = P.head(), A = P.aim(); let best = null;
+    for (let t = 0; t < 40; t++) { const x = F.x + (this.rand() < 0.5 ? -1 : 1) * (1.2 + this.rand() * 6.8), z = Y.z0 + 0.2 + this.rand() * (-1.0 - Y.z0 - 0.2); if (!this.open(x, z) || this.people.some((p) => p.yard && !p.dead && Math.hypot(p.x - x, p.z - z) < 0.7)) continue; const dx = x - H[0], dz = z - H[2], d = Math.hypot(dx, dz), seen = [0.3, 1.0, 1.6].some((y) => this.clear(...H, x, g + y, z)), back = (dx * A[0] + dz * A[2]) / d < 0.2; if (seen && !(wait > 8 && back) && wait < 14) continue; const way = this.approach(x, z); if (!way) continue; const s = Math.min(6, Math.abs(x - F.x)) + d * 0.1 - (seen ? 9 : 0); if (!best || s > best.s) best = { s, way }; }
+    return best?.way;
+  }
+  reinforce() {
+    const L = this.late, P = this.me; if (!L?.list.length || this.entered === undefined) return;
+    if (!L.at) { const n = this.here(), t = this.time - Math.max(this.entered, L.from); if ((P.z < 0.5 && t < 30) || (this.front.locked && !this.front.off) || n > L.when || t < (n ? 20 : 6)) return; L.at = this.time + 7 + this.rand() * 4; L.group = L.groups.shift(); this.score.late = (this.score.late || 0) + 1; this.emit('late', { again: L.told++ > 0, kind: this.h.yard === 'lane' ? 'lane' : this.h.flat ? 'stairs' : 'car', x: this.front.x, y: this.h.gy, z: this.out.yard.z0 - 3 }); return; }
+    if (this.time < L.at) return; const way = this.corner(this.time - L.at); if (!way) return; const p = L.list.shift(); [p.x, p.y, p.z] = way[0]; p.away = false; p.path = way; p.pi = 1; p.gait = 'run'; p.known = { x: P.x, y: P.y, z: P.z, t: this.time, sure: 0.4 }; p.yaw = Math.atan2(way[1][0] - p.x, way[1][2] - p.z); this.people.push(p); this.score.armed++; L.at = this.time + 0.5 + this.rand() * 0.8; if (!--L.group) { L.at = 0; L.from = this.time; L.when = 1; }
+  }
   // Nobody tells you how many are left. When only one or two are and you have not met anyone for a while, they come looking for you.
   come() {
     const P = this.me, L = this.people.filter((p) => p.armed && !p.dead && !p.tied && !p.over), all = !this.roomsLeft().length, h = P.head(); let met = false, came = false;
@@ -68,7 +93,7 @@ export class Raid {
   step(dt, I) {
     this.dt = dt; this.time += dt; this.me.step(dt, I); this.doors.step(dt); this.gear.step(dt); this.team?.step(dt); const M = this.minds; M.hunting = 0; for (const p of this.people) if (p.mode === 'hunt') M.hunting++; for (const p of this.people) M.step(p, dt); const P = this.me; if (this.entered === undefined && (P.z > 0.1 || this.loud)) { this.entered = this.time; this.emit('entered', {}); }
     // rooms count as checked once you have looked into the middle of them
-    this.checkAt -= dt; if (this.checkAt <= 0) { this.checkAt = 0.25; if (!this.done && !P.dead) this.come(); const [hx, hy, hz] = P.head(), at = this.roomOf(P); if (at >= 0) this.mark(at); for (const q of this.h.rooms) { if (this.seen.has(q.id) || Math.abs(q.y - P.y) > 1) continue; const cx = (q.in.x0 + q.in.x1) / 2, cz = (q.in.z0 + q.in.z1) / 2, d = Math.hypot(cx - hx, cz - hz), [ax, , az] = P.aim(); if (d < 5 && (ax * (cx - hx) + az * (cz - hz)) / d > 0.6 && this.clear(hx, hy, hz, cx, q.y + 1.5, cz)) this.mark(q.id); } if (!this.done && !P.dead && this.left() === 0) { this.clearAt = this.clearAt ?? this.time + 0.8; if (this.time > this.clearAt) this.end(true); } else this.clearAt = undefined; }
+    this.checkAt -= dt; if (this.checkAt <= 0) { this.checkAt = 0.25; if (!this.done && !P.dead) { this.come(); this.reinforce(); } const [hx, hy, hz] = P.head(), at = this.roomOf(P); if (at >= 0) this.mark(at); for (const q of this.h.rooms) { if (this.seen.has(q.id) || Math.abs(q.y - P.y) > 1) continue; const cx = (q.in.x0 + q.in.x1) / 2, cz = (q.in.z0 + q.in.z1) / 2, d = Math.hypot(cx - hx, cz - hz), [ax, , az] = P.aim(); if (d < 5 && (ax * (cx - hx) + az * (cz - hz)) / d > 0.6 && this.clear(hx, hy, hz, cx, q.y + 1.5, cz)) this.mark(q.id); } if (!this.done && !P.dead && this.left() === 0) { this.clearAt = this.clearAt ?? this.time + 0.8; if (this.time > this.clearAt) this.end(true); } else this.clearAt = undefined; }
   }
   mark(id) { if (!this.seen.has(id)) { this.seen.add(id); this.emit('room', { id }); } }
 }
