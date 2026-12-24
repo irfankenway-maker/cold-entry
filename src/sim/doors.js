@@ -9,9 +9,12 @@ export class Doors {
   // Which side of the wall a point is on: 1 = the side the door opens into.
   side(D, x, z) { return (x - D.x) * D.ox + (z - D.z) * D.oz >= 0 ? 1 : -1; }
   gap(D, x, z) { return Math.hypot(x - D.x, z - D.z); }
-  open(D, speed = 2.1, who) { if (D.locked) return false; if (D.d.open < 0.02) this.r.emit('door', { D, kind: 'open', who }); D.want = WIDE; D.speed = speed; return true; }
+  // A chair wedged under the handle holds a door shut from outside. From inside it is simply pulled away, and enough kicks break it loose.
+  stuck(D, who) { if (!D.block) return false; const P = who === 'me' ? this.r.me : who; if (P && this.side(D, P.x, P.z) > 0) { this.loose(D, 0); return false; } return true; }
+  loose(D, force = 1) { if (!D.block) return; D.block = null; this.r.emit('unwedged', { D, force }); }
+  open(D, speed = 2.1, who) { if (D.locked) return false; if (this.stuck(D, who)) { D.tried = 1; if (this.r.time > (D.rattle || 0)) { D.rattle = this.r.time + 0.8; this.r.emit('door', { D, kind: 'stuck', who }); this.r.noise(D.x, D.y + 1, D.z, 4, 'door', who); } return false; } if (D.d.open < 0.02) this.r.emit('door', { D, kind: 'open', who }); D.want = WIDE; D.speed = speed; return true; }
   shut(D, speed = 2.3, who) { D.want = 0; D.speed = speed; this.r.emit('door', { D, kind: 'close', who }); }
-  kick(D, who) { const was = D.d.open; D.locked = false; D.broken = D.broken || was < 0.05; D.want = null; D.v = 9.5; if (was < 0.05) D.d.open = 0.03; this.r.emit('door', { D, kind: was < 0.05 ? 'burst' : 'kick', who }); this.r.noise(D.x, D.y + 1, D.z, 15, 'kick', who); for (const p of this.r.people) if (Math.abs(p.y - D.y) < 1 && this.side(D, p.x, p.z) > 0 && Math.hypot(p.x - D.hx - D.ox * 0.4 - D.cx * 0.4, p.z - D.hz - D.oz * 0.4 - D.cz * 0.4) < 0.95) p.stun = Math.max(p.stun || 0, 1.1); }
+  kick(D, who) { const was = D.d.open; if (this.stuck(D, who)) { D.tried = 1; if (--D.block.n > 0) { this.r.emit('door', { D, kind: 'stuck', kick: 1, who }); this.r.noise(D.x, D.y + 1, D.z, 15, 'kick', who); this.r.tricks?.rammed(D, who); return false; } this.loose(D); } D.locked = false; D.broken = D.broken || was < 0.05; D.want = null; D.v = 9.5; if (was < 0.05) D.d.open = 0.03; this.r.emit('door', { D, kind: was < 0.05 ? 'burst' : 'kick', who }); this.r.noise(D.x, D.y + 1, D.z, 15, 'kick', who); for (const p of this.r.people) if (Math.abs(p.y - D.y) < 1 && this.side(D, p.x, p.z) > 0 && Math.hypot(p.x - D.hx - D.ox * 0.4 - D.cx * 0.4, p.z - D.hz - D.oz * 0.4 - D.cz * 0.4) < 0.95) p.stun = Math.max(p.stun || 0, 1.1); }
   // A shotgun against the lock: the bolt goes and the door swings in a little.
   blast(D, who) { D.hits = (D.hits || 0) + 1; if (D.hits < 3 || !D.locked) return; D.locked = false; D.broken = true; D.want = null; D.d.open = Math.max(D.d.open, 0.03); D.v = 2.4; this.r.emit('door', { D, kind: 'lock', who }); }
   step(dt) {
