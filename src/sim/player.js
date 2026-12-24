@@ -39,7 +39,7 @@ export class Player {
     // recoil settles
     { const f = Math.exp(-dt * 7.5); this.kx *= f; this.ky *= f; this.heat = Math.max(0, this.heat - dt * 3.2); }
     if (I.light) { const k = this.nvg ? 'ir' : 'torch'; if (this.nvg ? this.G.laser : this.G.lamp) { this[k] = !this[k]; r.emit('switch', { on: this[k] }); } else r.emit('none', { k: 'light' }); } if (I.nvg) { this.nvg = !this.nvg; r.emit('nvg', { on: this.nvg }); }
-    this.gun(dt, I); this.hands(dt, I); this.throwing(dt, I); if (I.shout) r.shout();
+    this.gun(dt, I); this.hands(dt, I); this.throwing(dt, I); if (I.shout) r.shout(); const O = r.team?.orders; this.point = I.tell && O?.ready ? O.look() : null; if (I.give && O) O.give(I.give);
     const H = r.L.heal; if (this.hp < H && r.time > this.healAt) this.hp = Math.min(H, this.hp + dt * 7);
   }
   // Is there a little air around your head? Closer than this and the picture would cut into the wall.

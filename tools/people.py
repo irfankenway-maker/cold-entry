@@ -22,7 +22,7 @@ LOOKS = {
  'c2': L('male', .8, dict(caucasian=1), .35, .7, .4, 'old_caucasian_male', 'male_casualsuit03', 'shoes03', 'short01', 'blue', 'eyebrow007', 14, tall=1.74, top=(.42, .5, .62), leg=(.42, .39, .33), shirt=(.62, .72, .86), hairc=(1.5, 1.5, 1.55)),
  's1': L('male', .15, dict(african=1), .85, .5, .55, 'young_african_male', 'male_casualsuit02', 'shoes02', None, 'brown', 'eyebrow009', 41, tall=1.82, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.2, .195, .13), web=(.15, .155, .1), pad=(.1, .1, .07), glove=(.16, .14, .1))),
  's2': L('male', .3, dict(caucasian=1), .78, .55, .6, 'middleage_caucasian_male', 'male_casualsuit02', 'shoes02', None, 'blue', 'eyebrow010', 52, tall=1.86, mask=True, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.22, .2, .14), web=(.24, .195, .13), pad=(.13, .115, .08), glove=(.05, .05, .052))),
- 's3': L('female', .25, dict(caucasian=.7, asian=.3), .7, .5, .55, 'young_caucasian_female', 'male_casualsuit02', 'shoes02', None, 'green', 'eyebrow002', 63, tall=1.74, mask=True, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.19, .19, .13), web=(.1, .105, .085), pad=(.08, .08, .065), glove=(.11, .1, .075))),
+ 's3': L('male', .42, dict(caucasian=.85, asian=.15), .8, .45, .5, 'middleage_caucasian_male', 'male_casualsuit02', 'shoes02', None, 'green', 'eyebrow008', 63, tall=1.79, mask=True, top=(.2, .195, .13), leg=(.2, .195, .13), kit=dict(camo=(.19, .19, .13), web=(.1, .105, .085), pad=(.08, .08, .065), glove=(.11, .1, .075))),
  'c3': L('female', .5, dict(african=1), .45, .65, .4, 'middleage_african_female', 'female_casualsuit01', 'shoes04', 'bob02', 'brown', 'eyebrow003', 27, tall=1.65, top=(.36, .3, .16), leg=(.2, .21, .24), hairc=(.3, .27, .27)),
 }
 def tile(tex, n, k):

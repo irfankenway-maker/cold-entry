@@ -57,7 +57,7 @@ void main() {
 export const LIGHT = /* glsl */ `
 struct Spot { vec3 p, d, c; vec4 k; };
 uniform vec3 uSpP, uSpD, uSpC; uniform vec4 uSpK; uniform mat4 uSpM; uniform sampler2DShadow uShadow; uniform float uShT;
-uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform float uTime, uNvg; uniform vec3 uAmb;
+uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform int uCn; uniform vec4 uCp[4], uCb[4]; uniform float uTime, uNvg; uniform vec3 uAmb;
 float cone(float c) { float r = acos(clamp(c, -1., 1.)) / uSpK.x; float hot = exp(-r * r * uSpK.z), spill = smoothstep(1., .9, r) * (.075 + .05 * smoothstep(.35, .95, r)); return hot * (.94 + .06 * sin(r * 21.)) * smoothstep(1., .8, r) + spill; }
 float shade(vec3 w, vec3 n) { vec4 q = uSpM * vec4(w + n * (.006 + .0075 * distance(w, uSpP)), 1.); vec3 s = q.xyz / q.w * .5 + .5; if (q.w <= 0. || s.z > 1.) return 1.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; vec2 e = vec2(cos(a), sin(a)) * uShT * 1.6; s.z -= .0004; float r = texture(uShadow, s + vec3(e, 0.)) + texture(uShadow, s - vec3(e, 0.)) + texture(uShadow, s + vec3(-e.y, e.x, 0.) * .6) + texture(uShadow, s - vec3(-e.y, e.x, 0.) * .6); return r * .25; }
 float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l); float nh = max(dot(n, h), 0.), nv = max(dot(n, v), 1e-3), lh = max(dot(l, h), .05), a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (12.566 * d * d) / max(lh * lh * (a + .5), .02) * nl; }
@@ -144,6 +144,8 @@ void main() {
       vec3 e = uSpC * s; col += df * e * nl; sp += e * F0 * ggx(N, V, l, max(a, .02), nl) * 3.14; } }
     for (int i = 0; i < 3; i++) { vec3 q = uVp[i] - vW; float e2 = dot(q, q); q *= inversesqrt(e2); float f = (max(dot(N, q), 0.) * .75 + .25) * max(dot(-q, uVn[i]) * .8 + .2, 0.) / (e2 + .45); col += (df + F0 * .3) * uVc[i] * f * ao; }
   }
+  // chem lights: small, green, and only inside their own room
+  for (int i = 0; i < uCn; i++) { vec4 q = uCp[i], b = uCb[i]; vec3 l = q.xyz - vW; float d2 = dot(l, l); if (d2 > 14. || vW.x < b.x || vW.x > b.y || vW.z < b.z || vW.z > b.w) continue; l *= inversesqrt(d2); col += df * vec3(.16, 1., .2) * q.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .05) * smoothstep(14., 5., d2); }
   if (uFlC.x > 0.) { vec3 l = uFlP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float nl = max(dot(N, l), 0.), k = 1. / (d2 + .15) * smoothstep(9., 3., sqrt(d2)); col += df * uFlC * (nl * .85 + .15) * k; sp += uFlC * k * F0 * ggx(N, V, l, max(a, .04), nl) * 3.14; }
 #ifndef ROOM
   sp *= .35 + .65 * nv;

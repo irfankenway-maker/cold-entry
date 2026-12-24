@@ -1,23 +1,25 @@
 // Flashbangs and door charges: throwing, bouncing, going off, and what that does to everyone near.
 import { clamp } from './rules.js';
 export class Gear {
-  constructor(r) { this.r = r; this.live = []; this.n = 0; }
+  constructor(r) { this.r = r; this.live = []; this.n = 0; this.chems = []; this.lit = new Set(); }
+  // A chem light on the floor of a cleared room, so everybody can see it has been done. One for each room people would count.
+  chem(m, to) { const r = this.r, P = m || r.me, at = to ?? r.roomOf(P); if (at < 0) return false; const q = r.h.rooms[at], k = q.of ?? q.id; if (this.lit.has(k)) return false; this.lit.add(k); const s = Math.sin(P.yaw), c = Math.cos(P.yaw), y = P.y + 1.02; let v = [s * 1.1, 0.4, c * 1.1]; if (to !== undefined) { const i = q.in, dx = (i.x0 + i.x1) / 2 - P.x, dz = (i.z0 + i.z1) / 2 - P.z; v = [dx / 0.75, 2.2, dz / 0.75]; } this.add([P.x + s * 0.25, y, P.z + c * 0.25], v, P, 1e9, 1); const o = this.live[this.live.length - 1]; o.room = at; this.chems.push(o); return true; }
   // From a hand, in the direction you look.
   toss(o, dir, vel = [0, 0], who = 'me') { const v = 8.6; this.add(o, [dir[0] * v + vel[0], dir[1] * v + 1.5, dir[2] * v + vel[1]], who, 1.45); }
   // A teammate's underarm throw at a place.
   lob(m, o, t) { const d = Math.hypot(t[0] - o[0], t[2] - o[2]), T = clamp(d / 5.5, 0.32, 0.8), g = 9.8; this.add(o, [(t[0] - o[0]) / T, (t[1] - o[1]) / T + 0.5 * g * T, (t[2] - o[2]) / T], m, 1.2); }
-  add(o, v, who, fuse) { const q = { id: ++this.n, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], fuse, who, rest: 0, spin: 0 }; this.live.push(q); this.r.emit('throw', { q, who }); }
+  add(o, v, who, fuse, chem = 0) { const q = { id: ++this.n, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], fuse, who, rest: 0, spin: 0, chem, yaw: this.r.rand() * 6.28 }; this.live.push(q); this.r.emit(chem ? 'chem' : 'throw', { q, who }); }
   step(dt) {
     const r = this.r; for (const q of this.live) {
       q.fuse -= dt; if (!q.rest) {
         q.vy -= 9.8 * dt; let left = dt; for (let k = 0; k < 3 && left > 1e-5; k++) {
           const s = Math.hypot(q.vx, q.vy, q.vz); if (s < 1e-3) break; const dx = q.vx / s || 1e-9, dy = q.vy / s || 1e-9, dz = q.vz / s || 1e-9, L = s * left + 0.035, w = r.world.ray(q.x, q.y, q.z, dx, dy, dz, L, (b) => b.rail || b.gone), D = r.doors.ray(q.x, q.y, q.z, dx, dy, dz, L); const h = w && (!D || w.t < D.t) ? w : D; if (!h) { q.x += q.vx * left; q.y += q.vy * left; q.z += q.vz * left; break; }
           const m = Math.max(0, h.t - 0.036); q.x += dx * m; q.y += dy * m; q.z += dz * m; left -= m / s; const n = h.n, vn = q.vx * n[0] + q.vy * n[1] + q.vz * n[2], soft = h.b?.mat === 'cloth' ? 0.12 : 0.36; if (h.b?.mat === 'glass' && h.b.window !== undefined && s > 5) { r.emit('hit', { at: [q.x, q.y, q.z], n, mat: 'glass', b: h.b, pow: 0.6 }); q.x += dx * 0.09; q.y += dy * 0.09; q.z += dz * 0.09; continue; }
-          for (const [i, k2] of [[0, 'vx'], [1, 'vy'], [2, 'vz']]) q[k2] = (q[k2] - n[i] * vn) * 0.74 - n[i] * vn * soft; if (Math.abs(vn) > 0.7) { r.emit('clink', { x: q.x, y: q.y, z: q.z, v: Math.abs(vn) }); r.noise(q.x, q.y, q.z, 3.5, 'step', 'me'); } if (n[1] > 0.7 && Math.hypot(q.vx, q.vy, q.vz) < 0.5) { q.rest = 1; q.vx = q.vy = q.vz = 0; break; }
+          for (const [i, k2] of [[0, 'vx'], [1, 'vy'], [2, 'vz']]) q[k2] = (q[k2] - n[i] * vn) * 0.74 - n[i] * vn * soft; if (Math.abs(vn) > 0.7) { r.emit('clink', { x: q.x, y: q.y, z: q.z, v: Math.abs(vn) * (q.chem ? 0.25 : 1) }); if (!q.chem) r.noise(q.x, q.y, q.z, 3.5, 'step', 'me'); } if (n[1] > 0.7 && Math.hypot(q.vx, q.vy, q.vz) < 0.5) { q.rest = 1; q.vx = q.vy = q.vz = 0; break; }
         }
         q.spin += dt * Math.hypot(q.vx, q.vz) * 9;
       }
-      if (q.fuse <= 0) { q.done = true; this.bang(q); }
+      if (q.chem) { if (q.rest || (q.age = (q.age || 0) + dt) > 6) q.done = q.rest = 1; } else if (q.fuse <= 0) { q.done = true; this.bang(q); }
     }
     if (this.live.some((q) => q.done)) this.live = this.live.filter((q) => !q.done);
   }
