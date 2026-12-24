@@ -8,6 +8,8 @@ export class Weather {
     if (!this.S.bolts) return; if ((this.next -= dt) <= 0) { this.strike(); this.next = 15 + this.dice() * 19; } let c = 0;
     for (const q of this.L) { const was = q.t; q.t += dt; if (was < 0 && q.t >= 0) this.r.emit('thunder', { v: q.v, long: q.long }); if (q.t > 0) c = Math.max(c, Math.min(1, q.t / 0.12, (q.long - q.t) / 0.9) * (0.7 + 0.3 * q.v)); } if (this.L.length && this.L[0].t > this.L[0].long) this.L.shift(); this.cover = Math.max(0, c);
   }
+  // How well somebody out there can be made out from d metres away: as well as you see them.
+  dim(d) { return Math.exp(-2 * this.S.mist * Math.max(0, d - this.S.from)); }
   // How much of a noise is left for somebody listening.
   hush(kind) { return (['boom', 'gun'].includes(kind) ? 1 : ['shot', 'glass', 'shout'].includes(kind) ? 0.5 + 0.5 * this.S.hush : this.S.hush) * (1 - (kind === 'boom' ? 0.35 : 0.78) * this.cover); }
 }
