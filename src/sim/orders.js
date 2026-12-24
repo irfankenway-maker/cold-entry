@@ -1,7 +1,7 @@
-// What you tell your team to do: watch this, clear that room, a flash there, back to me. Without orders they go on by themselves.
-import { clamp } from './rules.js';
-const far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.5, a.z - b.z), LONG = 75;
-export const KINDS = ['clear', 'cover', 'flash', 'group'];
+// What you tell your team to do: watch this, clear that room, a flash there, back to me, or go ahead of me. Without orders they go on by themselves.
+import { clamp, wrap } from './rules.js';
+const far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.5, a.z - b.z), LONG = 75, LEAD = 90;
+export const KINDS = ['clear', 'cover', 'flash', 'group', 'point'];
 export class Orders {
   constructor(t) { this.t = t; this.r = t.r; this.at = null; this.wait = null; }
   get bangs() { return this.t.left.reduce((n, m) => n + m.flash, 0); }
@@ -12,10 +12,17 @@ export class Orders {
     for (const d of h.doors) { if (d.a < 0 || d.b < 0) continue; const i = d.axis === 'x' ? 0 : 2, u = (d.at - o[i]) / a[i], s = o[2 - i] + a[2 - i] * u, y = o[1] + a[1] * u; if (u > 0.03 && u < t + 0.35 && s > d.s0 - 0.12 && s < d.s1 + 0.12 && y > d.y0 - 0.1 && y < d.y1 + 0.15) L.push({ d, u }); }
     // Close to a doorway counts too: a thumb is not a mouse.
     if (!L.length) { let best = null; for (const d of h.doors) { if (d.a < 0 || d.b < 0 || Math.abs(d.y0 - P.y) > 1.2) continue; const [x, z] = this.t.centre(d), dx = x - o[0], dz = z - o[2], l = Math.hypot(dx, dz), f = Math.hypot(a[0], a[2]) || 1, c = Math.acos(clamp((dx * a[0] + dz * a[2]) / (l * f), -1, 1)); if (l > 9 || l < 0.2 || c > 0.1 + 0.55 / Math.max(l, 0.8) || (best && c >= best.c) || !r.clear(...o, x - (dx / l) * 0.2, d.y0 + 1.5, z - (dz / l) * 0.2)) continue; best = { d, u: l, c }; } if (best) L.push(best); }
+    const near = L.length === 1 && L[0].c !== undefined, up = this.stair(P, o, a, p);
     L.sort((x, y) => x.u - y.u); const S = L.map(({ d }) => { const ax = d.axis === 'x', A = h.rooms[d.a], mid = ax ? (A.in.x0 + A.in.x1) / 2 : (A.in.z0 + A.in.z1) / 2, mine = Math.sign((ax ? o[0] : o[2]) - d.at) === Math.sign(mid - d.at); return { d, q: h.rooms[mine ? d.b : d.a], o: h.rooms[mine ? d.a : d.b] }; }), G = S.find((s) => !r.seen.has(s.q.id)) || S[S.length - 1] || null;
-    return (this.at = { p, n, d: G?.d || null, q: G?.q || null, o: G?.o || null, best: G && !r.seen.has(G.q.id) ? 'clear' : 'cover' });
+    return (this.at = { p, n, d: G?.d || null, q: G?.q || null, o: G?.o || null, up, best: up && (up.sure || near || !G || r.seen.has(G.q.id)) ? 'point' : G && !r.seen.has(G.q.id) ? 'clear' : 'cover' });
   }
-  // ---- giving one. k: clear, cover, flash or group; nothing means what fits the spot
+  // The stairs you look at or stand on: which floor they lead to.
+  stair(P, o, a, p) {
+    const r = this.r, h = r.h, s = h.stair, n = r.nav, FH = h.FH, z = this.t.zone(P); if (h.n < 2 || z === 'out' || z === 'rear') return null; if (z === 'stairs') { const f = clamp(Math.floor((P.y + 0.05) / FH), 0, h.n - 2); return { to: a[2] > 0 ? f + 1 : f, sure: true }; }
+    const on = p[0] > s.x0 - 0.08 && p[0] < s.x1 + 0.08 && p[2] > s.a - 0.15 && p[2] < s.a + s.run + 0.15, y = z * FH; let best = null;
+    for (const [to, m, e] of [[z + 1, n.lo, 1], [z - 1, n.hi, -1]]) { if (to < 0 || to >= h.n) continue; const q = [n.sx, y + (e > 0 ? 1.3 : -0.7), e > 0 ? s.a + s.run * 0.35 : s.a + s.run * 0.65], v = q.map((k, i) => k - o[i]), l = Math.hypot(...v) || 1, c = Math.acos(clamp((v[0] * a[0] + v[1] * a[1] + v[2] * a[2]) / l, -1, 1)), d = Math.hypot(n.sx - P.x, m - P.z), sure = on && (e > 0 ? p[1] > y + 0.12 : p[1] < y - 0.12); if (d > 6 || (!sure && (c > 0.42 || d > 4.5)) || !r.clear(...o, n.sx, y + 1.35, m)) continue; const w = c - (sure ? 2 : 0); if (!best || w < best.w) best = { to, sure, w }; } return best;
+  }
+  // ---- giving one. k: clear, cover, flash, group or point; nothing means what fits the spot
   give(k) {
     if (!this.ready) return false; const r = this.r, t = this.t, S = this.look(); if (k === 'go' || !k) k = S.best; if (k === 'clear' && !S.q) return this.no();
     const P = r.me; r.emit('tell', { k, S }); if (!r.loud) r.noise(P.x, P.y + 1.4, P.z, 2.2, 'step', 'me'); if (k !== 'group' && t.near) { t.near = 0; t.nextJob = Math.min(t.nextJob, r.time + 8); } const m = this[k](S); if (!m) return this.no(k === 'flash' && !this.bangs ? 'nobang' : 'no'); this.last = { k, S, m, at: r.time }; this.reply(m, `ok.${k}`); return true;
@@ -40,12 +47,46 @@ export class Orders {
   }
   // One man for one order: he goes in alone, the others stay with what they are doing.
   clear(S) { const t = this.t, m = this.free(), J = { q: S.q, d: S.d, o: S.o }; if (!m || !t.spots(J)) return null; return this.set(m, { k: 'solo', J, D: J.D, x: J.A[0], y: S.q.y, z: J.A[1] }); }
+  // One man goes ahead of you: up the stairs you look at, into the room you point at, or simply in front of you from then on.
+  point(S) {
+    const t = this.t, r = this.r, was = t.left.find((m) => m.order?.k === 'point' || m.order?.lead), m = was || this.free(); if (!m) return null; const k = S.up && S.best === 'point' ? S.up : null;
+    if (!k && S.q && !r.seen.has(S.q.id)) { const J = { q: S.q, d: S.d, o: S.o }; if (t.spots(J)) return this.set(m, { k: 'solo', J, D: J.D, x: J.A[0], y: S.q.y, z: J.A[1], lead: 1 }); }
+    this.ahead(m); if (k && !this.climb(m, k.to)) { this.done(m); return null; } return m;
+  }
+  ahead(m) { const a = this.r.me.aim(); return this.set(m, { k: 'point', step: 'lead', x: m.x, y: m.y, z: m.z, h: Math.atan2(a[0], a[2]), till: this.r.time + LEAD, next: 0 }); }
+  // To the other end of the stairs, and a place there that leaves room for you.
+  climb(m, to) {
+    const r = this.r, t = this.t, n = r.nav, O = m.order, down = to * r.h.FH < m.y - 0.3, z0 = down ? n.lo : n.hi, y = to * r.h.FH, g = n.ok[to]; let best = null; for (let i = 0; i < 120; i++) { const c = i * 2.399, d = 0.7 + 1.9 * Math.sqrt(i / 120), x = n.sx + Math.sin(c) * d, z = z0 + Math.cos(c) * d; if (x < 0.25 || z < 0.25 || x > r.h.W - 0.25 || z > r.h.D - 0.25 || g[n.at(x, z)] !== 1 || !r.clear(n.sx, y + 1.4, z0, x, y + 1.4, z)) continue; const s = Math.abs(d - 1.35); if (!best || s < best.s) best = { s, x, z }; }
+    if (!best) return false; Object.assign(O, { up: { to, down }, x: best.x, y, z: best.z, said: 0, off: 0, till: r.time + LEAD }); return t.go(m, best.x, y, best.z, r.loud ? 1.9 : 1.45);
+  }
+  lead(m, O, dt) {
+    const r = this.r, t = this.t, P = r.me, n = r.nav, FH = r.h.FH, zp = t.zone(P), zm = t.zone(m), d = Math.hypot(P.x - m.x, P.z - m.z), v = Math.hypot(P.vx || 0, P.vz || 0), a = P.aim(), calm = r.time - t.hot > 3;
+    if (r.time > O.till && calm && !O.up) { this.done(m, 'behind'); return; }
+    if (O.up) {
+      const U = O.up; if (m.path) { const e = U.down ? n.lo : n.hi, on = zm === 'stairs'; m.gaze = Math.hypot(n.sx - m.x, e - m.z) > 0.7 ? Math.atan2(n.sx - m.x, e + (U.down ? -0.6 : 0.6) - m.z) : m.dir; m.tilt = on ? clamp(Math.atan2(U.to * FH + (U.down ? 0.9 : 1.2) - (m.y + 1.5), Math.max(0.8, Math.abs(e - m.z))), -0.6, 0.6) : 0; return; }
+      if (Math.hypot(O.x - m.x, O.z - m.z) + Math.abs(O.y - m.y) > 0.35) { if (r.time > O.re) { O.re = r.time + 0.9; if (++O.tries > 7 || !t.go(m, O.x, O.y, O.z, 1.45)) { if (O.tries > 7) this.done(m, 'no'); } } return; }
+      O.tries = 0; O.t = (O.t || 0) + dt; t.cover(m); if (!O.said && O.t > 0.9) { O.said = 1; t.say(m, U.down ? 'low' : 'top', 1, { now: 1 }); }
+      if (zp === U.to) { O.up = null; O.t = 0; O.next = r.time + 0.6; O.h = Math.atan2(a[0], a[2]); O.till = r.time + LEAD; } else if (typeof zp === 'number' && Math.hypot(P.x - n.sx, P.z - (U.down ? n.hi : n.lo)) > 4.5) { O.off += dt; if (O.off > 5) { O.up = null; O.t = 0; O.next = 0; } } else O.off = 0; return;
+    }
+    if (zp === 'stairs' && zm !== 'stairs') { const f = clamp(Math.floor((P.y + 0.05) / FH), 0, r.h.n - 2), to = a[2] > 0 ? f + 1 : f; if (to !== zm && this.climb(m, to)) return; }
+    if (typeof zp !== 'number') { if (!m.path) t.cover(m); return; }
+    // You are walking: where to decides which way is ahead. While you stand still he stays where he is.
+    if (v > 0.5) { const w = Math.atan2(P.vx, P.vz); O.h += wrap(w - O.h) * Math.min(1, dt * 3); O.go = (O.go || 0) + dt; } else O.go = 0;
+    if (O.go > 0.25 && O.go < 9) { const S = this.stair(P, P.head(), a, [0, -9, 0]); if (S && Math.abs(wrap(Math.atan2(a[0], a[2]) - Math.atan2(P.vx, P.vz))) < 0.5) { const e = S.to > zp ? n.lo : n.hi, l = Math.hypot(n.sx - P.x, e - P.z); if (l < 1.9 && Math.abs(wrap(Math.atan2(n.sx - P.x, e - P.z) - O.h)) < 0.5 && this.climb(m, S.to)) return; } }
+    if (r.time > O.next && (O.go > 0.25 || !O.first || d > 5 || zm !== zp)) { O.next = r.time + 0.45; O.first = 1; const s = this.front(m, O.h, zp); if (s && Math.hypot(s.x - O.x, s.z - O.z) > 0.5) { O.x = s.x; O.y = P.y; O.z = s.z; t.go(m, s.x, s.y, s.z, clamp(v + 0.9, 1.5, 3.4)); } else if (!s && d > 4.5 && !m.path) t.go(m, P.x, P.y, P.z, 2.4); }
+    if (m.path) { const q = m.path[Math.min(m.pi + 1, m.path.length - 1)]; m.gaze = Math.abs(wrap(m.dir - O.h)) < 1 ? O.h : Math.hypot(q[0] - m.x, q[2] - m.z) > 0.2 ? Math.atan2(q[0] - m.x, q[2] - m.z) : m.dir; } else m.gaze = O.h + Math.sin(r.time * 0.8 + m.i) * 0.45; m.tilt = 0;
+  }
+  // A free place about three metres ahead of you that you can see.
+  front(m, h, f) {
+    const r = this.r, P = r.me, n = r.nav, g = n.ok[f], y = f * r.h.FH, [ox, oy, oz] = P.head(); let best = null; for (const d of [3.4, 2.8, 2.2, 1.6, 1.1]) for (const b of [0, 0.2, -0.2, 0.45, -0.45, 0.75, -0.75]) { const x = P.x + Math.sin(h + b) * d, z = P.z + Math.cos(h + b) * d; if (x < 0.25 || z < 0.25 || x > r.h.W - 0.25 || z > r.h.D - 0.25 || g[n.at(x, z)] !== 1 || !r.clear(ox, oy, oz, x, y + 1.2, z)) continue; const s = Math.abs(d - 2.8) + Math.abs(b) * 1.6 + Math.hypot(x - m.x, z - m.z) * 0.08; if (!best || s < best.s) best = { s, x, y, z }; } return best;
+  }
   group() { const t = this.t; t.near = this.r.time + 40; if (t.job) t.drop(20); t.nextJob = this.r.time + 40; for (const m of t.left) { m.order = null; m.task = null; m.path = null; m.kneel = 0; } return this.near(t.left); }
   // ---- doing them
   step() { const w = this.wait; if (w && this.r.time > w.at) { this.wait = null; this.t.say(w.m.out ? this.near(this.t.left) : w.m, w.k, 0.2, { now: 1 }); } }
-  done(m, k) { m.order = null; m.lost = 1; m.goal = null; if (k) this.t.say(m, k, 0.5, { now: 1 }); }
+  done(m, k) { const lead = m.order?.lead && k?.startsWith('clear'); m.order = null; m.lost = 1; m.goal = null; if (k) this.t.say(m, k, 0.5, { now: 1 }); if (lead) this.ahead(m); }
   run(m, dt) {
     const r = this.r, t = this.t, O = m.order, d = Math.hypot(m.x - O.x, m.z - O.z) + Math.abs(m.y - O.y), turn = (p) => { m.gaze = Math.atan2(p[0] - m.x, p[2] - m.z); m.tilt = Math.atan2(p[1] - (m.y + 1.5), Math.max(0.6, Math.hypot(p[0] - m.x, p[2] - m.z))); };
+    if (O.k === 'point') { this.lead(m, O, dt); return; }
     if (!O.step) { if (d > 0.3) { if (!m.path && r.time > O.re) { O.re = r.time + 0.9; if (++O.tries > 7 || !t.go(m, O.x, O.y, O.z, 2.3)) { if (O.tries > 7 || O.k !== 'cover') { this.done(m, 'no'); return; } } } if (m.path) { const q = m.path[Math.min(m.pi + 1, m.path.length - 1)]; m.gaze = O.k === 'cover' && d < 1.2 ? Math.atan2(O.p[0] - m.x, O.p[2] - m.z) : Math.hypot(q[0] - m.x, q[2] - m.z) > 0.2 ? Math.atan2(q[0] - m.x, q[2] - m.z) : m.dir; m.tilt = 0; } return; } m.path = null; O.step = 'there'; O.t = 0; O.tries = 0; if (O.k === 'cover') t.say(m, 'set', 3, { now: 1 }); }
     if (d > 0.75 && O.k === 'cover') { O.step = null; return; } O.t += dt; const next = (s) => { O.step = s; O.t = 0; }, D = O.D, open = !D || D.off || D.d.open > 0.7;
     if (O.k === 'cover') { turn(O.p); m.gaze += Math.sin(r.time * 0.9 + m.i) * 0.03; if (this.over(O, m)) this.done(m, 'relief'); return; }

@@ -15,7 +15,7 @@ for f in sorted(glob.glob(f'{W}/people/*.npz')):
     if f: B = bytearray()
     for g in '01': mesh(k+g, z['i'+g], f, p=z['p'+g], nrm=z['n'+g], u=z['u'+g].clip(0, 1), b=z['b'+g], w=z['w'+g])
     if f: os.makedirs(f'{OUT}/data/people', exist_ok=True); open(f'{OUT}/data/people/{k}.bin', 'wb').write(B); B = main
-for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('battle', None), ('varga', None), ('bullpup', None), ('auto12', None), ('heavy', None), ('wasp', None), ('falk5', None), ('falk7', None), ('singa', None), ('falk41', None), ('remora', None), ('halberd', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip')), ('goal', ('bomb', 'book', 'papers', 'phone', 'case', 'cold', 'drive', 'plate'))):
+for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('battle', None), ('varga', None), ('bullpup', None), ('auto12', None), ('heavy', None), ('wasp', None), ('falk5', None), ('falk7', None), ('singa', None), ('falk41', None), ('remora', None), ('halberd', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip')), ('goal', ('bomb', 'book', 'papers', 'phone', 'case', 'cold', 'drive', 'plate')), ('extra', ('fuse', 'cover', 'lever'))):
     z = np.load(f'{W}/gun/{f}.npz')
     for n in names or sorted({a[:-2] for a in z.files}): mesh(n if names else f'{f}.{n}', z[n+'_i'], p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
 z = np.load(f'{W}/arms/arms.npz'); J['arms'] = {}
