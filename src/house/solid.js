@@ -10,7 +10,7 @@ export function solids(h) {
     box(s, w.s1 + e, y0, y1);
   }
   const { W, D, FH, H, n, stair: st } = h;
-  add(-0.3, -0.4, -0.3, W + 0.3, 0, D + 0.3, 'floor', { floor: 0 });
+  add(-0.3, -0.4, -0.3, W + 0.3, 0, D + 0.3, 'floor', { floor: 0 }); for (const x of [-0.3, W]) for (const z of [-0.3, D]) add(x, -0.28, z, x + 0.3, (n - 1) * FH + H, z + 0.3, 'brick'); // the corners, where two outside walls meet
   for (let f = 1; f < n; f++) { const w = h.wells.find((q) => q.f === f), a = f * FH - (FH - H), b = f * FH, o = { floor: f }; add(-0.3, a, -0.3, W + 0.3, b, w.z0, 'floor', o); add(-0.3, a, w.z1, W + 0.3, b, D + 0.3, 'floor', o); add(-0.3, a, w.z0, w.x0, b, w.z1, 'floor', o); add(w.x1, a, w.z0, W + 0.3, b, w.z1, 'floor', o); }
   add(-0.3, (n - 1) * FH + H, -0.3, W + 0.3, (n - 1) * FH + H + 0.3, D + 0.3, 'floor', { floor: n });
   for (let f = 0; f < n - 1; f++) for (let i = 0; i < st.risers - 1; i++) { const y = f * FH + (i + 1) * st.rise, z = st.a + i * st.going; add(st.x0, f === 0 ? f * FH : Math.max(f * FH, y - 0.34), z, st.x1, y, z + st.going, 'stairs', { step: 1 }); }
@@ -20,7 +20,7 @@ export function solids(h) {
   const MAT = { toilet: 'tile', basin: 'tile', bath: 'tile', fridge: 'metal', stove: 'metal', washer: 'metal', radiator: 'metal', tv: 'glass', mirror: 'glass' }, SOFT = /^(sofa|arm|bed|day|ottoman|pillows|trash)/;
   for (const i of h.items) if (!['thin', 'small'].includes(i.form) || i.k === 'wallunit' || i.k === 'tv') for (const b of i.boxes) add(...b, MAT[i.k] || (SOFT.test(i.k) ? 'cloth' : 'wood'), { item: i.id });
   // Outside: doorstep, pavement and road.
-  for (const b of around(h).boxes) add(...b); const d = h.doors[h.front]; if (!h.sg) { add(d.s0 - 0.25, -0.35, -0.95, d.s1 + 0.25, -0.17, -0.3, 'stone', { out: 1, step: 1 }); add(d.s0 - 0.25, -0.17, -0.62, d.s1 + 0.25, -0.02, -0.3, 'stone', { out: 1, step: 1 }); } add(d.s0, -0.02, -0.3, d.s1, 0, 0, 'stone', { step: 1 });
+  for (const b of around(h).boxes) add(...b); const d = h.doors[h.front]; if (!h.sg && !h.flat) { add(d.s0 - 0.25, -0.35, -0.95, d.s1 + 0.25, -0.17, -0.3, 'stone', { out: 1, step: 1 }); add(d.s0 - 0.25, -0.17, -0.62, d.s1 + 0.25, -0.02, -0.3, 'stone', { out: 1, step: 1 }); } add(d.s0, -0.02, -0.3, d.s1, 0, 0, 'stone', { step: 1 });
   return B;
 }
 // A coarse grid so a ray or a body only meets the boxes near it.

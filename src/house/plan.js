@@ -5,6 +5,8 @@ import { populate } from './people.js';
 import { T, EXT, H, FH, RISERS, GOING, RUN, STAIR_W, SW, DW, DH } from './size.js';
 import { daylight } from './hours.js';
 import { MAKE, PLACES, isFlat, placeOf } from './places.js';
+import { LANDS, YARDS } from './world.js';
+import { dress } from './dress.js';
 export { T, EXT, H, FH, RISERS, GOING, RUN, STAIR_W, SW };
 
 function cellsFor(f, n, W, D, a, e, r) {
@@ -144,25 +146,34 @@ function mirror(h) {
   for (const i of h.items) { i.x = W - i.x; i.r = -i.r; fx(i.foot); for (const b of i.boxes) { const t = b[0]; b[0] = W - b[3]; b[3] = W - t; } }
   for (const l of h.lamps) l.x = W - l.x; for (const p of h.people) { p.x = W - p.x; p.yaw = -p.yaw; }
 }
-// ---- Homes in Singapore
+// ---- Homes in Singapore, and everywhere else in places.js
 const TILES = ['tile_a', 'tile_c', 'terrazzo', 'pavement', 'pavement'], WHITES = [[0.8, 0.79, 0.75], [0.76, 0.77, 0.74], [0.8, 0.76, 0.68], [0.72, 0.76, 0.76]], ACCENT = [[0.56, 0.68, 0.6], [0.62, 0.7, 0.76], [0.76, 0.62, 0.52], [0.74, 0.7, 0.5], [0.66, 0.6, 0.68]];
 function local(kind, seed, opt, turn = 0) {
-  const r = rng(seed * 7919 + 13 + turn * 104711), p = MAKE[kind](r), { W, D, n } = p, mir = r.chance(0.5), flat = isFlat(kind), S = p.st || { x: -50, a: -50 }, q0 = S.x > 0 ? S.x + T / 2 : S.x;
-  const h = { seed, place: kind, sg: true, flat, big: !!p.big, gy: flat ? -0.02 : -0.15, storey: flat ? r.int(3, 14) : 0, sides: p.sides || { x0: 'party', x1: 'party' }, W, D, n, mir, H, FH, T, EXT, stair: { left: true, x0: q0, x1: q0 + STAIR_W, a: S.a, run: RUN, risers: RISERS, rise: FH / RISERS, going: GOING }, rooms: [], walls: [], doors: [], windows: [], items: [], lamps: [], people: [], wells: [], fans: [] };
+  const land = LANDS[kind], r = rng(seed * 7919 + 13 + turn * 104711), p = MAKE[kind](r), { W, D, n } = p, mir = r.chance(0.5), flat = isFlat(kind), S = p.st || { x: -50, a: -50 }, q0 = S.x > 0 ? S.x + T / 2 : S.x;
+  const h = { seed, place: kind, sg: true, flat, big: !!p.big, gy: flat ? -0.02 : -0.15, storey: flat ? (land ? r.int(1, 5) : r.int(3, 14)) : 0, sides: p.sides || { x0: 'party', x1: 'party' }, W, D, n, mir, H, FH, T, EXT, stair: { left: true, x0: q0, x1: q0 + STAIR_W, a: S.a, run: RUN, risers: RISERS, rise: FH / RISERS, going: GOING }, rooms: [], walls: [], doors: [], windows: [], items: [], lamps: [], people: [], wells: [], fans: [] };
   h.look = { floor: r.pick(TILES), ftint: [0.6, 0.58, 0.54], bed: r.pick(['parquet', 'parquet', 'laminate', 'planks', 'tile_a']), wall: r.pick(WHITES), wet: r.pick(['tile_a', 'tile_b', 'terrazzo', 'tile_a']), frame: r.pick([[0.8, 0.8, 0.78], [0.12, 0.1, 0.085], [0.05, 0.05, 0.052], [0.5, 0.51, 0.52]]), leaf: r.pick(['wood', 'wood', 'white', 'dark']), grille: r.pick([0, 1, 2, 1]), stair: r.pick(['wood', 'stone']), cool: r.chance(0.45) }; if (kind === 'new4') h.look.floor = 'pavement'; h.hallMat = { wall: 'stucco', tint: h.look.wall, floor: h.look.floor, ftint: h.look.ftint };
   h.facade = { brick: 'stucco', paint: r.pick([[0.78, 0.77, 0.72], [0.74, 0.7, 0.6], [0.66, 0.72, 0.7], [0.76, 0.74, 0.74]]), band: r.pick([[0.55, 0.2, 0.14], [0.14, 0.34, 0.42], [0.72, 0.42, 0.12], [0.2, 0.36, 0.24], [0.4, 0.42, 0.46]]), door: r.pick([[0.16, 0.08, 0.04], [0.24, 0.13, 0.07], [0.1, 0.05, 0.03], [0.32, 0.2, 0.11]]), gate: r.int(0, 2) };
+  if (land) { h.land = land; h.yard = YARDS[kind]; h.sg = land === 'slum'; if (!h.sg && !flat) h.gy = -0.35; }
   const id = {}; for (const [k, [type, f, x0, z0, x1, z1, o = {}]] of Object.entries(p.R)) { id[k] = h.rooms.length; h.rooms.push({ id: id[k], f, x0, x1, z0, z1, kind: 'main', type, st: 0, ...o }); }
   for (const q of h.rooms) { const L = h.look, wet = ['bathroom', 'wc'].includes(q.type), cook = ['kitchen', 'utility'].includes(q.type), bed = q.type.startsWith('bedroom') || q.type === 'study'; q.mat = { wall: wet || (cook && r.chance(0.7)) ? 'tile_w' : 'stucco', tint: wet || cook ? [0.8, 0.82, 0.8] : bed && r.chance(0.4) ? r.pick(ACCENT) : L.wall, floor: wet || q.type === 'utility' ? L.wet : q.shelter ? 'tile_c' : bed || (q.f > 0 && q.type !== 'kitchen') ? L.bed : L.floor, ftint: L.ftint }; q.y = q.f * FH; q.h = H; q.in = { x0: q.x0 + (q.x0 > 1e-6 ? T / 2 : 0), x1: q.x1 - (q.x1 < W - 1e-6 ? T / 2 : 0), z0: q.z0 + (q.z0 > 1e-6 ? T / 2 : 0), z1: q.z1 - (q.z1 < D - 1e-6 ? T / 2 : 0) }; q.doors = []; q.windows = []; q.lampIds = []; }
-  build(h); const add = joiner(h, r), again = () => local(kind, seed, opt, turn + 1); for (const w of h.walls) if ((w.a >= 0 && h.rooms[w.a].shelter) || (w.b >= 0 && h.rooms[w.b].shelter)) w.thick = 1;
+  if (land) dress(h, r, (q) => finish(q, r, h)); build(h); const add = joiner(h, r), again = () => local(kind, seed, opt, turn + 1); for (const w of h.walls) if ((w.a >= 0 && h.rooms[w.a].shelter) || (w.b >= 0 && h.rooms[w.b].shelter)) w.thick = 1;
   for (const [a, b, k, at] of p.way) { const w = h.walls.find((v) => (v.a === id[a] && v.b === id[b]) || (v.a === id[b] && v.b === id[a])), d = w && add(w, k, at); if (!d) return again(); if (w.thick) d.steel = 1; }
   const fw = h.walls.find((w) => w.f === 0 && w.axis === 'z' && w.at === 0 && w.b === id[p.front]); h.front = add(fw, 'front', p.at).id;
   for (const w of h.walls) if (w.ext && !w.party) view(h, w, r);
   for (let f = 1; f < n; f++) h.wells.push({ f, x0: h.stair.x0, x1: h.stair.x1, z0: S.a + 0.02, z1: S.a + RUN });
-  settle(h); furnish(h, r); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time); if (mir) mirror(h); return h;
+  settle(h); furnish(h, r); if (land && !['stove', 'toilet'].every((k) => h.items.some((i) => i.k === k))) return again(); populate(h, r, { ...opt, big: p.big, few: (p.more || 0) + ({ flat3: -1, flat5: 1, maison: 1, terrace: 1, semi: 1, bungalow: 1, trailer: -1, ranch: 1, suburb: 1 }[kind] || 0) }); mood(h, opt.mood); daylight(h, opt.time); if (mir) mirror(h); return h;
+}
+// Windows in America, Britain and the slums: sash windows one or two to a wall, or small holes with bars. Returns true when it has dealt with the wall.
+function glass(h, w, q, r) {
+  if (h.flat && w.at === 0 && w.axis === 'z' && w.f === 0) return false; const slum = h.land === 'slum', wet = ['bathroom', 'wc'].includes(q.type), small = wet || ['utility', 'garage', 'hall'].includes(q.type), len = w.s1 - w.s0, ww = slum ? (wet ? 0.45 : r.range(0.6, 0.95)) : small ? 0.62 : r.range(0.9, 1.15); if (slum && r.chance(w.at === 0 && w.axis === 'z' ? 0.15 : 0.35)) return true;
+  const y0 = w.f * h.FH + (wet ? 1.45 : small ? 1.25 : slum ? 1.02 : 0.82), y1 = w.f * h.FH + (slum ? (wet ? 1.95 : 1.95) : 2.2), k = !small && !slum && len > 4.4 ? 2 : 1;
+  for (let i = 0; i < k; i++) { let c = w.s0 + (len * (i + 1)) / (k + 1), ok = false; for (const t of [0, -0.7, 0.7, -1.2, 1.2, -1.7, 1.7]) { const x = c + t; if (x - ww / 2 > w.s0 + 0.25 && x + ww / 2 < w.s1 - 0.25 && !w.holes.some((o) => x - ww / 2 < o.s1 + 0.3 && x + ww / 2 > o.s0 - 0.3)) { c = x; ok = true; break; } } if (!ok) continue;
+    const v = r(), drape = wet ? 'frost' : slum ? (v < 0.6 ? 'open' : 'shut') : small ? (v < 0.5 ? 'blind' : 'open') : v < 0.4 ? 'open' : v < 0.7 ? 'blind' : 'shut', win = { id: h.windows.length, axis: w.axis, at: w.at, s0: c - ww / 2, s1: c + ww / 2, y0, y1, f: w.f, room: q.id, a: w.a, b: w.b, drape, slats: r.range(0.35, 1) }; h.windows.push(win); q.windows.push(win.id); w.holes.push({ s0: win.s0, s1: win.s1, y0, y1, window: win.id }); }
+  return true;
 }
 // One window in the widest free part of an outside wall. Flats look onto the corridor in front, so those are smaller and mostly covered.
 function view(h, w, r) {
-  const q = h.rooms[w.a < 0 ? w.b : w.a]; if (q.shelter || (q.type === 'storage')) return; const cor = h.flat && w.at === 0 && w.axis === 'z' && w.f === 0, wet = ['bathroom', 'wc'].includes(q.type), H1 = [...w.holes].sort((a, b) => a.s0 - b.s0); let a = w.s0, best = [0, 0]; for (const o of [...H1.map((k) => [k.s0, k.s1]), [w.s1, w.s1]]) { if (o[0] - a > best[1] - best[0]) best = [a, o[0]]; a = o[1]; }
+  const q = h.rooms[w.a < 0 ? w.b : w.a]; if (q.shelter || (q.type === 'storage') || (q.type === 'garage' && w.at === 0) || (h.land && glass(h, w, q, r))) return; const cor = h.flat && w.at === 0 && w.axis === 'z' && w.f === 0, wet = ['bathroom', 'wc'].includes(q.type), H1 = [...w.holes].sort((a, b) => a.s0 - b.s0); let a = w.s0, best = [0, 0]; for (const o of [...H1.map((k) => [k.s0, k.s1]), [w.s1, w.s1]]) { if (o[0] - a > best[1] - best[0]) best = [a, o[0]]; a = o[1]; }
   const [y0, y1, most] = wet ? [1.55, 2.2, 0.65] : q.type === 'utility' ? [1.05, 2.25, 1.3] : q.type === 'kitchen' ? [1.12, 2.2, 1.5] : cor ? [1.05, 2.2, 1.5] : q.type === 'living' || q.type === 'dining' ? [0.72, 2.3, 2.5] : q.type === 'hall' ? [0.95, 2.2, 0.9] : [h.look.grille ? 0.86 : 0.7, 2.25, 1.9], ww = Math.min(most, best[1] - best[0] - 0.56); if (ww < 0.5) return;
   const c = (best[0] + best[1]) / 2, v = r(), drape = wet ? 'frost' : ['utility', 'kitchen', 'hall'].includes(q.type) ? (cor ? 'frost' : v < 0.7 ? 'open' : 'blind') : cor ? (v < 0.55 ? 'shut' : 'blind') : v < 0.42 ? 'open' : v < 0.62 ? 'blind' : 'shut';
   const win = { id: h.windows.length, axis: w.axis, at: w.at, s0: c - ww / 2, s1: c + ww / 2, y0: w.f * FH + y0, y1: w.f * FH + y1, f: w.f, room: q.id, a: w.a, b: w.b, drape, slats: cor ? 1 : r.range(0.35, 1) }; h.windows.push(win); q.windows.push(win.id); w.holes.push({ s0: win.s0, s1: win.s1, y0: win.y0, y1: win.y1, window: win.id });

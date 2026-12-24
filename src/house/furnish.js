@@ -6,7 +6,7 @@ export function furnish(house, r) { for (const q of house.rooms) new Room(house,
 
 class Room {
   constructor(house, q, r) {
-    this.h = house; this.q = q; this.r = r; this.i = q.in; this.used = []; this.thin = []; this.items = [];
+    this.h = house; this.q = q; this.r = r; this.plain = house.sg || !!house.land; this.i = q.in; this.used = []; this.thin = []; this.items = [];
     this.keep = q.doors.map((id) => { const d = house.doors[id], g = 0.92, m = 0.08; return d.axis === 'x' ? (Math.abs(d.at - this.i.x0) < 0.2 ? { x0: this.i.x0, x1: this.i.x0 + g, z0: d.s0 - m, z1: d.s1 + m, side: 'x0' } : { x0: this.i.x1 - g, x1: this.i.x1, z0: d.s0 - m, z1: d.s1 + m, side: 'x1' }) : Math.abs(d.at - this.i.z0) < 0.2 ? { x0: d.s0 - m, x1: d.s1 + m, z0: this.i.z0, z1: this.i.z0 + g, side: 'z0' } : { x0: d.s0 - m, x1: d.s1 + m, z0: this.i.z1 - g, z1: this.i.z1, side: 'z1' }; });
     this.wins = q.windows.map((id) => { const w = house.windows[id]; return { side: w.axis === 'x' ? (Math.abs(w.at - this.i.x0) < 0.3 ? 'x0' : 'x1') : Math.abs(w.at - this.i.z0) < 0.3 ? 'z0' : 'z1', s0: w.s0 - 0.12, s1: w.s1 + 0.12, w }; });
   }
@@ -60,11 +60,11 @@ class Room {
   fill() {
     const { q, r } = this, t = q.type, w = this.i.x1 - this.i.x0, d = this.i.z1 - this.i.z0, big = w * d > 13;
     if (this[t]) this[t](w, d, big); if (this.h.big) this.more(t, w, d, w * d);
-    for (const win of this.wins) if (!this.h.sg && win.w.y0 - q.y < 1 && r.chance(0.55)) this.hang('radiator', win.side, (win.s0 + win.s1) / 2, 0.12);
-    if (!['bathroom', 'wc', 'utility', 'storage', 'kitchen'].includes(t)) for (let i = 0, n = r.int(1, 3); i < n; i++) this.picture();
+    for (const win of this.wins) if (!this.h.sg && this.h.land !== 'us' && win.w.y0 - q.y < 1 && r.chance(0.55)) this.hang('radiator', win.side, (win.s0 + win.s1) / 2, 0.12);
+    if (!['bathroom', 'wc', 'utility', 'storage', 'kitchen', 'garage'].includes(t)) for (let i = 0, n = r.int(1, 3); i < n; i++) this.picture();
     // Lamps. Most of the house sleeps; a few rooms are still lit.
     const cx = (this.i.x0 + this.i.x1) / 2, cz = (this.i.z0 + this.i.z1) / 2, wet = ['bathroom', 'wc', 'kitchen', 'utility'].includes(t), hall = t === 'hall';
-    const sg = this.h.sg, fan = sg && ['living', 'dining', 'bedroom', 'bedroom_s', 'study'].includes(t) && Math.min(w, d) > 2.3 && r.chance(t === 'dining' || t === 'study' ? 0.4 : 0.85), off = fan ? 0.95 : 0, st = this.h.stair, lx = q.st ? (sg ? (st.x1 + this.i.x1) / 2 : 1.45) : cx + (w > d ? off : 0), lz = q.st ? (q.f === 0 ? this.i.z0 + (sg ? 0.7 : 1.2) : st.a - 0.5) : cz + (w > d ? 0 : off), low = sg || wet || hall || r.chance(0.3), k = low ? 'lamp_flush' : 'lamp_ceiling', hang = low ? 0.11 : 0.7;
+    const sg = this.h.sg, fan = sg && ['living', 'dining', 'bedroom', 'bedroom_s', 'study'].includes(t) && Math.min(w, d) > 2.3 && r.chance(t === 'dining' || t === 'study' ? 0.4 : 0.85), off = fan ? 0.95 : 0, st = this.h.stair, lx = q.st ? (this.plain ? (st.x1 + this.i.x1) / 2 : 1.45) : cx + (w > d ? off : 0), lz = q.st ? (q.f === 0 ? this.i.z0 + (this.plain ? 0.7 : 1.2) : st.a - 0.5) : cz + (w > d ? 0 : off), low = sg || wet || hall || r.chance(0.3), k = low ? 'lamp_flush' : 'lamp_ceiling', hang = low ? 0.11 : 0.7;
     this.add(k, lx, lz, 0, q.h - hang); const main = this.lamp(k, lx, q.y + q.h - (low ? 0.14 : 0.55), lz, { main: true, rad: low ? 0.12 : 0.15, power: low ? 1.0 : 1.15, color: sg ? (this.h.look.cool || wet ? [1, 0.9, 0.74] : [1, 0.74, 0.46]) : wet ? [1, 0.8, 0.56] : [1, 0.64, 0.33] }); if (fan) this.h.fans.push({ room: q.id, x: cx - (w > d ? off * 0.55 : 0), y: q.y + q.h, z: cz - (w > d ? 0 : off * 0.55), kind: this.h.seed % 3, on: r.chance(0.5), a: r.range(0, 6) });
     const v = r(); main.on = hall ? v < ({ block: 0.75, hotel: 0.85, mansion: 0.5 }[this.h.place] || 0.3) : v < 0.24; for (const id of q.lampIds) { const l = this.h.lamps[id]; if (l !== main) l.on = !main.on && r.chance(0.42); }
     for (const it of this.items) { it.id = this.h.items.length; this.h.items.push(it); }
@@ -108,7 +108,7 @@ class Room {
   }
   kitchen(w, d, big) {
     const r = this.r, sides = SIDES.filter((s) => this.len(s) > 2.5).sort((a, b) => this.score(b) - this.score(a)); let run = null;
-    for (const least of this.h.sg ? [2.3, 1.55] : [2.3]) for (const s of sides) if ((run = run || this.units(s, least))) break;
+    for (const least of this.plain ? [2.3, 1.55] : [2.3]) for (const s of sides) if ((run = run || this.units(s, least))) break;
     if (!run) for (const k of ['stove', 'sink', 'counter', 'fridge']) this.wall(k);
     if (big) { const cx = (this.i.x0 + this.i.x1) / 2, cz = (this.i.z0 + this.i.z1) / 2; for (let i = 0; i < 6; i++) { const t = this.spot('round_table', cx + r.range(-0.9, 0.9), cz + r.range(-0.9, 0.9)); if (!t) continue; for (const [dx, dz, a] of [[0, 0.75, Math.PI], [0, -0.75, 0], [0.75, 0, -Math.PI / 2], [-0.75, 0, Math.PI / 2]]) if (r.chance(0.75)) this.spot('wood_chair', t.x + dx, t.z + dz, a); this.on(t, r.pick(['bowl', 'teaset', 'bottles'])); break; } }
     if (r.chance(0.4)) this.wall('trash', { at: 'end' });
@@ -121,7 +121,7 @@ class Room {
     const order = [...cells, ...Array(Math.max(0, Math.min(n, 5))).fill('counter')]; r.shuffle(order); const wi = order.indexOf('counter'); if (wi >= 0 && r.chance(0.7)) order[wi] = 'washer'; if (fr) r.chance(0.5) ? order.push('fridge') : order.unshift('fridge');
     let s = best[0] + 0.01; const made = [];
     for (const k of order) { const c = CATALOG[k], f = this.foot(k, side, s + c.w / 2); s += c.w; if (!this.free(f) || (k === 'fridge' && this.wins.some((v) => v.side === side && s - c.w < v.s1 && s > v.s0))) continue; const it = this.add(k, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, ROT[side]); it.side = side; it.s = s - c.w / 2; if (!this.passable()) { this.drop(it); continue; } made.push(it); }
-    if (this.h.sg && !made.some((o) => o.k === 'stove')) { for (const o of made) this.drop(o); return null; }
+    if (this.plain && !made.some((o) => o.k === 'stove')) { for (const o of made) this.drop(o); return null; }
     for (const it of made) { if (it.k !== 'fridge') this.hang('wallunit', side, it.s, 1.42); if (it.k === 'counter' || it.k === 'washer') { if (r.chance(0.75)) this.on(it, r.pick(['microwave', 'kettle', 'board', 'cans', 'bowl', 'plant_c']), 0, -0.05, 0.9); } if (it.k === 'stove' && r.chance(0.6)) this.on(it, 'pot', 0.12, 0.1); }
     return made.length ? made : null;
   }
@@ -136,10 +136,15 @@ class Room {
     const r = this.r, t = this.wall('desk', { front: 0.7 }); if (t) { this.on(t, 'laptop', r.range(-0.15, 0.15), 0.02); this.tableLamp(t, -0.52, -0.05, 'lamp_desk'); const f = [Math.sin(t.r), Math.cos(t.r)]; this.spot('wood_chair', t.x + f[0] * 0.62, t.z + f[1] * 0.62, t.r + Math.PI); }
     if (!small) { for (let i = 0; i < 2; i++) { const b = this.wall(r.pick(['bookshelf', 'shelf', 'drawers'])); if (b && b.k !== 'drawers') this.shelve(b); } this.wall('box', { at: 'end' }); if (r.chance(0.5)) this.floorLamp(); if (r.chance(0.4)) this.wall('daybed'); }
   }
+  // A car if it fits, tools and boxes along the walls.
+  garage(w, d) {
+    const r = this.r, i = this.i, turn = w > d + 1 ? Math.PI / 2 : 0; if (r.chance(0.75)) for (const [dx, dz] of [[0, 0], [0.5, 0], [-0.5, 0], [0.8, 0.2], [-0.8, 0.2], [0.9, -0.3], [-0.9, -0.3]]) if (this.spot('car', (i.x0 + i.x1) / 2 + dx, (i.z0 + i.z1) / 2 + dz, turn + (r.chance(0.5) ? Math.PI : 0))) break;
+    for (const k of r.shuffle(['shelf', 'shelf', 'desk', 'box', 'box', 'ladder', 'drawers', 'fridge', 'trash', 'box', 'suitcase', 'box'])) { const o = this.wall(k, { at: r.chance(0.5) ? 'end' : undefined }); if (o && k === 'box' && r.chance(0.5)) this.on(o, 'box', 0.02, 0.02); if (o && k === 'desk') this.on(o, r.pick(['boombox', 'cans', 'bottles']), 0.2, 0); if (o && k === 'shelf') this.on(o, r.pick(['cans', 'bottles', 'basket']), 0, 0, 1.0); }
+  }
   storage() { const r = this.r; for (const k of r.shuffle(['shelf', 'box', 'box', 'suitcase', 'ladder', 'box', 'stool', 'trash', 'wardrobe_s'])) { const o = this.wall(k, { at: r.chance(0.6) ? 'end' : undefined }); if (o && k === 'box' && r.chance(0.4)) this.on(o, 'box', 0.02, 0.02); } }
   utility() { this.wall('washer', { at: 'end' }); if (this.h.sg) { this.rack(); if (this.r.chance(0.6)) this.wall('basket_l', { at: 'end' }); this.wall('trash', { at: 'end' }); return; } this.wall('shelf'); this.wall('box', { at: 'end' }); this.wall('trash', { at: 'end' }); }
   // Clothes drying under the ceiling.
   rack() { const i = this.i, w = i.x1 - i.x0, d = i.z1 - i.z0; this.add(w > d ? 'rack' : 'rack', (i.x0 + i.x1) / 2, (i.z0 + i.z1) / 2, w > d ? 0 : Math.PI / 2, 1.86); }
-  bathroom() { const r = this.r; if (this.h.sg && !(this.q.tub && r.chance(0.6))) { this.wall('toilet', { front: 0.35 }); const b = this.wall('basin', { front: 0.3 }); if (b) this.hang('mirror', b.side, b.s, 1.15); for (const s of r.shuffle([...SIDES])) { const lo = (s[0] === 'z' ? this.i.x0 : this.i.z0) + 0.3, hi = (s[0] === 'z' ? this.i.x1 : this.i.z1) - 0.3; if (this.hang('shower', s, r.chance(0.5) ? lo : hi, 0.85) || this.hang('shower', s, r.range(lo, hi), 0.85)) break; } return; } this.wall('bath', { at: 'end' }) || this.wall('bath'); this.wall('toilet', { front: 0.4 }); const b = this.wall('basin', { front: 0.4 }); if (b) this.hang('mirror', b.side, b.s, 1.15); if (r.chance(0.5)) this.wall('washer', { at: 'end' }); if (r.chance(0.4)) this.wall('stool', { at: 'end' }); }
+  bathroom() { const r = this.r; if (this.h.land && !this.h.sg) { const b0 = this.wall('bath', { at: 'end' }) || this.wall('bath'); if (!this.wall('toilet', { front: 0.35 }) && !this.wall('toilet', { front: 0.2 }) && b0) { this.drop(b0); this.wall('toilet', { front: 0.3 }); } const b = this.wall('basin', { front: 0.35 }); if (b) this.hang('mirror', b.side, b.s, 1.15); if (r.chance(0.4)) this.wall('basket_l', { at: 'end' }); return; } if (this.h.sg && !(this.q.tub && r.chance(0.6))) { this.wall('toilet', { front: 0.35 }); const b = this.wall('basin', { front: 0.3 }); if (b) this.hang('mirror', b.side, b.s, 1.15); for (const s of r.shuffle([...SIDES])) { const lo = (s[0] === 'z' ? this.i.x0 : this.i.z0) + 0.3, hi = (s[0] === 'z' ? this.i.x1 : this.i.z1) - 0.3; if (this.hang('shower', s, r.chance(0.5) ? lo : hi, 0.85) || this.hang('shower', s, r.range(lo, hi), 0.85)) break; } return; } this.wall('bath', { at: 'end' }) || this.wall('bath'); this.wall('toilet', { front: 0.4 }); const b = this.wall('basin', { front: 0.4 }); if (b) this.hang('mirror', b.side, b.s, 1.15); if (r.chance(0.5)) this.wall('washer', { at: 'end' }); if (r.chance(0.4)) this.wall('stool', { at: 'end' }); }
   wc() { this.wall('toilet', { front: 0.4, at: 'mid' }) || this.wall('toilet', { front: 0.3 }); const b = this.wall('basin', { front: 0.3 }); if (b) this.hang('mirror', b.side, b.s, 1.15); }
 }

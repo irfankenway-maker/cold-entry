@@ -1,25 +1,28 @@
 // Homes in Singapore: how the rooms of each kind lie. Streets and corridors are in front (z = 0), windows look out at the back. No drawing here.
 import { RUN, SW } from './size.js';
 import { LARGE } from './large.js';
+import { WORLD } from './world.js';
 // A seed says which kind it is: below 100000 a townhouse, then one hundred thousand for each kind.
-export const KINDS = ['town', 'flat3', 'flat4', 'flat5', 'new4', 'maison', 'terrace', 'semi', 'bungalow', 'block', 'hotel', 'mansion'];
+export const KINDS = ['town', 'flat3', 'flat4', 'flat5', 'new4', 'maison', 'terrace', 'semi', 'bungalow', 'block', 'hotel', 'mansion', 'ranch', 'suburb', 'trailer', 'shotgun', 'twoup', 'semiuk', 'council', 'shanty', 'stack'];
 export const placeOf = (seed) => (seed >= 1e5 ? KINDS[Math.floor(seed / 1e5)] : 0) || 'town';
 export const PLACES = {
-  town: { name: 'Townhouse', short: 'Townhouse', group: 'town', size: '8 to 17 rooms' },
+  town: { name: 'Victorian townhouse', short: 'Townhouse', group: 'uk', size: '8 to 17 rooms' }, twoup: { name: 'Small terraced house', short: 'Two-up two-down', group: 'uk', size: '11 or 15 rooms' }, semiuk: { name: 'Semi-detached house', short: '1930s semi', group: 'uk', size: '12 rooms' }, council: { name: 'Council flat', short: 'Council flat', group: 'uk', size: '9 rooms' },
+  ranch: { name: 'Ranch house', short: 'Ranch house', group: 'us', size: '11 rooms' }, suburb: { name: 'Two-storey house', short: 'Two-storey house', group: 'us', size: '15 rooms' }, trailer: { name: 'Mobile home', short: 'Trailer', group: 'us', size: '7 or 8 rooms' }, shotgun: { name: 'Shotgun house', short: 'Shotgun house', group: 'us', size: '6 or 12 rooms' },
+  shanty: { name: 'Shacks on a lane', short: 'Shacks on a lane', group: 'slum', size: '9 or 10 rooms' }, stack: { name: 'Stacked rooms', short: 'Stacked rooms', group: 'slum', size: '14 rooms' },
   flat3: { name: 'Three-room HDB flat', short: 'Three-room flat', group: 'hdb', size: '8 rooms' }, flat4: { name: 'Four-room HDB flat', short: 'Four-room flat', group: 'hdb', size: '11 rooms' }, flat5: { name: 'Five-room HDB flat', short: 'Five-room flat', group: 'hdb', size: '13 rooms' }, new4: { name: 'New HDB flat', short: 'New flat', group: 'hdb', size: '10 or 11 rooms' }, maison: { name: 'HDB maisonette', short: 'Maisonette', group: 'hdb', size: '13 rooms' },
   terrace: { name: 'Terrace house', short: 'Terrace house', group: 'landed', size: '12 to 17 rooms' }, semi: { name: 'Semi-detached house', short: 'Semi-D', group: 'landed', size: '13 to 18 rooms' }, bungalow: { name: 'Bungalow', short: 'Bungalow', group: 'landed', size: '18 rooms' },
   block: { name: 'Apartment block', short: 'Apartment block', group: 'large', size: '15 rooms' }, hotel: { name: 'Hotel', short: 'Hotel', group: 'large', size: '15 rooms' }, mansion: { name: 'Mansion', short: 'Mansion', group: 'large', size: '14 rooms' },
 };
 // The categories on the page where you choose a map (src/maps.js). You can wish for a category or for one kind.
-export const CATS = [{ id: 'large', name: 'Large buildings', any: 'Any large building' }, { id: 'hdb', name: 'HDB flats', any: 'Any HDB flat' }, { id: 'landed', name: 'Landed homes', any: 'Any landed home' }, { id: 'town', name: 'Townhouses' }].map((c) => ({ ...c, kinds: KINDS.filter((k) => PLACES[k].group === c.id) }));
+export const CATS = [{ id: 'us', name: 'American homes', any: 'Any American home' }, { id: 'uk', name: 'British homes', any: 'Any British home' }, { id: 'slum', name: 'Slums', any: 'Any slum' }, { id: 'large', name: 'Large buildings', any: 'Any large building' }, { id: 'hdb', name: 'HDB flats', any: 'Any HDB flat' }, { id: 'landed', name: 'Landed homes', any: 'Any landed home' }].map((c) => ({ ...c, kinds: KINDS.filter((k) => PLACES[k].group === c.id) }));
 // The numbers on the door, the gate and the block opposite. The address uses the same ones.
 export const unitOf = (s) => 100 + ((s * 7) % 180), numberOf = (s) => 2 + ((s * 3) % 90), blockOf = (s) => 100 + (s % 397);
-// Kinds to pick from for what the player asked for; a third of them are large.
-const POOL = { hdb: ['flat3', 'flat4', 'flat4', 'flat5', 'new4', 'new4', 'maison'], landed: ['terrace', 'semi', 'bungalow'], town: ['town'], large: ['block', 'hotel', 'mansion'] }, SMALL = ['town', 'town', 'flat4', 'flat5', 'new4', 'terrace'], ALL = ['town', 'town', 'town', 'flat3', 'flat4', 'flat5', 'new4', 'new4', 'maison', 'maison', 'terrace', 'terrace', 'semi', 'semi', 'bungalow', 'bungalow', 'block', 'block', 'block', 'hotel', 'hotel', 'hotel', 'mansion', 'mansion', 'mansion'];
+// Kinds to pick from for what the player asked for: homes come up more often than large buildings.
+const POOL = { hdb: ['flat3', 'flat4', 'flat4', 'flat5', 'new4', 'new4', 'maison'], landed: ['terrace', 'semi', 'bungalow'], us: ['ranch', 'suburb', 'suburb', 'trailer', 'shotgun', 'shotgun'], uk: ['town', 'twoup', 'semiuk', 'council'], slum: ['shanty', 'shanty', 'stack'], large: ['block', 'hotel', 'mansion'] }, SMALL = ['town', 'town', 'flat4', 'flat5', 'new4', 'terrace', 'ranch', 'trailer', 'twoup', 'shanty'], ALL = [...['ranch', 'suburb', 'trailer', 'shotgun', 'twoup', 'semiuk', 'council', 'shanty', 'stack'].flatMap((k) => [k, k]), 'town', 'town', 'shanty', 'flat3', 'flat4', 'flat5', 'new4', 'new4', 'maison', 'maison', 'terrace', 'terrace', 'semi', 'semi', 'bungalow', 'bungalow', 'block', 'block', 'block', 'hotel', 'hotel', 'hotel', 'mansion', 'mansion', 'mansion'];
 export const pool = (wish, small) => POOL[wish] || (KINDS.includes(wish) ? [wish] : small ? SMALL : ALL);
 // What is written over the door of a hotel, and the name of a block.
 export const nameOf = (s) => ['SEROJA', 'KENARI', 'MERANTI', 'CEMPAKA', 'ORKID', 'TEMBUSU', 'KEMUNING', 'MERBAH'][(s * 5) % 8];
-export const isFlat = (k) => PLACES[k]?.group === 'hdb';
+export const isFlat = (k) => PLACES[k]?.group === 'hdb' || k === 'council';
 const PASS = 1.36, BACK = 1.36, HL = PASS + RUN + BACK; // passage, landing behind the stairs, and the whole stair hall
 // Each gives rooms by name: [type, floor, x0, z0, x1, z1, extras], the ways between them [from, to, 'door' | 'arch' | 'wide', where it may be], and where you come in.
 export const MAKE = {
@@ -43,7 +46,7 @@ export const MAKE = {
       hall1: ['hall', 1, 0, 0, SW, e, { st: 1 }], bed: ['bedroom', 1, SW, 0, W, m], bath: ['bathroom', 1, SW, m, x, e], ensuite: ['bathroom', 1, x, m, W, e], pass: ['hall', 1, 0, e, g, e + PASS], bed2: ['bedroom_s', 1, 0, e + PASS, g, D], bed3: ['bedroom', 1, g, e, W, D] };
     return { W, D, n: 2, R, st: { x: 0, a: PASS }, way: [['living', 'hall', 'wide', [0, PASS + 0.3]], ['living', 'kitchen', 'arch'], ['kitchen', 'wc', 'door'], ['kitchen', 'store', 'door'], ['kitchen', 'yard', 'door'], ['hall1', 'bed', 'door'], ['hall1', 'bath', 'door'], ['bed', 'ensuite', 'door'], ['hall1', 'pass', 'arch'], ['pass', 'bed2', 'door'], ['pass', 'bed3', 'door']], front: 'living' };
   },
-  ...LARGE,
+  ...LARGE, ...WORLD,
   terrace: (r) => landed(r, r.range(6.2, 6.8), r.chance(0.45) ? 3 : 2, { x0: 'party', x1: 'party' }), semi: (r) => landed(r, r.range(7.8, 8.8), r.chance(0.35) ? 3 : 2, { x0: 'party', x1: 'open' }),
   // Stands by itself: rooms on both sides of the stairs.
   bungalow(r) {

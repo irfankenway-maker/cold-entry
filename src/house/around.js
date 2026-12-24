@@ -1,9 +1,10 @@
 // What lies outside the front door: where you start, where your team lines up, what is solid out there, its lamps and its flat pieces. No drawing here.
 import { HOURS, skyLamp } from './hours.js';
+import { plot, lane } from './yards.js';
 const memo = new WeakMap();
 export function around(h) { let A = memo.get(h); if (!A) memo.set(h, (A = make(h))); return A; }
 function make(h) {
-  const d = h.doors[h.front], x = (d.s0 + d.s1) / 2, w = (d.s1 - d.s0) / 2, A = { x, w, ...(h.flat ? corridor(h, x, w) : h.sg ? porch(h, x, w) : street(h, x, w)) }, k = HOURS[h.time || 'night'].lamps; A.lamps = A.lamps.map((l) => (l.k === 'moon' ? skyLamp(h, l) : k === 1 ? l : { ...l, power: l.power * k })); return A; // by day the street lamps are off and the sun takes the place of the moon
+  const d = h.doors[h.front], x = (d.s0 + d.s1) / 2, w = (d.s1 - d.s0) / 2, A = { x, w, ...(h.flat ? corridor(h, x, w) : h.yard === 'lane' ? lane(h, x, w, far(h)) : h.yard && h.yard !== 'street' ? plot(h, x, w, far(h)) : h.sg ? porch(h, x, w) : street(h, x, w)) }, k = HOURS[h.time || 'night'].lamps; A.lamps = A.lamps.map((l) => (l.k === 'moon' ? skyLamp(h, l) : k === 1 ? l : { ...l, power: l.power * k })); return A; // by day the street lamps are off and the sun takes the place of the moon
 }
 const chart = (part, o, U, V, w, d, n, mat, tint, per) => ({ part, o, U, V, w, h: d, n, mat, tint, per }), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 // Little squares high in the air, one for each way a wall can face: everything far away takes its night light from them.
@@ -22,7 +23,7 @@ export const RAIL = 1.06, OUT = -1.95;
 function corridor(h, x, w) {
   const X0 = -6.5, X1 = h.W + 6.5, g = h.gy, s = h.mir ? 1 : -1, P = h.facade.paint, L = X1 - X0; // s: the side the stairs and lifts are on, where you come from
   return {
-    X0, X1, s, top: h.H, charts: [...far(h), chart('pavement', [X0, g, OUT], X, Z, L, -h.EXT - OUT, [0, 1, 0], 'pavement', null, 4), chart('front', [X0, g, -h.EXT], X, Y, L, h.H - g, [0, 0, -1], 'stucco', P, 4), chart('soffit', [X0, h.H, OUT], X, Z, L, -h.EXT - OUT, [0, -1, 0], 'stucco', [0.8, 0.8, 0.78], 4), chart('parapet', [X0, g, OUT], X, Y, L, RAIL - g, [0, 0, 1], 'stucco', P, 4)],
+    X0, X1, s, top: h.H, charts: [...far(h), chart('pavement', [X0, g, OUT], X, Z, L, -h.EXT - OUT, [0, 1, 0], 'pavement', null, 4), chart('front', [X0, g, -h.EXT], X, Y, L, h.H - g, [0, 0, -1], h.land ? h.facade.brick : 'stucco', h.land ? [0.75, 0.73, 0.68] : P, 4), chart('soffit', [X0, h.H, OUT], X, Z, L, -h.EXT - OUT, [0, -1, 0], 'stucco', [0.8, 0.8, 0.78], 4), chart('parapet', [X0, g, OUT], X, Y, L, RAIL - g, [0, 0, 1], 'stucco', P, 4)],
     lamps: [...[3.1, -3.4].map((k) => ({ k: 'tube', x: x + s * k, y: h.H - 0.13, z: -1.12, rad: 0.2, power: 1.25, color: [1, 0.88, 0.68], on: true, out: true })), { k: 'moon', x: h.W / 2 - 18, y: 40, z: h.D + 44, rad: 2, power: 230, color: [0.55, 0.7, 1], on: true, out: true }],
     probe: { x0: X0 + 0.1, x1: X1 - 0.1, z0: OUT + 0.1, z1: -0.42, y0: g + 0.1, y1: 2.45, s: 1.1 }, yard: { x0: X0 + 0.3, x1: X1 - 0.3, z0: OUT + 0.2 }, start: { x: x + s * 3.3, z: -1.15, yaw: (-s * Math.PI) / 2 }, mates: [[x + s * 2.2, -0.82, (-s * Math.PI) / 2], [x + s * 2.5, -1.55, (-s * Math.PI) / 2], [x + s * 4.4, -1.0, (-s * Math.PI) / 2]], stack: [[x + s * (w + 0.55), -0.66], [x - s * (w + 0.55), -0.66], [x + s * (w + 1.25), -0.68]], cam: [x - 3.7, 1.35, -1.6, Math.PI / 2 - 0.02, 0.03],
     boxes: [[X0 - 0.3, -0.3, OUT - 0.12, X1 + 0.3, g, -h.EXT, 'stone', { out: 1 }], [X0, g, OUT - 0.12, X1, RAIL, OUT, 'brick', { out: 1 }], [X0 - 0.3, h.H, OUT - 0.12, X1 + 0.3, h.FH, -h.EXT, 'floor', { out: 1 }], [X0 - 0.3, g, OUT - 0.12, X0, h.H, -h.EXT, 'brick', { out: 1 }], [X1, g, OUT - 0.12, X1 + 0.3, h.H, -h.EXT, 'brick', { out: 1 }], [X0 - 0.3, -0.28, -h.EXT, -h.EXT, h.H, 0, 'brick', { out: 1 }], [h.W + h.EXT, -0.28, -h.EXT, X1 + 0.3, h.H, 0, 'brick', { out: 1 }], ...things(h, x, s).map((t) => [...t.box, t.mat, { out: 1 }])],

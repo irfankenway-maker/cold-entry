@@ -2,7 +2,7 @@
 
 Raids by day or night through a different home every time. A photorealistic first-person game that runs in the browser, on a phone in landscape, on a computer and with a controller.
 
-- Every home is generated from a number: floors, rooms, doors, furniture, lamps and who is inside. Townhouses, and homes in Singapore: HDB flats, a maisonette, a terrace house, a semi-D and a bungalow. Larger ones too: an apartment block, a hotel and a mansion.
+- Every home is generated from a number: floors, rooms, doors, furniture, lamps and who is inside. American homes (ranch, two-storey, trailer, shotgun), British ones (townhouse, two-up two-down, 1930s semi, council flat), shacks in a slum, homes in Singapore (HDB flats, a maisonette, a terrace house, a semi-D and a bungalow), and larger buildings: an apartment block, a hotel and a mansion.
 - Lamps light the rooms for real. Opening a door lets the light out, shooting a lamp takes it away.
 - Night vision, a lamp and laser only your goggles can see, a white lamp that gives you away.
 - People hear, look, hide, give up, or pretend to. Residents live there too.
@@ -36,4 +36,4 @@ Everything in it is original: the houses, weapons, sounds and code were made for
 - Voices: spoken by [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0)
 - Drawing: [three.js](https://threejs.org) (MIT). Lettering: Barlow (OFL)
 
-So far: townhouses and Singapore homes by day or night, chosen by category, a team of three who act on their own, a career with ten guns and their parts, Free Play, and music made by the code in `tools/music.py`.
+So far: homes from America, Britain, Singapore and the slums by day or night, chosen by category, a team of three who act on their own, a career with ten guns and their parts, Free Play, and music made by the code in `tools/music.py`.
