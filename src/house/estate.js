@@ -5,7 +5,7 @@ import { unitOf, numberOf, blockOf, nameOf } from './places.js';
 import { lmAt } from '../light/charts.js';
 import { rng } from '../rng.js';
 import { isDay } from './hours.js';
-import { abroad } from './abroad.js';
+import { abroad } from './abroad.js'; import { DRILL, training } from './training.js';
 const q8 = (c) => c.map((v) => Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255)));
 const WHITE = q8([1, 1, 1]), OFF = q8([0.74, 0.73, 0.69]), STEEL = q8([0.7, 0.71, 0.73]), BLACK = q8([0.03, 0.03, 0.032]), DARK = q8([0.01, 0.012, 0.016]), GREEN = q8([0.05, 0.1, 0.035]);
 const mats = (lib) => (name, rough = 1, metal = 0, glow = 0) => ({ L: [lib.layers[name], Math.min(255, rough * 127), metal * 255, glow * 255], size: lib.tile[name] || 1 });
@@ -25,6 +25,7 @@ export const wide = (text, s) => [...text].reduce((a, c) => a + (c === 'I' ? 0.3
 export function letters(b, text, s, at, r, S, t) { let x = 0; for (const c of text) { const o = c === 'I' ? -0.27 * s : 0; for (const line of (ABC[c] || '').split(',').filter(Boolean)) { const P = line.split(' ').map((q) => at(x + o + +q[0] * 0.27 * s, (+q[1] * s) / 4)); for (let i = 1; i < P.length; i++) rod(b, P[i - 1], P[i], r, S, t, 6); } x += (c === 'I' ? 0.32 : 0.8) * s; } }
 // ---- Small things
 export const MADE = {
+  tyres: (...a) => DRILL.tyres(...a), tyres_s: (...a) => DRILL.tyres_s(...a), drum: (...a) => DRILL.drum(...a), crate: (...a) => DRILL.crate(...a), barrier: (...a) => DRILL.barrier(...a),
   car(b, S, r) { join(b, carOf(S, r, r() < 0.25), 0, 0, 0); },
   shower(b, S) { const m = S('metal', 0.35, 1); rod(b, [0, 0, 0.05], [0, 1.2, 0.05], 0.011, m, STEEL); for (const y of [0.05, 1.12]) b.box(-0.02, y, 0, 0.02, y + 0.04, 0.05, m, STEEL); b.box(-0.09, 0.02, 0.0, 0.09, 0.075, 0.06, m, STEEL); rod(b, [0, 1.13, 0.05], [0, 1.21, 0.16], 0.011, m, STEEL); b.lathe([[0.001, 0.0], [0.055, 0.0], [0.05, 0.012], [0.012, 0.03], [0.001, 0.03]], 0, 1.18, 0.18, m, STEEL, 14); let p = [0.02, 0.05, 0.06]; for (let i = 1; i < 12; i++) { const a = i / 11, q = [0.02 + 0.09 * Math.sin(a * 3.14), 0.05 + 1.1 * a - 0.55 * Math.sin(a * 3.14) * (1 - a), 0.075]; rod(b, p, q, 0.006, m, STEEL, 5); p = q; } b.box(-0.17, 0.42, 0, 0.17, 0.432, 0.11, S('smooth', 0.3), OFF); for (const [x, c, h] of [[-0.11, [0.5, 0.2, 0.1], 0.17], [-0.03, [0.12, 0.3, 0.42], 0.2], [0.08, [0.75, 0.73, 0.68], 0.13]]) b.lathe([[0.001, 0], [0.028, 0], [0.028, h * 0.8], [0.011, h * 0.88], [0.011, h], [0.001, h]], x, 0.432, 0.055, S('smooth', 0.45), q8(c), 9); },
   // Poles under the ceiling on four cords.
@@ -54,7 +55,7 @@ export function estate(h, lib, street, yard, C) {
   const sky = C.list.filter((c) => c.part === 'far');
   // Whatever fn draws is far away: it takes its light from the open night and not from the lamps here.
   const far = (fn) => { const a = b.count; fn(); for (let i = a; i < b.count; i++) { const n = [b.n[i * 4], b.n[i * 4 + 1], b.n[i * 4 + 2]]; let c = sky[0], m = -1e9; for (const k of sky) { const d = k.n[0] * n[0] + k.n[1] * n[1] + k.n[2] * n[2]; if (d > m) { m = d; c = k; } } const [u, v] = lmAt(c, c.w / 2, c.h / 2); b.l[i * 2] = u; b.l[i * 2 + 1] = v; } };
-  if (h.yard && !h.flat) abroad({ h, S, b, R, A, day, flat, rod, join, far, tree, hedge, clump, plant, carOf, skyline, digits, yard }); else h.flat ? corridor() : porch();
+  if (h.yard === 'drill') training({ h, S, b, R, A, day, far, tree, digits, make: () => new Build() }); else if (h.yard && !h.flat) abroad({ h, S, b, R, A, day, flat, rod, join, far, tree, hedge, clump, plant, carOf, skyline, digits, yard }); else h.flat ? corridor() : porch();
   function gate(x0, x1, y0, y1, z, kind, c, d = 0.03) { const n = Math.round((x1 - x0) / 0.1); for (const [a, e, p, q] of [[x0, x0 + 0.035, y0, y1], [x1 - 0.035, x1, y0, y1], [x0, x1, y0, y0 + 0.035], [x0, x1, y1 - 0.035, y1], [x0, x1, y0 + (y1 - y0) * 0.45, y0 + (y1 - y0) * 0.45 + 0.03]]) b.box(a, p, z - d, e, q, z, al, c); for (let i = 1; i < n; i++) { const x = x0 + ((x1 - x0) * i) / n; b.box(x - 0.006, y0, z - d * 0.7, x + 0.006, y1, z - d * 0.3, al, c); } if (kind) { const a = y0 + (y1 - y0) * 0.12, e = y0 + (y1 - y0) * (kind > 1 ? 0.45 : 0.3); b.box(x0 + 0.035, a, z - d * 0.6, x1 - 0.035, e, z - d * 0.4, al, c); } }
   function corridor() {
     const X0 = A.X0, X1 = A.X1, H = h.H, zf = -h.EXT, cap = q8(F.paint.map((v) => v * 0.8)), floorNo = String(h.storey).padStart(2, '0'), num = blockOf(h.seed) + 1, dc = R.pick([[0.62, 0.62, 0.62], [0.05, 0.045, 0.04], [0.25, 0.15, 0.08]]);

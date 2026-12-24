@@ -53,7 +53,7 @@ function tall(r) {
 export function drill(r, seed) { const C = course(seed); if (C.rooms > 9) return tall(r); for (let t = 0; t < 40; t++) { const p = flat(r, C); if (p?.way) return p; } throw new Error('no layout'); }
 // ---- What it is made of
 export function dressDrill(h, r) {
-  const paint = r.pick([[0.3, 0.36, 0.3], [0.24, 0.33, 0.42], [0.46, 0.42, 0.34]]), T = { ply: [1, 0.95, 0.88], block: [0.62, 0.61, 0.58], boards: [1, 1, 1] };
+  const paint = r.pick([[0.07, 0.12, 0.08], [0.05, 0.1, 0.17], [0.3, 0.07, 0.04]]), T = { ply: [0.86, 0.9, 0.96], block: [0.62, 0.61, 0.58], boards: [1, 1, 1] };
   h.look = { ...h.look, leaf: 'wood', frame: [0.16, 0.17, 0.17], grille: 0, stair: 'steel', cool: true, ceil: true }; h.facade = { brick: 'block', paint: [0.6, 0.59, 0.55], band: [0.7, 0.42, 0.04], trim: [0.2, 0.2, 0.2], roof: [0.6, 0.62, 0.64], door: paint, gate: 0 }; h.hallMat = { wall: 'ply', tint: T.ply, floor: 'stucco', ftint: [0.36, 0.35, 0.33] };
   for (const q of h.rooms) { const w = q.type === 'hall' ? 'ply' : r.pick(['ply', 'ply', 'ply', 'block', 'boards']); q.mat = { wall: w, tint: T[w], floor: q.f ? 'ply' : 'stucco', ftint: [0.36, 0.35, 0.33], ceil: q.f === h.n - 1 ? 'zinc' : 'ply' }; }
 }

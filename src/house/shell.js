@@ -5,7 +5,7 @@ import { CATALOG } from './catalog.js';
 import { rails } from './solid.js';
 import { rng } from '../rng.js';
 import { isDay } from './hours.js';
-import { estate, pane, join, MADE, rod, flat, mats, drape } from './estate.js';
+import { scars } from './training.js'; import { digits, estate, pane, join, MADE, rod, flat, mats, drape } from './estate.js';
 import { behind } from './behind.js';
 const q8 = (c) => c.map((v) => Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255)));
 const WHITE = q8([1, 1, 1]), TRIM = q8([0.8, 0.78, 0.73]), OAK = q8([0.3, 0.17, 0.085]), STEEL = q8([0.75, 0.76, 0.78]), BLACK = q8([0.03, 0.03, 0.032]), BRASS = q8([0.62, 0.45, 0.2]);
@@ -14,7 +14,7 @@ export const isLamp = (k) => LAMPS.has(k);
 export function shell(h, lib) {
   const S = (name, rough = 1, metal = 0, glow = 0) => ({ L: [lib.layers[name], Math.min(255, rough * 127), metal * 255, glow * 255], size: lib.tile[name] || 1 }), C = charts(h), R = rng(h.seed * 31 + 7);
   const big = h.rooms.map(() => new Build()), small = h.rooms.map(() => new Build()), glass = h.rooms.map(() => new Build()), street = new Build(), yard = new Build(), rear = new Build(), weeds = new Build(), out = C.out, RR = rng(h.seed * 61 + 19), side2 = () => ({ plug: new Build(), rag: new Build() }), spots = h.spots.map((s) => ({ s, side: [side2(), side2()], jag: jagged(s) })), wins = new Map([...new Set([...h.climb, ...(h.rope === null ? [] : [h.rope])])].map((id) => [id, { id, room: h.windows[id].room, frame: new Build(), glass: new Build(), drape: new Build(), left: new Build(), shards: new Build(), aside: new Build() }])); const B = (id) => (id < 0 || id === out ? street : big[id]);
-  const col = (m, t) => (TINTED.has(m) && t ? q8(t) : WHITE);
+  const col = (m, t) => ((TINTED.has(m) || h.land === 'drill') && t ? q8(t) : WHITE);
   // A rectangle on a chart, given in distances along it.
   const face = (c, u0, v0, u1, v1, sf, t, to) => { if (u1 - u0 >= 1e-4 && v1 - v0 >= 1e-4) poly(c, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], sf, t, to); };
   const poly = (c, pts, sf, t, to) => {
@@ -80,7 +80,7 @@ export function shell(h, lib) {
     if (!h.sg && win.axis === 'z' && win.at === 0) { const st = S('stucco'), sc = q8(h.land === 'us' ? h.facade.trim : [0.62, 0.58, 0.5]); if (h.land !== 'us') street.box(win.s0 - 0.08, win.y0 - 0.09, -D - 0.06, win.s1 + 0.08, win.y0, -D + 0.12, st, sc); if (h.land !== 'us') street.box(win.s0 - 0.12, win.y1, -D - 0.03, win.s1 + 0.12, win.y1 + 0.18, -D, st, sc); for (const x of [win.s0, win.s1 - 0.001]) street.box(x, win.y0, -D, x + 0.001, win.y1, -0.2, st, sc); }
     if (own) b = own.drape; else b = wall;
     if (win.drape === 'blind') { const n = Math.floor((y1 - y0 - 0.06) * win.slats / 0.042), A = 0.62 + R() * 0.5, sl = Math.sin(A) * 0.024, cl = Math.cos(A) * 0.024; for (let i = 0; i < n; i++) { const y = y1 - 0.05 - i * 0.042, P = [g(a + 0.02, y - sl, -0.09 - cl), g(e - 0.02, y - sl, -0.09 - cl), g(e - 0.02, y + sl, -0.09 + cl), g(a + 0.02, y + sl, -0.09 + cl)], nn = [N[0] * sl / 0.024, -cl / 0.024, N[2] * sl / 0.024], uv = [[0, 0], [1, 0], [1, 0.05], [0, 0.05]]; const o = right(P, nn) ? P : [...P].reverse(); b.quad(o, nn, uv, smooth.L, TRIM); b.quad([...o].reverse(), nn.map((v) => -v), uv, smooth.L, TRIM); } bx(a + 0.01, y1 - 0.035, -0.12, e - 0.01, y1, -0.07, smooth, TRIM); bx(a + 0.02, y1 - 0.06 - n * 0.042, -0.1, e - 0.02, y1 - 0.045 - n * 0.042, -0.08, smooth, TRIM); }
-    else if (win.drape !== 'frost') {
+    else if (win.drape !== 'frost' && h.land !== 'drill') {
       const ct = q8(R.pick([[0.45, 0.4, 0.33], [0.2, 0.24, 0.27], [0.36, 0.16, 0.13], [0.3, 0.33, 0.26], [0.55, 0.52, 0.46]])), low = ['living', 'dining', 'bedroom'].includes(q.type), yb = low && !h.items.some((i) => i.k === 'radiator' && i.room === q.id) ? 0.03 : y0 - 0.12, yt = Math.min(h.H - 0.1, y1 + 0.14), over = 0.16, linen = S('linen'), shut = win.drape === 'shut', lo = Math.max(0.03, a - over), hi = Math.min(c.w - 0.03, e + over), W = hi - lo;
       const cyl = []; for (let i = 0; i <= 8; i++) cyl.push([0.075 + 0.012 * Math.cos((i / 8) * 6.283), yt + 0.012 * Math.sin((i / 8) * 6.283)]); b.sweep(cyl, g(Math.max(0, lo - 0.05), 0, 0), N, [0, 1, 0], U, Math.min(c.w, hi + 0.05) - Math.max(0, lo - 0.05), metal, q8([0.2, 0.17, 0.14]), { soft: true });
       for (const [p0, p1] of shut ? [[lo, lo + W / 2 + 0.015], [hi - W / 2 - 0.015, hi]] : [[lo, lo + W * 0.17], [hi - W * 0.17, hi]]) curtain(b, g, p0, p1, yb, yt - 0.01, shut ? 0.13 : 0.075, shut ? 0.024 : 0.034, linen, ct, N, R.range(0, 9));
@@ -109,7 +109,7 @@ export function shell(h, lib) {
   } }
   if (h.n > 1) stairs(); rugs(); if (h.sg || (h.land && h.yard !== 'street')) estate(h, lib, street, yard, C); else outside();
   function stairs() {
-    const slum = h.land === 'slum', pt = slum ? S('boards', 1.1) : paint, PT = slum ? WHITE : TRIM, st = h.stair, { FH, n } = h, left = st.left, rx = left ? st.x1 : st.x0, sg = h.sg, stone = sg && h.look.stair === 'stone', wood = stone ? S('terrazzo', 0.8) : S('stairs', 0.8), run = S('carpet'), rt = q8(R.pick([[0.32, 0.09, 0.08], [0.12, 0.16, 0.24], [0.2, 0.22, 0.16], [0.26, 0.2, 0.15]])), hall = (f) => h.rooms.find((q) => q.f === f && q.st).id, tread = stone ? q8([0.72, 0.68, 0.62]) : q8([0.55, 0.5, 0.45]), tilt = Math.atan2(st.rise, st.going), len = Math.hypot(st.run, FH - st.rise);
+    const slum = h.land === 'slum' || h.land === 'drill', pt = slum ? S('boards', 1.1) : paint, PT = slum ? WHITE : TRIM, st = h.stair, { FH, n } = h, left = st.left, rx = left ? st.x1 : st.x0, sg = h.sg, stone = sg && h.look.stair === 'stone', wood = stone ? S('terrazzo', 0.8) : S('stairs', 0.8), run = S('carpet'), rt = q8(R.pick([[0.32, 0.09, 0.08], [0.12, 0.16, 0.24], [0.2, 0.22, 0.16], [0.26, 0.2, 0.15]])), hall = (f) => h.rooms.find((q) => q.f === f && q.st).id, tread = stone ? q8([0.72, 0.68, 0.62]) : q8([0.55, 0.5, 0.45]), tilt = Math.atan2(st.rise, st.going), len = Math.hypot(st.run, FH - st.rise);
     for (let f = 0; f < n - 1; f++) {
       const b = big[hall(f)], y0 = f * FH, x0 = st.x0 + 0.001, x1 = st.x1 - 0.001;
       for (let i = 0; i < st.risers; i++) {
@@ -169,7 +169,7 @@ export function shell(h, lib) {
     const dayT = isDay(h.time), nt = q8(dayT ? [0.62, 0.62, 0.55] : [0.012, 0.022, 0.05]); b.box(-9, -0.4, h.D + 6, W + 9, 1.7, h.D + 6.2, br, nt); b.box(-9, -0.42, h.D + 0.3, W + 9, -0.38, h.D + 6, S('pavement'), nt); b.box(-13, -0.4, h.D + 15, W + 13, 7, h.D + 15.2, br, nt); for (let x = -11; x < W + 12; x += 2.9) b.box(x, 3.6, h.D + 14.95, x + 1.1, 5, h.D + 15, dk, dark);
   }
   behind(h, lib, rear, weeds, { rod, flat, mats, drape });
-  for (const i of h.items) if (MADE[i.k]) { const m = new Build(); MADE[i.k](m, S, R); join(big[i.room], m, i.x, i.y, i.z, i.r); }
+  if (h.land === 'drill') scars(h, big, S, rng(h.seed * 13 + 1), digits); for (const i of h.items) if (MADE[i.k]) { const m = new Build(); MADE[i.k](m, S, R); join(big[i.room], m, i.x, i.y, i.z, i.r); }
   for (const i of h.items) if (!isLamp(i.k) && lib.items[i.k]) (lib.items[i.k][4] ? big : small)[i.room].prop(lib, i.k, i.x, i.y, i.z, i.r);
   return { big, small, glass, street, yard, behind: rear, weeds, spots, wins, charts: C };
 }
@@ -186,7 +186,7 @@ export function leaf(lib, w, H, o = {}) {
 }
 // Flat doors for homes in Singapore. kind: 'front' timber with a spy hole, 'steel' for the shelter, 'wet' with air slots, or a plain one.
 export function plain(lib, w, H, o = {}) {
-  const S = (name, rough = 1, metal = 0) => ({ L: [lib.layers[name], Math.min(255, rough * 127), metal * 255, 0], size: lib.tile[name] || 1 }), b = new Build(), t = 0.021, steel = o.kind === 'steel', wd = o.kind === 'front' || (o.leaf !== 'white' && !steel && o.kind !== 'wet'), sf = steel ? S('paint', 0.8, 0.2) : wd ? S('oak', 0.75) : S('paint', 0.7), c = steel ? q8([0.42, 0.44, 0.42]) : o.kind === 'front' ? q8(o.color) : wd ? (o.leaf === 'dark' ? q8([0.09, 0.05, 0.03]) : q8([0.36, 0.21, 0.11])) : q8([0.72, 0.71, 0.67]), g = 0.003, x1 = w - g, m = S('metal', 0.5, 1), top = H - g;
+  const S = (name, rough = 1, metal = 0) => ({ L: [lib.layers[name], Math.min(255, rough * 127), metal * 255, 0], size: lib.tile[name] || 1 }), b = new Build(), t = 0.021, steel = o.kind === 'steel', raw = o.kind === 'ply', wd = o.kind === 'front' || (o.leaf !== 'white' && !steel && o.kind !== 'wet'), sf = raw ? S('ply') : steel ? S('paint', 0.8, 0.2) : wd ? S('oak', 0.75) : S('paint', 0.7), c = raw ? WHITE : steel ? q8([0.42, 0.44, 0.42]) : o.kind === 'front' ? q8(o.color) : wd ? (o.leaf === 'dark' ? q8([0.09, 0.05, 0.03]) : q8([0.36, 0.21, 0.11])) : q8([0.72, 0.71, 0.67]), g = 0.003, x1 = w - g, m = S('metal', 0.5, 1), top = H - g;
   const wet = o.kind === 'wet'; if (wet) { b.box(g, 0.42, -t, x1, top, t, sf, c); b.box(g, 0.006, -t, x1, 0.12, t, sf, c); for (const x of [[g, 0.1], [x1 - 0.1, x1]]) b.box(x[0], 0.12, -t, x[1], 0.42, t, sf, c); for (let y = 0.125; y < 0.41; y += 0.05) b.box(0.1, y, -t * 0.7, x1 - 0.1, y + 0.036, t * 0.7, sf, c); } else b.box(g, 0.006, -t, x1, top, t, sf, c);
   for (const s of [-1, 1]) { const z = (a, e) => [Math.min(s * a, s * e), Math.max(s * a, s * e)], bx = (x0, y0, a, xx, y1, e, k, q) => { const [p, r] = z(a, e); b.box(x0, y0, p, xx, y1, r, k, q); };
     if (steel) { for (const y of [0.35, 1.85]) for (let i = 0; i < 2; i++) { const n = 14, x = w / 2 + (i ? 0.12 : -0.12), P = []; b.box(x - 0.055, y - 0.055, s * t - 0.002, x + 0.055, y + 0.055, s * t + 0.002, sf, c); for (let k = 0; k < 4; k++) bx(x - 0.04, y - 0.036 + k * 0.022, t, x + 0.04, y - 0.026 + k * 0.022, t + 0.0035, m, BLACK); } for (const y of [0.5, 1.6]) bx(x1 - 0.2, y, t, x1 - 0.02, y + 0.03, t + 0.02, m, STEEL); }
