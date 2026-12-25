@@ -8,7 +8,7 @@ export class Nature {
   scare(k) { this.upset = clamp(this.upset + k, 0, 1); }
   // Somebody is in the room and he sees him. Returns the mode, or nothing for what everybody does.
   meets(m) {
-    const p = this.p; if (this.upset > 0.8 || p.hurt) return null; if (this.k === 'proud') { p.mode = 'argue'; p.t = 0; m.say(p, 'who', 6); return 1; }
+    const p = this.p; if (this.upset > 0.8 || p.sore?.where) return null; if (this.k === 'proud') { p.mode = 'argue'; p.t = 0; m.say(p, 'who', 6); return 1; }
     if (this.k === 'panic') { p.nd = 1; m.flee(p); if (p.path) { p.mode = 'run'; m.say(p, 'scream', 9, 1); return 1; } return null; }
     p.mode = 'freeze'; p.t = 0; if (this.k === 'meek') this.lie = m.r.time + 1 + 1.4 * this.d; else if (this.k === 'muddled') m.say(p, 'plead', 6, 1); return 1;
   }

@@ -134,7 +134,7 @@ export class Minds {
       case 'fight': this.fight(p, dt, tx); hold = p.gun ? 'aim' : 'none'; clip = p.duck ? 'crouch' : 'ready'; cs = p.duck ? 0 : 1; break;
       case 'flee': clip = 'ready'; if (!this.walk(p, dt)) { if (p.regroup) { p.regroup = 0; p.t = 0; p.delay = 0.2; this.post(p); break; } p.mode = 'hold'; p.role = 'hide'; p.duck = 1; p.t = 0; p.delay = 0.5; } break;
       case 'run': clip = 'scared'; if (!this.walk(p, dt)) { p.mode = 'cower'; p.t = 0; } break;
-      case 'argue': clip = 'stand'; hold = p.hurt ? 'none' : 'talk'; this.face(p, tx, dt, 3.2); break;
+      case 'argue': clip = 'stand'; hold = p.sore?.where ? 'none' : 'talk'; this.face(p, tx, dt, 3.2); break;
       case 'freeze': clip = 'scared'; hold = 'up'; if (this.walk(p, dt)) break; this.face(p, tx, dt, 3); if (p.t > 7 && !p.sees) p.mode = 'cower'; break;
       case 'cower': clip = 'cower'; if (p.t > 1) this.say(p, 'sob', 14, 1); break;
       case 'yield': { clip = 'stand'; hold = 'up'; if (this.walk(p, dt)) { p.t = Math.min(p.t, 2); break; } this.face(p, tx, dt, 2.5); if (p.t > 0.6 && Math.abs(p.y - this.under(p)) > 0.12) { this.offStairs(p); break; } if (p.fake && r.time > p.turnAt && !r.pointed(p, 0.3) && !P.out) this.betray(p); else if (p.fake && r.time > p.turnAt + 3.5 && r.rand() < dt * 0.5) this.betray(p); else if (!p.fake && p.t > 3.5) this.down(p); break; }
