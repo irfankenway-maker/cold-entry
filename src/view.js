@@ -93,7 +93,7 @@ export class View {
   // The street outside, for the menu. People in the house stay as they are.
   outside(dt, x, y, z, yaw, pitch, show) {
     const st = this.st, U = st.U, cam = st.cam, fx = this.fx; this.t += dt; U.uTime.value += dt; for (const [p, b] of this.bodies) { const vis = !p.away && (!st.seen || st.seen.has(st.roomAt(p.x, p.y + 0.3, p.z))); b.g.visible = vis; if (vis) { b.update(dt); st.airAt(p.x, p.y + 1.1, p.z, b.sh); } }
-    cam.position.set(x, y, z); cam.rotation.set(pitch, yaw + Math.PI, 0); cam.fov = 60; cam.updateMatrixWorld(); cam.updateProjectionMatrix(); if (show && !show.read) this.hd.present(cam, show, dt); else this.hd.root.visible = false; U.uSpC.value.set(0, 0, 0); U.uNvg.value = 0; this.nv = 0; fx.lasers(null); this.kit.hide(); this.torches.clear(); fx.step(dt, st.world, cam); this.crowd(null); const E = st.post.end.uniforms; E.uHurt.value = E.uWhite.value = E.uDaze.value = 0; E.uFocus.value = 0; E.uFade.value = this.fade; E.uGain.value = this.gain * (show ? 0.14 : 0.44); st.render(dt);
+    cam.position.set(x, y, z); cam.rotation.set(pitch, yaw + Math.PI, 0); cam.fov = 60; cam.updateMatrixWorld(); cam.updateProjectionMatrix(); if (show && !show.read) this.hd.present(cam, show, dt); else this.hd.root.visible = false; U.uSpC.value.set(0, 0, 0); U.uNvg.value = 0; this.nv = 0; fx.lasers(null); this.kit.hide(); this.torches.clear(); fx.step(dt, st.world, cam); this.crowd(null); const E = st.post.end.uniforms; E.uHurt.value = E.uWhite.value = E.uDaze.value = 0; E.uFocus.value = 0; E.uFade.value = this.fade; E.uGain.value = this.gain * (show ? (show.read ? 0.44 : 0.14) : 0.44); st.render(dt);
   }
   facing(yaw) { return wrap(yaw - this.r.me.yaw); }
 }
