@@ -25,5 +25,5 @@ export function fitHall(add, lamp) {
   const { n, w, x0, W, line } = LANE, mid = W / 2; add('counter_r', mid, line - 0.2, 0); for (let i = 0; i <= n; i++) add('screen', x0 + w * i, line - 0.42, 0); add('trap', mid, LANE.end + 0.75, 0); for (const z of BAFFLES) add('baffle', mid, z, 0, 2.12); add('marks_r', mid, 0, 0);
   add('gunrack', 0.24, 1.75, Math.PI / 2); add('bench_r', W - 0.35, 1.75, Math.PI / 2); add('drum', 0.42, 3.0, 0);
   const strip = (x, z, y, p, c = [1, 0.95, 0.86]) => { add('strip', x, z, 0, y); lamp('strip', x, y - 0.03, z, { main: true, rad: 0.3, power: p, color: c }); };
-  for (const x of [2.1, 5.9]) strip(x, 2.2, 2.52, 0.95); for (const z of BAFFLES) strip(mid, z + 1.0, 2.52, 1.5); strip(mid, 24.2, 2.52, 1.7);
+  for (const x of [2.1, 5.9]) strip(x, 2.2, 2.52, 1.25); for (const z of BAFFLES) strip(mid, z + 1.0, 2.52, 0.8); strip(mid, 24.2, 2.52, 0.8);
 }

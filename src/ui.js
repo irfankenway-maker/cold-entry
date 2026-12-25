@@ -140,7 +140,7 @@ const t = P.point, O = r.team?.orders, up = !!t?.up && t.best === 'point', room 
   lanes(r, set) {
     const R = r.range, C = R.card(), s = R.s, top = (a, m, b = '') => { const e = $('#hud .top small'); e.dataset.m = m; e.innerHTML = `${a ? `<b>${a}</b>` : ''}<i>${b}</i>`; };
     if (R.phase === 'relax') set('aimK', C ? `${C.last}|${C.n}|${C.sum}|${C.group}|${C.d}` : 'free', () => (C ? top(C.n ? C.last || 'Miss' : `${C.d} m`, C.last === 10 ? 'gold' : 'silver', C.n ? `${C.sum} of ${C.n * 10} at ${C.d} m${C.group ? `<br>Last five within ${C.group} cm` : ''}` : 'Sheet of paper') : top('', 'none', '')));
-    else if (R.phase === 'ready') set('aimK', 'ready', () => top('Stand by', 'none', this.medals(s)));
+    else if (R.phase === 'ready') set('aimK', 'ready', () => top('Stand by', 'none', `Gold ${val(s, marks(s)[0][2])}`));
     else if (s.more) set('aimK', `${R.points}|${Math.ceil(R.left)}|${R.mult}`, () => top(val(s, R.points), marks(s).find(([, , m]) => R.points >= m)?.[0] || 'none', `${Math.ceil(R.left)} s left${R.mult > 1 ? `<br>${R.mult} times the points` : ''}`));
     else set('aimK', `${secs(R.time)}|${R.extra}|${R.left}`, () => top(secs(R.time), marks(s).find(([, , m]) => R.total <= m)?.[0] || 'none', `${R.extra ? `+${R.extra}<br>` : ''}${R.left} left`));
   }
