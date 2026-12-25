@@ -222,6 +222,7 @@ void main() {
 #ifdef ROOM
   if (vLm.y < .9999) { vec3 sg = round3(a0, a0 + 2. * (ax * g.x + ay * g.y + az * g.z)); irr = texture(uLight, vLm).rgb * clamp(dot(sh, vec3(.4)) / max(dot(sg, vec3(.4)), 1e-5), .45, 1.7); }
 #endif
+  { vec3 nx = dFdx(N), ny = dFdy(N); float r4 = ro * ro; r4 *= r4; ro = sqrt(sqrt(min(1., r4 + min(.18, .5 * (dot(nx, nx) + dot(ny, ny)))))); } // a curve smaller than a pixel shines softly instead of sparkling
   vec3 F0 = mix(vec3(.04), al, me), df = al * (1. - me); float nv = max(dot(N, V), 1e-3), a = ro * ro; vec3 R = reflect(-V, N), F = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
   vec3 lum = vec3(.3, .55, .15), Ld = vec3(dot(ax, lum), dot(ay, lum), dot(az, lum)); float ll = length(Ld), l0 = max(dot(a0, lum), 1e-6), dirn = clamp(ll / l0 * 1.6, 0., 1.);
 #ifdef ROOM

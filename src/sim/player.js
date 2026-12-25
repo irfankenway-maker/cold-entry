@@ -6,7 +6,7 @@ import { Focus } from './focus.js'; import { Tools } from './tools.js';
 export const STAND = 1.64, LOW = 1.02;
 export class Player {
   constructor(raid, at, kit = KIT(), sel = {}) {
-    this.r = raid; Object.assign(this, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, eye: STAND, crouch: false, sprint: false, lean: 0, ads: 0, hp: 100, dead: false, block: 0, torch: false, ir: true, nvg: !isDay(raid.h?.time), fired: -9, still: 0, stride: 0, healAt: 0, kx: 0, ky: 0, cant: false /* aiming with the gun tilted, along the laser */, canted: 0 });
+    this.r = raid; Object.assign(this, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, eye: STAND, sole: 0 /* how far your eyes are above or below the step you stand on */, solev: 0, slope: at.y, crouch: false, sprint: false, lean: 0, ads: 0, hp: 100, dead: false, block: 0, torch: false, ir: true, nvg: !isDay(raid.h?.time), fired: -9, still: 0, stride: 0, healAt: 0, kx: 0, ky: 0, cant: false /* aiming with the gun tilted, along the laser */, canted: 0 });
     this.kit = kit; this.vest = VESTS[kit.vest] || VESTS.none; this.guns = [kit.main, kit.side || 'pistol'].map((k, i) => carry(fit(k, kit.fit[k]), !i && kit.pouch === 'mag' ? 1 : 0)); this.sel = { ...sel }; this.at = 0; this.sw = null; this.pump = null; this.askFire = 0; this.askLoad = 0; this.rl = null; this.tie = null; this.heat = 0; this.shots = 0; this.lift = 0; this.speed = 0; this.side = 0; this.pickD = null; this.ground = true; this.flash = 2 + (kit.pouch === 'flash' ? 1 : 0); this.charges = 2 + (kit.pouch === 'charge' ? 1 : 0); this.toss = null; this.setD = null; this.mend = null; this.fix = null; this.daze = 0; this.busyHands = false; this.hang = null; this.vault = null; this.focus = new Focus(raid); this.tools = new Tools(this);
   }
   get out() { return this.dead; }
@@ -18,7 +18,7 @@ export class Player {
   get beam() { return this.nvg ? this.ir && this.G.laser : this.torch && this.G.lamp; }
   get height() { return this.eye + 0.1; }
   // Where your eyes are, with the lean.
-  head() { const L = this.lean * 0.3, up = -Math.abs(this.lean) * 0.05; return [this.x - Math.cos(this.yaw) * L, this.y + this.eye + up, this.z + Math.sin(this.yaw) * L]; }
+  head() { const L = this.lean * 0.3, up = -Math.abs(this.lean) * 0.05; return [this.x - Math.cos(this.yaw) * L, this.y + this.sole + this.eye + up, this.z + Math.sin(this.yaw) * L]; }
   aim() { const y = this.yaw + this.kx, p = clamp(this.pitch + this.ky, -1.5, 1.5), c = Math.cos(p); return [Math.sin(y) * c, Math.sin(p), Math.cos(y) * c]; }
   step(dt, I) {
     const r = this.r, w = r.world; if (this.dead) { this.focus.end(); return; } this.focus.step(dt, I.focus); const own = dt * this.focus.hand, X = this.tools; I = X.look(dt, I); this.yaw = I.yaw; this.pitch = clamp(I.pitch, -1.45, 1.45);
@@ -38,7 +38,7 @@ export class Player {
     // floor and steps
     { let f = -9, mat = 'floor'; const R = 0.13; w.near(this.x - R, this.y - 0.7, this.z - R, this.x + R, this.y + 0.36, this.z + R, (b) => { if (b.y1 <= this.y + 0.36 && b.y1 > f && !b.rail) { f = b.y1; mat = b.mat; } }); if (this.y > f + 0.02) { this.vy -= 9.8 * dt; const drop = this.y - f; if (drop < 0.32 && this.vy > -2.5) this.y = Math.max(f, this.y - dt * 3.4); else this.y = Math.max(f, this.y + this.vy * dt); if (this.y === f) { if (this.vy < -3) r.emit('land', { v: -this.vy }); this.vy = 0; } } else { this.y += Math.min(f - this.y, dt * 3.6); this.vy = 0; } this.under = mat; }
     this.stride += this.speed * dt; const len = this.sprint ? 1.25 : this.crouch ? 0.62 : 0.78; if (this.stride > len) { this.stride = 0; const loud = (this.sprint ? 8 : this.crouch ? 0.9 : 1.2 + this.speed * 1.1) * this.vest.step; r.emit('step', { who: 'me', x: this.x, y: this.y, z: this.z, loud: loud / 8, mat: this.under }); if (this.speed > 0.3) r.noise(this.x, this.y, this.z, loud, 'step', 'me'); }
-    } if (this.hang) this.sway(dt, rx, ry, this.ads > 0.5); else if (this.vault) this.over(dt);
+    } this.glide(dt); if (this.hang) this.sway(dt, rx, ry, this.ads > 0.5); else if (this.vault) this.over(dt);
     // the barrel comes up when something is right in front of it
     { const [hx, hy, hz] = this.head(), [ax, ay, az] = this.aim(), h = w.ray(hx, hy - 0.08, hz, ax, ay, az, 1.1, (b) => b.rail), q = r.doors.ray(hx, hy - 0.08, hz, ax, ay, az, 1.1), t = Math.min(h ? h.t : 9, q ? q.t : 9), b = this.hang || this.vault ? 0 : clamp((0.74 - t) / 0.26, 0, 1); this.block += (b - this.block) * (1 - Math.exp(-dt * 12)); }
     // recoil settles
@@ -46,6 +46,13 @@ export class Player {
     if (I.light && I.ads && this.G.laser && this.ads > 0.25 && this.tools.up < 0.3) { { this.cant = !this.cant; if (this.cant && this.nvg) this.ir = true; r.emit('cant', { on: this.cant }); } } else if (I.light) { const k = this.nvg ? 'ir' : 'torch'; if (this.nvg ? this.G.laser : this.G.lamp) { this[k] = !this[k]; r.emit('switch', { on: this[k] }); } else r.emit('none', { k: 'light' }); } if (I.nvg) { this.nvg = !this.nvg; r.emit('nvg', { on: this.nvg }); }
     this.gun(own, I); this.hands(dt, I); this.throwing(own, I); X.step(own, I); if (I.shout) r.shout(); const O = r.team?.orders; this.point = I.tell && O?.ready ? O.look() : null; if (this.point) this.point.pick = I.pick || null; if (I.give && O) O.give(I.give);
     const H = r.L.heal; if (this.hp < H && r.time > this.healAt) this.hp = Math.min(H, this.hp + dt * 7);
+  }
+  // Your head goes up and down a flight of stairs in one straight, even line instead of jumping from step to step, and small steps elsewhere are softened. Only the eyes: the feet stay on the steps.
+  glide(dt) {
+    const h = this.r.h, st = h.stair; let T = this.y, ramp = false; if (h.n > 1 && !this.hang && !this.vault && this.x > st.x0 - 0.1 && this.x < st.x1 + 0.1 && this.z > st.a - st.going * 1.62 && this.z < st.a + st.run + st.going * 1.62) {
+      const u = (this.z - st.a) / st.going + 0.5, n = st.risers, R = 1.1, soft = (v) => (v <= -R ? 0 : v >= R ? v : ((v + R) * (v + R)) / (4 * R)) /* no kink where the flight begins */, k = clamp(soft(u) - soft(u - n), 0, n) * st.rise, f = clamp(Math.round((this.y - k) / h.FH), 0, h.n - 2); if (Math.abs(f * h.FH + k - this.y) < 0.3) { T = f * h.FH + k; ramp = true; }
+    }
+    const was = this.slope, dT = T - was; this.slope = T; let o = (this.gl || 0), v = this.solev; if (Math.abs(dT) > 0.5 || this.hang || this.vault) o = v = 0; else if (!ramp || !this.onRamp) o = clamp(o - dT, -0.34, 0.34); /* a step: the eyes come after it */ const w = 13, e = Math.exp(-w * dt), c = v + w * o; o = (o + c * dt) * e; v = (v - w * c * dt) * e; this.gl = o; this.solev = v; this.onRamp = ramp; this.sole = T + o - this.y;
   }
   // On the rope behind the house: you walk down the wall as slowly as you like, a step to either side, and stop where you want. It swings a little, and more when you fire.
   sway(dt, mx, my, ads) {
