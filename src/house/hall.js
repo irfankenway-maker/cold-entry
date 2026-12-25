@@ -16,7 +16,7 @@ export const marks = (s) => (!s.gold ? [] : s.more ? [['gold', 'Gold', s.gold], 
 export function hall() { const { W, D } = LANE; return { W, D, n: 1, R: { lanes: ['lanes', 0, 0, 0, W, D] }, sides: { x0: 'open', x1: 'open' }, way: [], front: 'lanes' }; }
 export const HALLED = { id: 'hall', name: 'Shooting range', sign: 'RANGE', rooms: 1, armed: 0, calm: 0, time: 'noon', gold: 0, hall: 1 };
 export function dressHall(h) {
-  h.look = { ...h.look, leaf: 'wood', frame: [0.16, 0.17, 0.17], grille: 0, stair: 'steel', cool: true, ceil: true }; h.facade = { brick: 'block', paint: [0.6, 0.59, 0.55], band: [0.7, 0.42, 0.04], trim: [0.2, 0.2, 0.2], roof: [0.6, 0.62, 0.64], door: [0.07, 0.12, 0.08], gate: 0 }; h.hallMat = { wall: 'block', tint: [0.62, 0.62, 0.58], floor: 'stucco', ftint: [0.34, 0.34, 0.33] };
+  h.look = { ...h.look, leaf: 'wood', frame: [0.16, 0.17, 0.17], grille: 0, stair: 'steel', cool: true, ceil: true }; h.facade = { brick: 'block', paint: [0.6, 0.59, 0.55], band: [0.7, 0.42, 0.04], trim: [0.2, 0.2, 0.2], roof: [0.6, 0.62, 0.64], door: [0.07, 0.12, 0.08], gate: 0 }; h.hallMat = { wall: 'block', tint: [0.62, 0.62, 0.58], floor: 'stucco', ftint: [0.26, 0.26, 0.25] };
   for (const q of h.rooms) q.mat = { ...h.hallMat, ceil: 'stucco' };
 }
 export const BAFFLES = [7.4, 11.6, 15.8, 20.0]; // plates under the ceiling, with the lamps for the lanes hidden behind them
