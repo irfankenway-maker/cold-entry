@@ -1,6 +1,8 @@
 // Who is who: the armed ones and the residents. Each house has its own handful of them, so the game only loads the people it needs. The models come from tools/people.py.
 import { rng } from '../rng.js';
 export const MEN = Array.from({ length: 12 }, (_, i) => `a${i + 1}`), HOME = Array.from({ length: 10 }, (_, i) => `c${i + 1}`);
+// Who wears a skirt: they are never the ones who sit.
+export const SKIRT = new Set(['c7', 'c10']);
 // Those you are more likely to meet in Singapore.
 const HERE = new Set(['a5', 'a9', 'a10', 'c4', 'c5', 'c6', 'c9']);
 export function troupe(h, salt = 0) {
