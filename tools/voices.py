@@ -77,7 +77,9 @@ def rec(l):
     f = f'asetrate={int(sr * p)},aresample=48000,' + f
     return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f + ',silenceremove=start_periods=1:start_threshold=-45dB', '-ar', '48000', '-c:a', 'libopus', '-b:a', '26k', '-f', 'ogg', '-'], input=a.astype('<f4').tobytes(), stdout=subprocess.PIPE, check=True).stdout
 idx, pack = {}, bytearray(); name = 'voices-ms' if MS else 'voices'; only = tuple((sys.argv + ['', ''])[4 if MS else 3].split(',')); old = json.load(open(f'{out}/{name}.json')) if only[0] else {}; raw = open(f'{out}/{name}.bin', 'rb').read() if only[0] else b''; had = {(key, t): raw[a:a + n] for key, T in old.items() for a, n, t in T}
-def take(l): return rec(l) if l[0].startswith(only) or (l[0], l[1]) not in had else had[l[0], l[1]] # new lines are always recorded
+CAST = () if MS else (*CREW, 'me', 'hq') # their English lines are real recordings (cast.py) and stay as they are
+if CAST: old = json.load(open(f'{out}/{name}.json')); raw = open(f'{out}/{name}.bin', 'rb').read(); had = {(key, t): raw[a:a + n] for key, T in old.items() for a, n, t in T}; has = {l[0] for l in L}; print('needs a real recording:', [q for q in has if q.split('.')[0] in CAST and q not in old]); L = [l for l in L if l[0].split('.')[0] not in CAST or l[0] not in old] + [(q, t, *[None] * 4) for q, T in old.items() if q.split('.')[0] in CAST for _, _, t in T]
+def take(l): return had[l[0], l[1]] if l[2] is None else rec(l) if l[0].startswith(only) or (l[0], l[1]) not in had else had[l[0], l[1]] # new lines are always recorded
 with ThreadPoolExecutor(4) as ex:
     for l, b in zip(L, ex.map(take, L)): idx.setdefault(l[0], []).append([len(pack), len(b), l[1]]); pack += b
 open(f'{out}/{name}.bin', 'wb').write(pack); json.dump(idx, open(f'{out}/{name}.json', 'w'), separators=(',', ':')); print(len(L), 'lines', len(pack) // 1024, 'KB')
