@@ -14,7 +14,7 @@ export const hourOf = (h) => { const t = h.time || 'night', k = `${t}|${h.wx || 
 export const hourLine = (h) => { const w = SKIES[h.wx]?.line; return HOURS[h.time || 'night'].line + (w ? `, ${w}` : ''); };
 export const DAYS = ['morning', 'noon', 'evening'], isDay = (t) => !!t && t !== 'night';
 // Which time of the day it is at this place. The same place always has the same one; evenings come up a little more often.
-export const dayOf = (seed) => { const r = rng(seed * 6151 + 29); r(); const v = r(); return v < 0.3 ? 'morning' : v < 0.58 ? 'noon' : 'evening'; };
+export const dayOf = (seed) => { const r = rng(seed * 6151 + 29); r(); const v = r(); return v < 0.38 ? 'morning' : v < 0.74 ? 'noon' : 'evening'; };
 export const hourFor = (seed, wish) => (wish === 'day' ? dayOf(seed) : wish || 'night');
 // Where the sun or moon stands: a direction from the house. In front of the house more often than behind it.
 export function skyAt(h) {

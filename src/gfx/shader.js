@@ -217,7 +217,7 @@ void main() {
 #endif
 #endif
 #ifdef SKINTONE
-  col += df * vec3(.30, .07, .03) * sh * .35;
+  col += df * vec3(.30, .09, .05) * sh * .13;
 #endif
   col += sp;
 #ifndef PICTURE
