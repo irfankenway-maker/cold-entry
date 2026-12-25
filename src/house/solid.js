@@ -31,6 +31,8 @@ export class World {
     this.nx = Math.ceil((x1 - this.x0) / g) + 1; this.ny = Math.ceil((y1 - this.y0) / g) + 1; this.nz = Math.ceil((z1 - this.z0) / g) + 1; this.c = Array.from({ length: this.nx * this.ny * this.nz }, () => []); this.stamp = new Int32Array(boxes.length); this.tick = 0;
     boxes.forEach((b, i) => { for (let x = this.ix(b.x0); x <= this.ix(b.x1); x++) for (let y = this.iy(b.y0); y <= this.iy(b.y1); y++) for (let z = this.iz(b.z0); z <= this.iz(b.z1); z++) this.c[(x * this.ny + y) * this.nz + z].push(i); });
   }
+  // One more box, for what this raid brings with it.
+  put(b) { const i = this.b.length; this.b.push(b); const s = new Int32Array(i + 1); s.set(this.stamp); this.stamp = s; for (let x = this.ix(b.x0); x <= this.ix(b.x1); x++) for (let y = this.iy(b.y0); y <= this.iy(b.y1); y++) for (let z = this.iz(b.z0); z <= this.iz(b.z1); z++) this.c[(x * this.ny + y) * this.nz + z].push(i); return b; }
   ix(v) { return Math.max(0, Math.min(this.nx - 1, Math.floor((v - this.x0) / this.g))); } iy(v) { return Math.max(0, Math.min(this.ny - 1, Math.floor((v - this.y0) / this.g))); } iz(v) { return Math.max(0, Math.min(this.nz - 1, Math.floor((v - this.z0) / this.g))); }
   near(x0, y0, z0, x1, y1, z1, fn) { const t = ++this.tick; for (let x = this.ix(x0); x <= this.ix(x1); x++) for (let y = this.iy(y0); y <= this.iy(y1); y++) for (let z = this.iz(z0); z <= this.iz(z1); z++) for (const i of this.c[(x * this.ny + y) * this.nz + z]) if (this.stamp[i] !== t) { this.stamp[i] = t; const b = this.b[i]; if (!b.off && b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0 && b.z0 < z1 && b.z1 > z0) fn(b, i); } }
   // First box a ray meets: {t, b, n:[x,y,z]} or null. skip(b) lets the caller look through things.

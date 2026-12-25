@@ -270,6 +270,9 @@ void main() {
   col += df * vec3(.30, .09, .05) * sh * .13;
 #endif
   col += sp;
+#ifdef LIT
+  col += LIT == 1 ? c.rgb * (max(c.g - c.r - .008, 0.) * 2.6) + max(c.g - c.r - .008, 0.) * vec3(.05, .2, .16) : vec3(1., .62, .26) * smoothstep(.3, .5, c.r) * smoothstep(.04, .12, c.r - c.b) * step(c.b, .52) * .16; // the code on a screen, the dial of a radio
+#endif
 #ifndef PICTURE
 #ifdef SCREEN
   if (vMat.w > 2.5) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }

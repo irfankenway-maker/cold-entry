@@ -27,6 +27,10 @@ for f in sorted(glob.glob(f'{W}/people/*.npz')):
 for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('battle', None), ('varga', None), ('bullpup', None), ('auto12', None), ('heavy', None), ('wasp', None), ('falk5', None), ('falk7', None), ('singa', None), ('falk41', None), ('remora', None), ('halberd', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip')), ('goal', ('bomb', 'book', 'papers', 'phone', 'case', 'cold', 'drive', 'plate')), ('extra', ('fuse', 'cover', 'lever')), ('carry', ('smokecan', 'smokelever', 'smokepin', 'wedge', 'shield'))):
     z = np.load(f'{W}/gun/{f}.npz')
     for n in names or sorted({a[:-2] for a in z.files}): mesh('breaker' if (f, n) == ('extra', 'lever') else n if names else f'{f}.{n}', z[n+'_i'], p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
+for f in ('clue', 'store'):  # what a story leaves lying about (tools/clues.py), each in a file of its own, loaded only when it is there
+    main = B; B = bytearray(); z = np.load(f'{W}/gun/{f}.npz')
+    for n in sorted({a[:-2] for a in z.files}): mesh(f'{f}.{n}', z[n+'_i'], f, p=z[n+'_p'], nrm=z[n+'_n'], u=z[n+'_u'].clip(0, 1), m=np.column_stack([z[n+'_m'][:, 0]*0, z[n+'_m'][:, 0]*0+127, z[n+'_m'][:, 0]*255, z[n+'_m'][:, 0]*0]))
+    open(f'{OUT}/data/people/{f}.bin', 'wb').write(B); B = main
 z = np.load(f'{W}/arms/arms.npz'); J['arms'] = {}
 for s in 'LR':
     b, w = z[s+'b'], z[s+'w'].astype(float); hand = (w*(b >= 2)).sum(1) > w.sum(1)*.1; w[(b == 0) & hand[:, None]] = 0; w = (w/w.sum(1, keepdims=True)*255).round().astype(np.uint8)  # no finger ever follows the upper arm

@@ -1,0 +1,13 @@
+// The calls before a raid, and people who jump when a door flies open.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { CALLS, callOf, lines } from '../src/calls.js'; import { TALES, OUT } from '../src/stories.js'; import { plan } from '../src/house/plan.js'; import { Raid } from '../src/sim/raid.js';
+test('every story in use has a call, recorded word for word', () => {
+  const c = JSON.parse(readFileSync('public/audio/calls.json')), size = readFileSync('public/audio/calls.bin').length; let n = 0;
+  for (let k = 0; k < TALES.length; k++) { if (OUT.has(k)) continue; assert.ok(lines(k).length >= 2, `story ${k} has no call`); const L = [...lines(k), ...lines(`${k}b`)]; for (const { key, w, t } of L) { n++; assert.ok(c[key], `${key} is not recorded`); assert.equal(c[key][2], t); assert.ok(c[key][0] + c[key][1] <= size); assert.match(w, /^(op|w[1-5]|m[1-6])$/); } }
+  assert.equal(n, Object.keys(c).length); assert.equal(callOf({ k: 31, side: 1 }), '31b'); assert.equal(callOf({ k: 31, side: 0 }), 31); assert.equal(callOf({ k: 6, side: 1 }), 6);
+});
+test('no call says how many armed men there are', () => { const N = 'two|three|four|five|six|seven|eight|nine|ten|\\d+'; for (const k in CALLS) for (const [, t] of CALLS[k].L) { assert.ok(!new RegExp(`\\b(${N}) (men|of them|guns|armed|guards)\\b`, 'i').test(t), t); assert.ok(t.length < 170 && !/[\u2013\u2014]/.test(t), t); } });
+test('a door flies open: whoever had no idea jumps, and nobody fires while he does', () => {
+  let n = 0, jump = 0, early = 0; for (let s = 1; s < 26; s++) { const r = new Raid(plan(s * 37 + (s % 3 ? 0 : 900000)), { level: 'real', team: false, salt: s }), h = r.h; r.late = null; r.god = true;
+    for (const d of r.doors.list) { const p = r.people.find((q) => q.armed && q.mode === 'idle' && !q.asleep && !q.lurk && !q.corner && !q.trick && [d.d.a, d.d.b].includes(r.roomOf(q)) && Math.hypot(q.x - d.x, q.z - d.z) < 5); if (!p) continue; const id = r.roomOf(p), o = h.rooms[id === d.d.a ? d.d.b : d.d.a]; if (!o) continue; const ax = d.d.axis === 'x', x = d.x + (ax ? Math.sign((o.in.x0 + o.in.x1) / 2 - d.x) * 0.8 : 0), z = d.z + (ax ? 0 : Math.sign((o.in.z0 + o.in.z1) / 2 - d.z) * 0.8); Object.assign(r.me, { x, z, y: h.rooms[id].y }); r.take(); n++; r.doors.kick(d, 'me'); let on = 0; for (let i = 0; i < 90; i++) { r.step(1 / 60, { yaw: Math.atan2(p.x - x, p.z - z), pitch: 0, mx: 0, my: 0 }); for (const [k, e] of r.take()) { if (k === 'startle' && e.p === p) { on = 1; jump++; } if (k === 'shot' && e.who === p && r.time < p.shock) early++; } } break; } }
+  console.log({ n, jump, early }); assert.ok(n >= 10 && jump / n > 0.6 && early === 0);
+});

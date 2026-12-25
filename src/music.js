@@ -13,6 +13,8 @@ export class Music {
   volume(v) { this.vol = v; if (this.c) this.top.gain.setTargetAtTime(v * v * 1.5, this.c.currentTime, 0.08); }
   // A shot pushes the music down for a moment, so guns stay the loudest thing.
   duck(k, t) { if (!this.c) return; const n = this.c.currentTime, g = this.dip.gain; g.cancelScheduledValues(n); g.setTargetAtTime(1 - k * 0.5, n, 0.008); g.setTargetAtTime(1, n + t * 0.6, 0.22); }
+  // Quieter while somebody listens to a recording.
+  low(k) { if (this.c) this.dip.gain.setTargetAtTime(k, this.c.currentTime, 0.25); }
   // 'menu', 'raid', 'won', 'lost' or null
   play(scene) { if (scene === this.scene) return; this.scene = scene; if (scene === 'raid') this.heat = this.quiet = this.level = 0; this.go(); }
   // Unpacked at 32 kHz, which is all this music needs, and only what is playing: a phone's memory is better spent on the house.
