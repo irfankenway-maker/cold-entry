@@ -18,7 +18,7 @@ export function charts(h, scale = 1) {
     }
   });
   // The street: road, pavement and the front of the house with its neighbours.
-  const out = h.rooms.length; for (const q of around(h).charts) add(out, q.o, q.U, q.V, q.w, q.h, q.n, q.mat, q.tint, { part: q.part, per: q.per });
+  const out = h.rooms.length; for (const q of around(h).charts) add(out, q.o, q.U, q.V, q.w, q.h, q.n, q.mat, h.rich && q.mat === 'grass' ? [0.62, 0.86, 0.5] : q.tint, { part: q.part, per: q.per });
   // Shelf packing, tall pieces first.
   const L = [...C].sort((a, b) => b.py - a.py || b.px - a.px); let x = 1, y = 1, row = 0; for (const c of L) { if (c.px > SIZE - 2) c.px = SIZE - 3; if (x + c.px + 1 > SIZE) { x = 1; y += row + 1; row = 0; } c.x = x; c.y = y; x += c.px + 1; row = Math.max(row, c.py); }
   if (y + row > ROWS) return charts(h, scale * 0.94);

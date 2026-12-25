@@ -14,7 +14,7 @@ export const isLamp = (k) => LAMPS.has(k);
 export function shell(h, lib) {
   const S = mats(lib), C = charts(h), R = rng(h.seed * 31 + 7);
   const big = h.rooms.map(() => new Build()), small = h.rooms.map(() => new Build()), glass = h.rooms.map(() => new Build()), street = new Build(), yard = new Build(), rear = new Build(), weeds = new Build(), out = C.out, RR = rng(h.seed * 61 + 19), side2 = () => ({ plug: new Build(), rag: new Build() }), spots = h.spots.map((s) => ({ s, side: [side2(), side2()], jag: jagged(s) })), wins = new Map([...new Set([...h.climb, ...(h.rope === null ? [] : [h.rope])])].map((id) => [id, { id, room: h.windows[id].room, frame: new Build(), glass: new Build(), drape: new Build(), left: new Build(), shards: new Build(), aside: new Build() }])); const B = (id) => (id < 0 || id === out ? street : big[id]);
-  const col = (m, t) => ((TINTED.has(m) || h.land === 'drill') && t ? q8(t) : WHITE);
+  const col = (m, t) => ((TINTED.has(m) || h.land === 'drill' || (h.rich && m === 'grass')) && t ? q8(t) : WHITE);
   // A rectangle on a chart, given in distances along it.
   const face = (c, u0, v0, u1, v1, sf, t, to) => { if (u1 - u0 >= 1e-4 && v1 - v0 >= 1e-4) poly(c, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], sf, t, to); };
   const poly = (c, pts, sf, t, to) => {

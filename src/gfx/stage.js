@@ -122,7 +122,7 @@ export class Stage {
       const s = this.spot, p = U.uSpP.value, d = U.uSpD.value; s.position.copy(p); s.up.set(Math.abs(d.y) > 0.95 ? 1 : 0, Math.abs(d.y) > 0.95 ? 0 : 1, 0); s.lookAt(p.x + d.x, p.y + d.y, p.z + d.z); s.fov = THREE.MathUtils.radToDeg(U.uSpK.value.x * 2) + 1; s.updateProjectionMatrix(); s.updateMatrixWorld(); U.uSpM.value.multiplyMatrices(s.projectionMatrix, s.matrixWorldInverse); this.bounce();
       const sw = []; scene.traverseVisible((o) => { if (o.isMesh || o.isPoints) { sw.push(o); if (o.userData.glass || o.userData.noShadow) { o.userData.v = 1; o.visible = false; } else o.material = o.userData.depth || this.depthMat; } }); const cc = r.autoClear; r.autoClear = true; r.setRenderTarget(this.srt); r.render(scene, s); r.autoClear = cc; for (const o of sw) { if (o.userData.v) { o.userData.v = 0; o.visible = true; } else o.material = o.userData.mat; }
     }
-    { const X = this.extra; X.off = !!this.over; if (X.on && !X.off) { if (X.h !== this.h) X.house(this.h, this.world); X.frame(this, cam, seen); } }
+    this.post.end.uniforms.uRich.value = (this.rich ?? 1) * (this.h.wx === 'fog' && this.h.time === 'evening' ? 0.5 : 1); /* fog keeps its cold grey */ { const X = this.extra; X.off = !!this.over; if (X.on && !X.off) { if (X.h !== this.h) X.house(this.h, this.world); X.frame(this, cam, seen); } }
     r.setRenderTarget(this.post.main); if (this.over) r.setClearColor(0, 1); r.clear(); r.render(scene, cam); if (this.over) r.setClearColor(new THREE.Color(0.0035, 0.0045, 0.0075), 1); this.post.run(cam, dt);
   }
 }
