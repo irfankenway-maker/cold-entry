@@ -11,7 +11,7 @@ export const SLOTS = [
   ['gloves', 'Gloves', [['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey'], ['red', 'Red']]], ['boots', 'Boots', [['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['brown', 'Brown'], ['grey', 'Grey']]],
 ];
 // The same for all four of you: the camouflage, and what the webbing and the hats are made of.
-export const SHARED = [['web', 'Vests and pouches', [['match', 'To match'], ['camo', 'Camouflage'], ['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey']]], ['cover', 'Helmets and hats', [['camo', 'Camouflage'], ['match', 'To match'], ['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey']]]];
+export const SHARED = [['web', 'Vests and pouches', [['match', 'To match'], ['camo', 'Camouflage'], ['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey']]], ['cover', 'Helmets, hats', [['camo', 'Camouflage'], ['match', 'To match'], ['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey']]]];
 export const TINT = { black: [0.17, 0.17, 0.18], green: [0.3, 0.32, 0.21], tan: [0.55, 0.46, 0.33], grey: [0.4, 0.41, 0.42], brown: [0.33, 0.24, 0.16], red: [0.5, 0.1, 0.09] };
 export const CREW = [['me', 'You'], ['s1', 'Moss'], ['s2', 'Tully'], ['s3', 'Finch']];
 const BASE = { who: 's4', build: 'strong', head: 'high', ears: 'on', nvg: 'quad', eyes: 'none', face: 'bare', neck: 'none', vest: 'carrier', back: 'pack', radio: 'on', pads: 'hard', legs: 'straps', badge: 'chevron', gloves: 'black', boots: 'black' };
