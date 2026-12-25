@@ -14,7 +14,7 @@ function bare(h, x0, x1, z0, z1, y, thin = true) { return !h.items.some((i) => (
 const leaf = (d) => { const w = d.s1 - d.s0, hs = d.hinge ? d.s1 : d.s0, L = []; for (let i = 0; i <= 6; i++) { const k = (i / 6) * w; L.push(d.axis === 'x' ? [d.at + d.into * k, hs] : [hs, d.at + d.into * k]); } return L; };
 // The back door: into the kitchen if there is one at the back, and near a corner so a window still fits beside it. Before the windows are cut.
 export function backDoor(h) {
-  h.back = null; if (h.flat || isLane(h)) return; const r = own(h, 4441), { D } = h, want = { kitchen: 0, utility: 0.5, hall: 0.8, dining: 1.4, living: 2, storage: 4, garage: 3 }; let best = null;
+  h.back = null; if (h.flat || isLane(h)) return; const r = own(h, 4441), { D } = h, want = { kitchen: 0, utility: 0.5, hall: 0.8, dining: 1.4, living: 2, storage: 4, garage: 3, office: 3.5, cold: 6, shop: 2 }; let best = null;
   for (const w of h.walls) {
     if (!w.ext || w.party || w.f !== 0 || w.axis !== 'z' || w.at !== D) continue; const q = h.rooms[w.a], i = q.in; if (WET.includes(q.type) || q.shelter) continue; const s0 = Math.max(w.s0, i.x0) + 0.14, s1 = Math.min(w.s1, i.x1) - 0.14;
     for (let s = s0; s + BW <= s1 + 1e-6; s += 0.1) for (const hinge of [0, 1]) {

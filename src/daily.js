@@ -13,7 +13,7 @@ const LARGE = KINDS.filter((k) => PLACES[k].group === 'large'), SMALL = KINDS.fi
 // What waits on a day. At the weekend there is a large building.
 export function planDay(key) {
   const n = numberFor(key), r = rng(n * 48271 + 5), w = (n + 4) % 7, big = w === 0 || w === 6, k = deal(big ? Math.floor(n / 7) * 2 + (w === 0) : n, big ? LARGE : SMALL, big ? 3 : 1), seed = KINDS.indexOf(k) * 1e5 + 1 + Math.floor(r() * 99998);
-  const mood0 = r.pick(['normal', 'normal', 'asleep', 'dark', 'awake']), luck = r(), time = deal(n, ['night', 'night', 'night', 'day', 'day'], 47), sky = r.pick(['clear', 'clear', 'rain', 'storm', 'fog']), kit = KIT(), mood = mood0 === 'asleep' && time === 'day' ? 'normal' : mood0; void luck; // nobody sleeps by day
+  const mood0 = r.pick(['normal', 'normal', 'asleep', 'dark', 'awake']), luck = r(), time = deal(n, ['night', 'night', 'night', 'day', 'day'], 47), sky = r.pick(['clear', 'clear', 'rain', 'storm', 'fog']), kit = KIT(), mood = mood0 === 'asleep' && (time === 'day' || PLACES[k].group === 'public') ? 'normal' : mood0; void luck; // nobody sleeps by day
   kit.main = deal(n, MAIN, 23); kit.side = deal(n, SIDE, 29); kit.vest = r.pick(['none', 'light', 'heavy']); kit.pouch = r.pick(['none', 'flash', 'mag', 'charge']);
   for (const g of [kit.main, kit.side]) for (const s of [...Object.keys(SLOTS), 'paint']) { const L = s === 'paint' ? paints(g) : ARMS[g].on[s]; if (L?.length) kit.fit[g][s] = r.pick(L); }
   const salts = [1, 2, 3, 4].map(() => 1 + Math.floor(r() * 1e6)), tale = pickTale([], r); return { key, n, seed, kind: k, mood, time, sky, kit, salts, tale, big };

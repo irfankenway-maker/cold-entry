@@ -1,7 +1,7 @@
 // The fuse box: a steel box on a wall downstairs, in the hall if there is room, else in the kitchen or a store. It has its own dice and moves nothing. No drawing here.
 import { rng } from '../rng.js';
 export const BOX = [0.34, 0.42, 0.11, 1.32]; // width, height, depth, and how high its lower edge hangs
-const WANT = { utility: 0, hall: 0.3, storage: 0.8, garage: 0.8, kitchen: 1.6, dining: 2.6, study: 3, living: 3 };
+const WANT = { utility: 0, hall: 0.3, storage: 0.8, garage: 0.8, kitchen: 1.6, dining: 2.6, study: 3, living: 3, office: 1.2, shop: 2.4, cold: 4 };
 export function fuseBox(h) {
   const r = rng(h.seed * 97 + 3301), [w, H, d, up] = BOX, T = h.T / 2; let best = null;
   for (const W of h.walls) if (W.f === 0) for (const [id, sg] of [[W.a, -1], [W.b, 1]]) {
