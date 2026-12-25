@@ -4,7 +4,7 @@ import math, numpy as np
 import bl
 from mathutils.bvhtree import BVHTree
 # Where each material sits in the person's 2048 picture: x, y, width, height.
-AREA = {'cover': (1024, 1024, 512, 512), 'web': (1024, 1792, 512, 256), 'hard': (1536, 1792, 256, 256), 'lens': (1796, 1796, 56, 56), 'red': (1860, 1796, 40, 56), 'pad': (1792, 1860, 256, 188), 'glove': (1792, 1536, 256, 256)}
+AREA = {'cover': (1024, 1024, 512, 512), 'web': (1024, 1792, 512, 256), 'hard': (1536, 1792, 256, 256), 'lens': (1796, 1796, 56, 56), 'red': (1860, 1796, 40, 56), 'ring': (1904, 1796, 40, 56), 'metal': (1948, 1796, 40, 56), 'patch': (1992, 1796, 52, 56), 'pad': (1792, 1860, 256, 188), 'glove': (1792, 1536, 256, 256)}
 def noise(p, seed=1):
     """Smooth random values from -1 to 1 for any place."""
     r = np.random.default_rng(seed); G = r.uniform(-1, 1, (32, 32, 32)); i = np.floor(p).astype(int); f = p-i; f = f*f*(3-2*f); o = 0
@@ -15,17 +15,21 @@ def noise(p, seed=1):
 def folds(p, y0):
     """How far cloth stands out: creases across the limbs, deepest at elbows, knees and waist."""
     q = p*np.array([1.1, 3.1, 1.1])+noise(p*.9, 5)[..., None]*1.1; a = 1-np.abs(noise(q, 60))*2.2; b = 1-np.abs(noise(q*np.array([1.9, 1.5, 1.9])+4, 61))*2; k = .45+.55*np.clip(noise(p*.55+3, 62)*1.6+.4, 0, 1); return (np.clip(a, 0, 1)**1.6*.7+np.clip(b, 0, 1)**2*.35)*k
-def camo(p, base=(.2, .195, .13)):
+def camo(p, base=(.2, .195, .13), plain=False):
     """Broken shapes in greens and browns, worked out in space so they run on over every seam."""
-    b = np.array(base); q = p*np.array([1, 1.75, 1]); n = lambda s, k: noise(q*s, k)+.5*noise(q*s*2.1+7, k+1)+.25*noise(q*s*4.6+3, k+2); out = np.broadcast_to(b*1.3, p.shape).copy(); g = noise(p*.55, 40)[..., None]*.5+.5; out = out*(1-g*.35)+np.array([.13, .15, .075])*1.35*g*.35
+    b = np.array(base)
+    if plain: return np.broadcast_to(b*1.2, p.shape)*(1+.12*noise(p*.8, 41)[..., None]+.08*noise(p*2.6, 42)[..., None])
+    q = p*np.array([1, 1.75, 1]); n = lambda s, k: noise(q*s, k)+.5*noise(q*s*2.1+7, k+1)+.25*noise(q*s*4.6+3, k+2); out = np.broadcast_to(b*1.3, p.shape).copy(); g = noise(p*.55, 40)[..., None]*.5+.5; out = out*(1-g*.35)+np.array([.13, .15, .075])*1.35*g*.35
     for (s, k, t, c) in ((.62, 3, .3, (.135, .15, .078)), (.75, 11, .42, (.21, .155, .095)), (.9, 19, .5, (.075, .07, .05)), (1.5, 27, .72, (.36, .33, .24))): m = np.clip((n(s, k)-t)*9, 0, 1)[..., None]; out = out*(1-m)+np.array(c)*m
     return out
 def paint(col, al, nor, q, tile):
     """Fills the material areas."""
-    r = np.random.default_rng(q['seed']); y, x = np.mgrid[0:512, 0:512]; k = q['kit']; weave = tile('denim_fabric', 160)[:512, :512]**.5; c = camo(np.stack([x/512*4.2, y/512*4.2, x*0+q['seed']], -1), k['camo']); X, Y, w, h = AREA['cover']; col[Y:Y+h, X:X+w] = c*weave; al[Y:Y+h, X:X+w] = .9
+    r = np.random.default_rng(q['seed']); y, x = np.mgrid[0:512, 0:512]; k = q['kit']; weave = tile('denim_fabric', 160)[:512, :512]**.5; c = camo(np.stack([x/512*4.2, y/512*4.2, x*0+q['seed']], -1), k['camo'], k.get('plain')); X, Y, w, h = AREA['cover']; col[Y:Y+h, X:X+w] = c*weave; al[Y:Y+h, X:X+w] = .9
     X, Y, w, h = AREA['web']; y, x = np.mgrid[0:h, 0:w]; web = tile('denim_fabric', 128)[:h, :w]*(1-.34*((y % 26) < 3)-.24*((y % 26) < 13)*((x % 34) < 2))[..., None]; col[Y:Y+h, X:X+w] = np.array(k['web'])*web; al[Y:Y+h, X:X+w] = .9
     X, Y, w, h = AREA['hard']; g = r.normal(0, 1, (h, w)); g = (g+np.roll(g, 1, 0)+np.roll(g, 1, 1))/3; s = (r.random((h, w)) > .9965)*.09; col[Y:Y+h, X:X+w] = (.028+.004*g+s)[..., None]*np.array([1, 1, 1.03]); al[Y:Y+h, X:X+w] = .55+.05*g
     X, Y, w, h = AREA['lens']; col[Y-4:Y+h+4, X-4:X+w+4] = (.012, .03, .024); al[Y-4:Y+h+4, X-4:X+w+4] = .08; X, Y, w, h = AREA['red']; col[Y:Y+h, X:X+w] = (.3, .03, .02); al[Y:Y+h, X:X+w] = .5
+    for n, c, a in (('ring', (.05, .42, .2), .3), ('metal', (.2, .2, .21), .32)): X, Y, w, h = AREA[n]; col[Y:Y+h, X:X+w] = c; al[Y:Y+h, X:X+w] = a
+    X, Y, w, h = AREA['patch']; y, x = np.mgrid[0:h, 0:w]; e = (x-w/2)/(w*.42); f = (y-h/2)/(h*.42); col[Y:Y+h, X:X+w] = np.where(((np.abs(np.abs(e)-(.55-.75*f)*.5-.12) < .1) & (np.abs(f) < .8))[..., None], np.array([.42, .4, .33]), np.array([.05, .052, .05])); al[Y:Y+h, X:X+w] = .85  # a chevron, nobody's real badge
     X, Y, w, h = AREA['pad']; col[Y:Y+h, X:X+w] = np.array(k['pad'])*tile('polar_fleece', 128)[:h, :w]; al[Y:Y+h, X:X+w] = .85
     X, Y, w, h = AREA['glove']; col[Y:Y+h, X:X+w] = np.array(k['glove'])*tile('polar_fleece', 96)[:h, :w]; al[Y:Y+h, X:X+w] = .82
 def kit(J, B, body, ix, head, q, joint):
@@ -59,7 +63,7 @@ def kit(J, B, body, ix, head, q, joint):
     ez = eye[2]+.42; ey = eye[1]+.02; box((0, (f[1]+ey)/2+.12, max(f[2]+.2, ez+.2)), (.15, abs(f[1]-ey)*.85, .16), 'hard', 'Head', .04); box((0, ey+.25, ez+.22), (1.02, .15, .3), 'hard', 'Head', .05)
     for s in (-1, 1):
         for x, a, dz in ((.27, .0, .12), (.66, .42, -.02)):
-            d = np.array([s*math.sin(a), 0, math.cos(a)]); c = np.array([s*x, ey, ez+dz]); lathe(c, d, [(.13, -.08), (.17, .0), (.17, .36), (.195, .4), (.195, .72), (.165, .73), (.16, .69)], 'hard', 'Head'); lathe(c+d*.702, d, [(.0, 0), (.158, 0), (.12, .018), (0, .03)], 'lens', 'Head', 12)
+            d = np.array([s*math.sin(a), 0, math.cos(a)]); c = np.array([s*x, ey, ez+dz]); lathe(c, d, [(.13, -.08), (.17, .0), (.17, .36), (.195, .4), (.195, .72), (.165, .73), (.16, .69)], 'hard', 'Head'); lathe(c+d*.702, d, [(.0, 0), (.146, 0), (.11, .018), (0, .03)], 'lens', 'Head', 12); lathe(c+d*.7, d, [(.142, -.01), (.142, .02), (.166, .034), (.168, -.01)], 'ring', 'Head', 14)
     b = hel(math.pi, .3, .12); box((0, b[1], b[2]-.06), (.72, .42, .22), 'web', 'Head', .06); t = hel(math.pi, .74, .1); box((0, t[1]+.02, t[2]), (.3, .13, .42), 'hard', 'Head', .05, rot=(.5, 0, 0)); box((0, t[1]+.1, t[2]-.03), (.17, .05, .2), 'lens', 'Head', .02, rot=(.5, 0, 0))
     # ---- body: rays from outside find the clothes
     def hit(o, d, r=6): h = bv.ray_cast(o.tolist() if hasattr(o, 'tolist') else o, d.tolist() if hasattr(d, 'tolist') else d, r); return np.array(h[0]) if h[0] is not None else None
@@ -93,4 +97,37 @@ def kit(J, B, body, ix, head, q, joint):
         k = j(s+'Leg'); up = j(s+'UpLeg'); p = hit(k+np.array([0, 0, 3.]), np.array([0., 0, -1])); p = p if p is not None else k+[0, 0, .6]; w = .5; box(p+[0, -.02, -.02], (.98, 1.2, .3), 'pad', s+'Leg', .14, 3); box(p+[0, .02, .13], (.72, .86, .16), 'hard', s+'Leg', .08, 3)
         for dy in (-.36, .4): c = k+np.array([0, dy, 0]); rr = [hit(c+np.array([math.sin(a), 0, math.cos(a)])*2, -np.array([math.sin(a), 0, math.cos(a)])) for a in np.linspace(.75, 2*math.pi-.75, 9)]; rr = [x+(x-c)/np.linalg.norm(x-c)*.03 for x in rr if x is not None and np.linalg.norm(x-c) < 1.1]; len(rr) > 3 and tube(rr, .055, 'web', s+'Leg', 5)
     w = j('LeftHand'); e = j('LeftForeArm'); d = (w-e)/np.linalg.norm(w-e); c = w-d*.35; p = hit(c+np.array([0., 2, 0]), np.array([0., -1, 0])); c2 = p if p is not None else c+[0, .3, 0]; box(c2+[0, .05, 0], (.44, .13, .42), 'hard', 'LeftForeArm', .05, rot=(0, 0, math.atan2(d[1], d[0])))
+    # ---- what makes them look like people who carry a lot: scarf, sling, shoulder plates, a big radio with its aerials, straps and cans on the thigh
+    def band(c, d, r0, y0, y1, mat, bone, o=.05, th=.07, n=16, a0=0, a1=2*math.pi, lim=1.3):
+        """A strap around a limb: c a point on its axis, d the axis, y0 and y1 along it."""
+        d = d/np.linalg.norm(d); e = np.cross(d, [0, 0, 1.]); e /= np.linalg.norm(e); g = np.cross(e, d); full = a1-a0 > 6; A_ = np.linspace(a0, a1, n, endpoint=not full); R = np.zeros((len(y0) if hasattr(y0, '__len__') else 2, n)); Y = y0 if hasattr(y0, '__len__') else (y0, y1); D = [e*math.sin(a)+g*math.cos(a) for a in A_]
+        for i, y in enumerate(Y):
+            for k, q_ in enumerate(D): p = hit(c+d*y+q_*lim, -q_, lim); r = np.dot(p-c-d*y, q_) if p is not None else np.nan; R[i, k] = r if r > r0*.5 else np.nan
+        R = np.where(np.isnan(R), np.nanmedian(R) if np.isfinite(R).any() else r0, R)
+        for _ in range(2): Q = np.roll(R, 1, 1), np.roll(R, -1, 1); R = np.maximum(R, (Q[0]+Q[1])/2) if full else R
+        G = np.array([[c+d*y+D[k]*(R[i, k]+o) for k in range(n)] for i, y in enumerate(Y)]); shell(G[::-1] if full else G, mat, bone, th, 50, closed=full); return G
+    kk = q['kit']; nk, hd_ = j('Neck'), j('Head')
+    if kk.get('scarf'):
+        n = 30; Y = np.linspace(-.42, 1.0, 13); G = np.zeros((13, n, 3)); ch = joint['chin']; C = np.array([0, 0, nk[2]+.1])
+        for i, y in enumerate(Y):
+            for k in range(n): a = 2*math.pi*k/n; t = i/12; s_, c_ = math.sin(a), math.cos(a); yy = nk[1]+y*.86-.28*max(c_, 0)*(1-t)**2+.16*c_*t; d_ = np.array([s_, 0, c_]); hh_ = hit(np.array([0, yy, C[2]])+d_*2.2, -d_, 2.2); base = min(1.12, max(.74+.16*(1-t)**2, (np.dot(hh_-C, d_)+.1) if hh_ is not None and t < .75 else 0)); w_ = noise(np.array([s_*1.3+3, y*1.1, c_*1.3]), 12); f = .1*abs(math.sin((y*3.1+.35*c_+.22*math.sin(a*2)+w_*.5)*3.1)); G[i, k] = C+[s_*(base+f), yy, c_*(base+f)+.1*t]
+        shell(G, 'pad', None, .06, 60, closed=True)
+    if kk.get('pads', True):
+        for s, sg in (('Left', 1), ('Right', -1)):
+            a_, b_ = j(s+'Arm'), j(s+'ForeArm'); d = (b_-a_)/np.linalg.norm(b_-a_); e = np.cross(d, [0, 0, 1.]); e /= np.linalg.norm(e); mid = math.pi/2 if np.dot(e, [sg, 1, 0]) > 0 else -math.pi/2; G = band(a_, d, .55, (.28, .5, .8, 1.1, 1.32), 0, 'web', s+'Arm', .02, .09, 9, mid-.95, mid+.95); c = G[2, 4]; o = c-a_-d*np.dot(c-a_, d); o /= np.linalg.norm(o); band(a_, d, .5, 1.02, 1.2, 'pad', s+'Arm', .03, .05)
+            box(c+o*.17, (.05, .5, .46), 'patch', s+'Arm', .01, 1, rot=(0, 0, math.atan2(o[1], o[0])))
+    if kk.get('sling', True):  # over the left shoulder, across the chest, to the right hip
+        P0 = np.array([sh[0]*.62, sh[1]+.25, sh[2]+.1]); P1 = np.array([-1.25, lo-.1, sp[2]+.3]); L = []
+        for t in np.linspace(0, 1, 13): c = P0+(P1-P0)*t; w_ = np.array([.62, .78, 0])*.17; row = []; [row.append((lambda p: [v[0], v[1], (p[2] if p is not None else sp[2]+.9)])(hit(np.array([v[0], v[1], sp[2]+4]), np.array([0, 0, -1.]), 5))) for v in (c-w_, c+w_)]; L.append(row)
+        g = np.array(L); z = g[..., 2].max(1); z = np.maximum(z, np.maximum(np.pad(z, 1, 'edge')[:-2], np.pad(z, 1, 'edge')[2:])*.97)+.3; g[..., 2] = z[:, None]; g[0, :, 2] -= .12; shell(g[:, ::-1], 'pad', None, .05, 60); c = g[4].mean(0); box(c+[0, 0, .06], (.4, .26, .08), 'metal', None, .02, 1, rot=(0, 0, -.9))
+    c = fr[5, 8]+[.06, .3, .22]; box(c, (.58, 1.28, .42), 'hard', 'Spine2', .07, 2, rot=(0, .3, 0)); box(c+[.04, -.2, .2], (.62, .7, .1), 'web', 'Spine2', .03, 1, rot=(0, .3, 0)); box(c+[.05, .2, .22], (.34, .2, .03), 'lens', 'Spine2', .01, 1, rot=(0, .3, 0))
+    for x, l, t in ((-.14, 2.3, .06), (.16, 1.55, .14)): lathe(c+[x, .62, 0], np.array([0., 1, 0]), [(.075, 0), (.075, .22), (.05, .26), (.05, .4)], 'metal', 'Spine2', 8); tube([c+[x, .9, 0], c+[x+t*.3, .9+l*.5, -.02], c+[x+t, .9+l, -.12]], .024, 'hard', 'Spine2', 5)
+    m = fr[5, 4]+[-.1, .1, .27]; lathe(m, np.array([0., 0, 1]), [(.0, 0), (.26, 0), (.26, .1), (.2, .15), (0, .15)], 'hard', 'Spine2', 14); lathe(m+[0, 0, .14], np.array([0., 0, 1]), [(.0, 0), (.13, 0), (.12, .05), (0, .06)], 'metal', 'Spine2', 12); tube([m+[.1, .2, .03], (m+c)/2+[0, .45, .06], c+[-.2, .5, .1]], .035, 'hard', 'Spine2', 6)
+    for s, sg in (('Left', 1), ('Right', -1)):  # wide straps around both thighs
+        u_, k_ = j(s+'UpLeg'), j(s+'Leg'); d = (k_-u_)/np.linalg.norm(k_-u_); l_ = np.linalg.norm(k_-u_)
+        for t in (.34, .5): G = band(u_, d, .75, l_*t-.12, l_*t+.12, 'pad', s+'UpLeg', .03, .06, 18, lim=1.15); p = max((G[0, i]+G[1, i] for i in range(18)), key=lambda v: v[2]+v[0]*sg*.6)/2; box(p+[sg*.04, 0, .06], (.34, .28, .1), 'hard', s+'UpLeg', .03, 1, rot=(0, sg*.5, 0))
+        if s == 'Left' and kk.get('cans', True):
+            c0 = u_+d*l_*.42; p = hit(c0+[3., 0, 0], np.array([-1., 0, 0])); p = p if p is not None else c0+[.85, 0, 0]; tl = math.atan2(d[0], -d[1]); box(p+[.05, .0, .05], (.1, 1.2, 1.0), 'web', s+'UpLeg', .03, rot=(0, 0, tl))
+            for z in (-.24, .32): b0 = p+np.array([.32, -.45, z+.03]); lathe(b0, -d, [(0, 0), (.27, 0), (.285, .03), (.285, .88), (.25, .93), (.1, .95), (.1, 1.08), (0, 1.08)], 'hard', s+'UpLeg', 14); band_ = b0-d*.5; lathe(band_, -d, [(.292, 0), (.3, .01), (.3, .1), (.292, .11)], 'metal', s+'UpLeg', 14)
+            box(p+[.36, -.12, .05], (.06, .5, 1.25), 'web', s+'UpLeg', .02, 1, rot=(0, 0, tl))
     return A

@@ -13,6 +13,9 @@ in vec2 aLm; uniform vec4 uBox0, uBox1, uBox2; out vec2 vLm; out vec3 vPr;
 #ifdef HELD
 uniform mat4 uHand;
 #endif
+#ifdef FACE
+in vec4 aFx, aFy, aFz; uniform vec4 uFace; uniform float uFaceS;
+#endif
 #ifdef SEE
 out vec3 vE;
 #endif
@@ -26,6 +29,9 @@ void main() {
   vRest = position;
 #endif
   vec3 transformed = position, objectNormal = aN.xyz;
+#ifdef FACE
+  { vec3 mv = vec3(dot(aFx, uFace), dot(aFy, uFace), dot(aFz, uFace)); transformed += mv * uFaceS; objectNormal = normalize(objectNormal + vec3(0., mv.y * -.35, 0.)); } // what the face does
+#endif
 #ifdef USE_SKINNING
   #include <skinbase_vertex>
   #include <skinnormal_vertex>

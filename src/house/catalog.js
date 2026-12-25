@@ -22,6 +22,7 @@ export const CATALOG = {
   tyres: P(0.68, 0.68, 0.95), tyres_s: P(0.68, 0.68, 0.57), drum: P(0.58, 0.58, 0.88), crate: P(0.8, 0.8, 0.8), barrier: P(1.25, 0.5, 1.32),
   suitcase: P(0.7, 0.2, 0.5), box: P(0.39, 0.52, 0.34), trash: P(0.5, 0.44, 0.54), ladder: P(0.55, 0.16, 2.0),
   frame_a: P(0.6, 0.03, 0.46, 'thin', { y: 1.35 }), frame_b: P(0.62, 0.09, 0.74, 'thin', { y: 1.2 }), frame_c: P(0.55, 0.03, 0.78, 'thin', { y: 1.15 }), frame_d: P(0.72, 0.04, 0.48, 'thin', { y: 1.35 }), frame_e: P(0.36, 0.03, 0.47, 'thin', { y: 1.35 }), mirror: P(0.5, 0.03, 0.76, 'thin', { y: 1.15 }),
+  print_a: P(0.6, 0.03, 0.46, 'thin', { y: 1.35 }), print_b: P(0.62, 0.09, 0.74, 'thin', { y: 1.2 }), print_c: P(0.55, 0.03, 0.78, 'thin', { y: 1.15 }), print_d: P(0.72, 0.04, 0.48, 'thin', { y: 1.35 }), print_e: P(0.36, 0.03, 0.47, 'thin', { y: 1.35 }),
 };
 // Boxes [x0,y0,z0,x1,y1,z1] around the middle of the item, front towards +z. Used for light, bodies and bullets.
 export function boxesOf(k) {

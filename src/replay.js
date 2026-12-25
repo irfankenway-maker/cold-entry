@@ -19,10 +19,10 @@ export class Tape {
   thing(q) { const o = {}; for (const k of CAN) o[k] = this.pack(q[k]) ?? undefined; return o; }
   // After every step of the raid, with what happened in it.
   step(dt, ev) {
-    if (this.F.length > MOST) return; this.t += dt; for (const [k, o] of ev) { if (k === 'end' && this.over) continue; if (k === 'end') this.over = this.t; const q = {}; for (const n of Object.keys(o || {})) q[n] = this.pack(o[n], 0); if (k === 'chem' || k === 'throw') q.q = this.pack(o.q?.id); this.E.push([this.t, k, q]); const who = o?.p; if (k === 'shot' && o.who === 'me') this.mark('shot'); else if (k === 'die') this.mark(who?.armed || who?.gun ? 'die' : 'bad'); else if (k === 'dead') this.mark('gone'); else if (k === 'hurt') this.mark('hurt'); else if (k === 'mate' && o.kind === 'down') this.mark('hurt'); else if (k === 'boom' || k === 'flash') this.mark('boom'); else if (k === 'tied') this.mark('tied'); }
+    if (this.F.length > MOST) return; this.t += dt; for (const [k, o] of ev) { if (k === 'end' && this.over) continue; if (k === 'end') this.over = this.t; const q = {}; for (const n of Object.keys(o || {})) q[n] = this.pack(o[n], 0); if (k === 'chem' || k === 'throw') q.q = this.pack(o.q?.id); this.E.push([this.t, k, q]); const who = o?.p; const at = who?.x !== undefined ? who : o?.at ? { x: o.at[0], z: o.at[2] } : this.r.me; if (k === 'shot' && o.who === 'me') this.mark('shot', at); else if (k === 'die') this.mark(who?.armed || who?.gun ? 'die' : 'bad', at); else if (k === 'dead') this.mark('gone', at); else if (k === 'hurt') this.mark('hurt', at); else if (k === 'mate' && o.kind === 'down') this.mark('hurt', at); else if (k === 'boom' || k === 'flash') this.mark('boom', at); else if (k === 'tied') this.mark('tied', at); }
     if (this.t >= this.next) { this.next = this.t + STEP - 0.004; this.snap(); }
   }
-  mark(k) { const m = this.marks[this.marks.length - 1]; if (k === 'shot' && m?.k === 'shot' && this.t - m.t < 1) return; this.marks.push({ t: this.t, k }); }
+  mark(k, at) { const m = this.marks[this.marks.length - 1]; if (k === 'shot' && m?.k === 'shot' && this.t - m.t < 1) return; this.marks.push({ t: this.t, k, x: +at.x.toFixed(2), z: +at.z.toFixed(2) }); }
   get long() { return this.t; }
 }
 export class Deck {
@@ -47,8 +47,3 @@ export class Deck {
     if (k === 'smash' && o.w) { o.w.broken = true; if (o.through) o.w.through = true; r.lightDue = true; } this.on(k, o);
   }
 }
-// The moment worth seeing again. Each one was written down when it happened: t (when), d (how far), head, quick (how many just before), focus, hurt, last, cap (he hid behind somebody).
-export const worth = (m) => (m.head ? 3 : 0) + Math.min(m.d, 14) * 0.32 + m.quick * 2.2 + (m.focus ? 0.8 : 0) + (m.hurt ? 1 : 0) + (m.last ? 2.4 : 0) + (m.cap ? 5 : 0) - (m.side ? 0 : 2.5); // over your shoulder looks best
-export function best(L) { return L.reduce((a, m) => (!a || worth(m) > worth(a) + 1e-6 ? m : a), null); }
-// What it says under it, short.
-export function words(m) { const far = `${Math.max(1, Math.round(m.d))} m`; return m.cap ? 'One clean shot past the hostage' : m.quick > 1 ? `${m.quick + 1} down in ${m.took < 1.5 ? 'a second' : `${Math.round(m.took)} seconds`}` : m.last ? (m.head ? `The last one, a clean shot from ${far}` : `The last one, from ${far}`) : m.head ? `A clean shot from ${far}` : m.quick ? 'Two down, one after the other' : m.d > 6 ? `From ${far}` : 'Close quarters'; }

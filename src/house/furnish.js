@@ -49,7 +49,7 @@ class Room {
     return start.every((s) => seen[s]) && n > free * 0.93;
   }
   lamp(k, x, y, z, o = {}) { const r = this.r, l = { id: this.h.lamps.length, k, room: this.q.id, x, y, z, on: false, rad: 0.07, power: 1, color: [1, 0.62, 0.3], ...o }; this.h.lamps.push(l); this.q.lampIds.push(l.id); return l; }
-  picture() { const r = this.r, k = r.pick(['frame_a', 'frame_b', 'frame_c', 'frame_d', 'frame_e']), c = CATALOG[k]; for (let t = 0; t < 8; t++) { const side = r.pick(SIDES), lo = (side[0] === 'z' ? this.i.x0 : this.i.z0) + 0.5, hi = (side[0] === 'z' ? this.i.x1 : this.i.z1) - 0.5; if (hi < lo) continue; if (this.hang(k, side, r.range(lo, hi), c.y)) return; } }
+  picture() { const r = this.r, k = r.pick(['frame_a', 'frame_b', 'frame_c', 'frame_d', 'frame_e']), c = CATALOG[k]; for (let t = 0; t < 8; t++) { const side = r.pick(SIDES), lo = (side[0] === 'z' ? this.i.x0 : this.i.z0) + 0.5, hi = (side[0] === 'z' ? this.i.x1 : this.i.z1) - 0.5; if (hi < lo) continue; const it = this.hang(k, side, r.range(lo, hi), c.y); if (!it) continue; const a = (Math.imul(this.h.seed + 7, 2654435761) ^ Math.imul(Math.round((it.x * 31 + it.z * 17 + it.y * 7) * 100), 1597334677)) >>> 0; if (a % 100 < 65) { it.k = k.replace('frame', 'print'); it.art = a; } return; } } // two of three are a print of its own (prints.js), without touching the dice of the house
   hang(k, side, s, y) {
     if (this.q.st && side[0] === 'x' && y > 0.9) { const S = this.h.stair; if (s > S.a - 0.5 && s < S.a + S.run + 0.5 && Math.abs((side === 'x0' ? this.i.x0 : this.i.x1) - (side === 'x0' ? S.x0 : S.x1)) < 0.4) return null; } // nothing hangs where the stairs go up
     const c = CATALOG[k], a = s - c.w / 2 - 0.08, b = s + c.w / 2 + 0.08, top = y + c.h;
