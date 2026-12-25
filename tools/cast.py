@@ -1,4 +1,4 @@
-# The English voices of the team, the player and Overwatch: recorded with ElevenLabs v4 (through Higgsfield), 98 takes with several lines each. This cuts the takes into lines, makes them deeper and equally loud, and puts them into the packed voices.
+# The English voices of the team, the player and Overwatch: recorded with ElevenLabs v4 (through Higgsfield), 102 takes with several lines each. This cuts the takes into lines, makes them deeper and equally loud, and puts them into the packed voices.
 # usage: python cast.py TAKES_DIR OUT_DIR   TAKES_DIR has mp3/N.mp3, takes.json ([who, calm or loud, [[key, text], ...]] for each take) and cuts.json ({"take.line": [from, to]})
 import json, subprocess, sys, numpy as np
 from concurrent.futures import ThreadPoolExecutor
