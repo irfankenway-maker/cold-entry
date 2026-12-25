@@ -7,8 +7,8 @@ export class Gear {
   // From a hand, in the direction you look.
   toss(o, dir, vel = [0, 0], who = 'me', smoke = 0) { const v = smoke ? 7.6 : 8.6; this.add(o, [dir[0] * v + vel[0], dir[1] * v + 1.5, dir[2] * v + vel[1]], who, smoke ? 1.5 : 1.45, 0, smoke); }
   // A teammate's underarm throw at a place.
-  lob(m, o, t) { const d = Math.hypot(t[0] - o[0], t[2] - o[2]), T = clamp(d / 5.5, 0.32, 0.8), g = 9.8; this.add(o, [(t[0] - o[0]) / T, (t[1] - o[1]) / T + 0.5 * g * T, (t[2] - o[2]) / T], m, 1.2); }
-  add(o, v, who, fuse, chem = 0, smoke = 0) { const q = { id: ++this.n, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], fuse, who, rest: 0, spin: 0, chem, smoke, yaw: this.r.rand() * 6.28 }; this.live.push(q); this.r.emit(chem ? 'chem' : 'throw', { q, who }); }
+  lob(m, o, t, side = 0) { const d = Math.hypot(t[0] - o[0], t[2] - o[2]), T = clamp(d / 5.5, 0.32, 0.8), g = 9.8; this.add(o, [(t[0] - o[0]) / T, (t[1] - o[1]) / T + 0.5 * g * T, (t[2] - o[2]) / T], m, 1.2, 0, 0, side); }
+  add(o, v, who, fuse, chem = 0, smoke = 0, side = 0) { const q = { id: ++this.n, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], fuse, who, rest: 0, spin: 0, chem, smoke, yaw: this.r.rand() * 6.28 }; this.live.push(q); this.r.emit(chem ? 'chem' : 'throw', { q, who, side }); }
   step(dt) {
     const r = this.r; for (const q of this.live) {
       q.fuse -= dt; if (!q.rest) {

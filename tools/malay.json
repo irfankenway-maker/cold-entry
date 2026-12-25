@@ -147,5 +147,16 @@
 "hq.rep.near": ["Faham. Jangan terburu-buru di hujung ini.", "Baik. Selesaikan dengan kemas."],
 "hq.rep.quiet": ["Faham. Ambil masa yang kamu perlukan.", "Baik. Hati-hati di dalam tu."],
 "hq.rep.hurt": ["Faham. Pasukan perubatan sedia menunggu. Perlahan-lahan.", "Baik. Cari tempat berlindung dan tarik nafas dulu."],
-"hq.rep.ask": ["Pasukan serbu, ini Overwatch. Macam mana keadaan di sana?", "Pasukan serbu, ini Overwatch. Beri laporan."]
+"hq.rep.ask": ["Pasukan serbu, ini Overwatch. Macam mana keadaan di sana?", "Pasukan serbu, ini Overwatch. Beri laporan."],
+"team.noise.f": ["Ada gerakan di depan.", "Gerakan, depan."],
+"team.noise.l": ["Ada gerakan di kiri.", "Gerakan, sebelah kiri."],
+"team.noise.r": ["Ada gerakan di kanan.", "Gerakan, sebelah kanan."],
+"team.noise.b": ["Ada gerakan di belakang kita."],
+"team.noise.o": ["Ada gerakan dekat sini. Hati-hati."],
+"team.voices": ["Ada suara. Di sebalik pintu itu.", "Ada orang bercakap di dalam.", "Dengar tak? Bilik sebelah."],
+"team.rear.mine": ["Saya jaga pintu depan.", "Saya ke pintu depan. Tiada siapa boleh masuk dari belakang."],
+"team.rear.top": ["Saya jaga atas tangga. Tiada siapa boleh lepas."],
+"team.rear.done": ["Pintu depan senyap. Saya balik ke bos."],
+"team.tieup": ["Saya ikat dia.", "Dia saya punya. Saya gari sekarang."],
+"team.covering": ["Saya lindung!", "Isi peluru. Saya jaga."]
 }

@@ -73,10 +73,19 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 #endif
 }`;
-export const LIGHT = /* glsl */ `
+// The lamps of the men who cut the power (torch.js): the same shape of light as yours, and what stands in it.
+export const TORCH = /* glsl */ `
+#define TW .46
+#define TWC .8961
+uniform int uTn; uniform vec4 uTp[2], uTb[2], uTr[2]; uniform vec3 uTd[2], uTq[2]; uniform vec2 uTy[2]; uniform mat4 uTm[2]; uniform sampler2DShadow uTs; uniform vec2 uTt;
+float tcone(float c) { float r = acos(clamp(c, -1., 1.)) / TW; return exp(-r * r * 10.) * (.94 + .06 * sin(r * 21.)) * smoothstep(1., .8, r) + smoothstep(1., .75, r) * (.06 + .04 * smoothstep(.35, .95, r)); }
+float tlit(int i, vec3 p, vec2 e) { vec4 q = uTm[i] * vec4(p, 1.); if (q.w <= .02) return 0.; vec3 s = q.xyz / q.w * .5 + .5; if (s.x < .004 || s.y < .004 || s.x > .996 || s.y > .996) return 0.; s.xy = clamp(s.xy + e, .003, .997); s.z -= .0005; return texture(uTs, vec3((s.x + float(i)) * .5, s.y, s.z)); }
+float tshade(int i, vec3 w, vec3 n) { w += n * (.008 + .011 * distance(w, uTp[i].xyz)); float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; vec2 e = vec2(cos(a), sin(a)) * uTt.x * 1.7, f = vec2(-e.y, e.x) * .6; return .25 * (tlit(i, w, e) + tlit(i, w, -e) + tlit(i, w, f) + tlit(i, w, -f)); }
+`;
+export const LIGHT = TORCH + /* glsl */ `
 struct Spot { vec3 p, d, c; vec4 k; };
 uniform vec3 uSpP, uSpD, uSpC; uniform vec4 uSpK; uniform mat4 uSpM; uniform sampler2DShadow uShadow; uniform float uShT;
-uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform int uCn, uTn; uniform vec4 uCp[4], uCb[4], uTp[2], uTr[16]; uniform vec3 uTd[2]; uniform float uTime, uNvg; uniform vec3 uAmb;
+uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform int uCn; uniform vec4 uCp[4], uCb[4]; uniform float uTime, uNvg; uniform vec3 uAmb;
 float cone(float c) { float r = acos(clamp(c, -1., 1.)) / uSpK.x; float hot = exp(-r * r * uSpK.z), spill = smoothstep(1., .9, r) * (.075 + .05 * smoothstep(.35, .95, r)); return hot * (.94 + .06 * sin(r * 21.)) * smoothstep(1., .8, r) + spill; }
 float shade(vec3 w, vec3 n) { vec4 q = uSpM * vec4(w + n * (.006 + .0075 * distance(w, uSpP)), 1.); vec3 s = q.xyz / q.w * .5 + .5; if (q.w <= 0. || s.z > 1.) return 1.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; vec2 e = vec2(cos(a), sin(a)) * uShT * 1.6; s.z -= .0004; float r = texture(uShadow, s + vec3(e, 0.)) + texture(uShadow, s - vec3(e, 0.)) + texture(uShadow, s + vec3(-e.y, e.x, 0.) * .6) + texture(uShadow, s - vec3(-e.y, e.x, 0.) * .6); return r * .25; }
 float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l); float nh = max(dot(n, h), 0.), nv = max(dot(n, v), 1e-3), lh = max(dot(l, h), .05), a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (12.566 * d * d) / max(lh * lh * (a + .5), .02) * nl; }
@@ -245,8 +254,10 @@ void main() {
 #endif
   // chem lights: small, green, and only inside their own room
   for (int i = 0; i < uCn; i++) { vec4 q = uCp[i], b = uCb[i]; vec3 l = q.xyz - vW; float d2 = dot(l, l); if (d2 > 14. || vW.x < b.x || vW.x > b.y || vW.z < b.z || vW.z > b.w) continue; l *= inversesqrt(d2); col += df * vec3(.16, 1., .2) * q.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .05) * smoothstep(14., 5., d2); }
-  // torches of the other side: a fan of distances from left to right keeps them out of the next room
-  for (int i = 0; i < uTn; i++) { vec3 l = uTp[i].xyz - vW; float d2 = dot(l, l); if (d2 > 81.) continue; float d = sqrt(d2); l /= d; float cc = dot(-l, uTd[i]); if (cc < .85) continue; vec2 f = normalize(uTd[i].xz), g = normalize(-l.xz); float k = clamp((asin(clamp(f.y * g.x - f.x * g.y, -1., 1.)) / .56 * .5 + .5) * 31., 0., 30.999); int j = int(k); float a0 = uTr[i * 8 + j / 4][j % 4], a1 = uTr[i * 8 + (j + 1) / 4][(j + 1) % 4], lim = 1. / mix(a0, a1, fract(k)), nl = max(dot(normalize(N * .55 + vN), l), 0.), r = acos(min(cc, 1.)) / .32; float s = uTp[i].w * (exp(-r * r * 5.) + .1 * smoothstep(1.7, .3, r)) * smoothstep(lim + .12, lim + .06, length(l.xz) * d) * smoothstep(81., 40., d2) * smoothstep(0., .07, dot(normalize(vN), l)) / (d2 + .7); vec3 e = vec3(1., .93, .8) * s; col += df * e * nl; sp += e * F0 * ggx(N, V, l, max(a, .03), nl) * 3.14; }
+  // torches of the other side: the same lamp as yours, with real shadows and a little light coming back from where it lands
+  for (int i = 0; i < uTn; i++) { vec3 l = uTp[i].xyz - vW; float d2 = dot(l, l); if (d2 > 144.) continue; float d = sqrt(d2); l /= d; float cc = dot(-l, uTd[i]);
+    if (cc > TWC) { float nl = max(dot(N, l), 0.); if (nl > 0.) { float s = uTp[i].w * tcone(cc) / (d2 + .06) * smoothstep(144., 70., d2) * tshade(i, vW, g); vec3 e = vec3(1., .95, .85) * s; col += df * e * nl; sp += e * F0 * ggx(N, V, l, max(a, .02), nl) * 3.14; } }
+    vec3 q = uTb[i].xyz - vW; float e2 = dot(q, q); if (uTb[i].w > 0. && e2 < 30. && vW.x > uTr[i].x && vW.x < uTr[i].y && vW.z > uTr[i].z && vW.z < uTr[i].w && vW.y > uTy[i].x && vW.y < uTy[i].y) { q *= inversesqrt(e2 + 1e-4); col += df * vec3(1., .93, .82) * uTb[i].w * (max(dot(N, q), 0.) * .75 + .25) * (max(dot(-q, uTq[i]), 0.) * .86 + .14) / (e2 + .45) * smoothstep(30., 9., e2) * ao; } }
   if (uFlC.x > 0.) { vec3 l = uFlP - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float nl = max(dot(N, l), 0.), k = 1. / (d2 + .15) * smoothstep(9., 3., sqrt(d2)); col += df * uFlC * (nl * .85 + .15) * k; sp += uFlC * k * F0 * ggx(N, V, l, max(a, .04), nl) * 3.14; }
 #ifndef ROOM
   sp *= .35 + .65 * nv;
