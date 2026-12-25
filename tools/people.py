@@ -117,7 +117,7 @@ def hat(kind, V, F, ey, ez):
         y0 = ey+(.5 if peak else .4)-(1-np.cos(t))*(.06 if peak else .1)
         for i in range(H-1): k = i/(H-2); y = y0+(top-.06-y0)*np.sin(k*np.pi/2); Y[i, j] = y; R[i, j] = min(far(y, t), side[j]*(1.03 if np.cos(t) < .45 else 1.4))
     for _ in range(4): R = np.maximum(R, (np.roll(R, 1, 1)+np.roll(R, -1, 1)+2*R)/4)
-    k = np.linspace(0, 1, H-1)[:, None]; R = R+(.085 if peak else .07)+(0 if peak else .045*(k < .24)); Y = Y+(.05 if peak else .2)*k**2.2+(.09*k**.5*(1-k)*4*np.clip(np.cos(an), 0, 1) if peak else 0); Q = np.stack([np.sin(an)[None]*R, Y, c[2]+np.cos(an)[None]*R], -1).reshape(-1, 3).tolist(); Q.append([0, Y[-1].mean()+(.05 if peak else .07), c[2]]); UV = {}; FF = []; TT = []
+    k = np.linspace(0, 1, H-1)[:, None]; R = R+(.085 if peak else .07)+(0 if peak else .045*(k < .24)); Y = Y+(.05 if peak else .2)*k**2.2+(.09*k**.5*(1-k)*4*np.clip(np.cos(an), 0, 1) if peak else 0); R = R if peak else R*np.interp(k**.75, [0, .35, .45, .55, .65, .75, .85, .95, 1], [1, 1.02, 1.08, 1.15, 1.2, 1.24, 1.2, 1, .96]); Q = np.stack([np.sin(an)[None]*R, Y, c[2]+np.cos(an)[None]*R], -1).reshape(-1, 3).tolist(); Q.append([0, Y[-1].mean()+(.05 if peak else .07), c[2]]); UV = {}; FF = []; TT = []
     for i in range(H-2):
         for j in range(A): FF.append([i*A+j, i*A+(j+1) % A, (i+1)*A+(j+1) % A, (i+1)*A+j]); TT.append([[j/A, i/H], [(j+1)/A, i/H], [(j+1)/A, (i+1)/H], [j/A, (i+1)/H]])
     for j in range(A): FF.append([(H-2)*A+j, (H-2)*A+(j+1) % A, (H-1)*A]); TT.append([[j/A, (H-2)/H], [(j+1)/A, (H-2)/H], [(j+.5)/A, 1]])
