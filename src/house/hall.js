@@ -11,6 +11,8 @@ export const SERIES = [
   { id: 'run', name: 'Runners', sign: 'FIVE', line: 'Ten targets run across the lanes from cover to cover, near and far.', rule: 'Aim a little ahead of the far ones. One hit is enough. One that gets across costs 3 seconds.', gold: 14 },
   { id: 'minute', name: 'The long minute', sign: 'SIX', line: 'Sixty seconds, and they come quicker and quicker.', rule: 'A hit is 100 points, more in the head and more when you are quick. Five in a row and everything counts more, up to three times. A resident or one that gets away ends the row.', more: true, gold: 9000, silver: 6000, bronze: 3500 },
 ];
+// The marks for a series: gold, silver, bronze.
+export const marks = (s) => (!s.gold ? [] : s.more ? [['gold', 'Gold', s.gold], ['silver', 'Silver', s.silver], ['bronze', 'Bronze', s.bronze]] : [['gold', 'Gold', 1], ['silver', 'Silver', 1.4], ['bronze', 'Bronze', 2]].map(([k, n, x]) => [k, n, Math.round(s.gold * x * 10) / 10])), medalFor = (s, v) => marks(s).find(([, , m]) => (s.more ? v >= m : v <= m + 1e-6))?.[0] || null;
 export function hall() { const { W, D } = LANE; return { W, D, n: 1, R: { lanes: ['lanes', 0, 0, 0, W, D] }, sides: { x0: 'open', x1: 'open' }, way: [], front: 'lanes' }; }
 export const HALLED = { id: 'hall', name: 'Shooting range', sign: 'RANGE', rooms: 1, armed: 0, calm: 0, time: 'noon', gold: 0, hall: 1 };
 export function dressHall(h) {
