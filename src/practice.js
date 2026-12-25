@@ -18,7 +18,7 @@ export function log(p, q) {
 export const count = (p) => LIST(p).filter((c, i) => best(p, i)?.medal).length;
 export const secs = (t) => { const n = Math.floor(t * 10 + 1e-6), m = Math.floor(n / 600), s = ((n - m * 600) / 10).toFixed(1); return m ? `${m}:${s.padStart(4, '0')}` : s; };
 // A result in words: seconds, or points in the long minute.
-export const val = (c, t) => (c?.more ? String(Math.round(t)).replace(/\B(?=(\d{3})+$)/g, ' ') : secs(t));
+export const val = (c, t) => (c?.more ? String(Math.round(t)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') : secs(t));
 export const bars = (gold) => MEDALS.map(([k, n, x]) => [k, n, limit(gold, x)]);
 // The medal as a picture: a ribbon and a disc. Without a medal there is only the place for it.
 export const medal = (m, sign = '') => `<svg class="medal ${m || 'none'}" viewBox="0 0 48 64" aria-hidden="true"><path class="rib" d="M11 2h11l7 22H19zM37 2H26l-7 22h10z"/><circle class="disc" cx="24" cy="41" r="17"/><circle class="in" cx="24" cy="41" r="12.500"/>${sign ? `<text x="24" y="47">${sign}</text>` : ''}</svg>`;
