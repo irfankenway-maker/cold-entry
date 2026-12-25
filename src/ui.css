@@ -173,3 +173,4 @@ html.range:not(.edit) :is(#gear, #crew, #touch .flash, #touch .shout, #touch .te
 #cine.dim .cap { animation-duration: 6.6s; animation-delay: 0s; } #cine .skip { position: absolute; right: max(var(--r), 2.2rem); bottom: calc(7.5vh / 2); transform: translateY(50%); font-style: normal; font-size: .95rem; color: var(--soft); }
 @media (max-height: 460px) { #cine .cap b { font-size: 1.7rem; } #cine .cap { bottom: calc(7.5vh + .8rem); } #cine .cap span { font-size: .98rem; } #cine .skip { font-size: .85rem; } } @media (prefers-reduced-motion: reduce) { #cine .bars { animation: none; } }
 #cine.show ~ #subs { bottom: calc(7.5vh + 1.2rem); left: 56%; width: min(30rem, 46vw); }
+@media (max-height: 460px) { #tell, #tools, #touch .tells, #touch .kits { --d: min(25rem, 72vh); top: 45%; } #tip { font-size: 1rem; } }
