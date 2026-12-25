@@ -1,12 +1,12 @@
 // Everyone in the house: what they notice, how they decide, how they move and shoot. They only know what they saw or heard.
 import { GUNS, clamp, wrap, turn } from './rules.js';
-import { MEN, HOME } from './looks.js';
+import { MEN, HOME, SKIRT } from './looks.js';
 const ours = (who) => who === 'me' || !!who?.mate;
 const EYE = { stand: 1.6, crouch: 1.05, sit: 1.12, lie: 0.25 }, GAIT = { walk: 1.02, run: 3.75, creep: 1.04, crouch: 0.95 };
 export class Minds {
   constructor(r) { this.r = r; this.hunting = 0; this.said = {}; const h = r.h; for (const q of h.people) r.people.push(this.make(q)); }
   make(q) {
-    const R = this.r.rand, looks = q.kind === 'armed' ? this.r.troupe?.armed || MEN : this.r.troupe?.calm || HOME, used = this.r.people.map((p) => p.look), free = looks.filter((k) => !used.includes(k)), pool = free.length ? free : looks;
+    const R = this.r.rand, looks = q.kind === 'armed' ? this.r.troupe?.armed || MEN : this.r.troupe?.calm || HOME, used = this.r.people.map((p) => p.look), free = looks.filter((k) => !used.includes(k)), fit = q.pose === 'sit' ? free.filter((k) => !SKIRT.has(k)) : free, rest = looks.filter((k) => !SKIRT.has(k)), pool = fit.length ? fit : q.pose === 'sit' && rest.length ? rest : looks;
     const p = { ...q, look: pool[Math.floor(R() * pool.length)], floor: this.r.h.rooms[q.room].y, armed: q.kind === 'armed', hp: q.kind === 'armed' ? 100 : 90, mode: 'idle', clip: 'stand', cs: 1, hold: q.gun ? 'low' : 'none', aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, legYaw: 0, notice: 0, sees: false, known: null, seen: -99, tk: R() * 0.1, path: null, pi: 0, gait: 'walk', want: q.yaw, stun: 0, t: 0, err: 0.12, burst: 0, shootAt: 0, scared: 0, voice: Math.floor(R() * 3), home: { x: q.x, z: q.z, yaw: q.yaw }, calmT: R() * 6, flat: false, turns: 0 };
     if (p.pose === 'lie') { p.asleep = q.role === 'sleep'; p.clip = 'down'; p.lie = 1; p.flat = true; p.hold = 'none'; p.stow = 1; } else if (p.pose === 'sit') { p.clip = 'sit'; p.hold = q.gun ? 'low' : 'none'; p.flat = true; } else if (p.pose === 'crouch') { p.clip = p.armed ? 'ready' : 'cower'; p.duck = p.armed ? 1 : 0; } else if (p.armed) p.clip = q.role === 'guard' ? 'look' : 'ready';
     if (p.pose === 'stand' || p.pose === 'crouch') { const [x, z] = this.r.nav.land(this.r.h.rooms[q.room], p.x, p.z); if (Math.hypot(x - p.x, z - p.z) > 0.6) { p.x = p.home.x = x; p.z = p.home.z = z; } } return p; // nobody stands in a gap you can't get to
