@@ -21,12 +21,18 @@ out vec3 vE;
 #endif
 #include <skinning_pars_vertex>
 out vec3 vW, vN; out vec2 vUv; out vec4 vTint; flat out vec4 vMat;
-#ifdef WOUND
+#if defined(WOUND) || defined(KIT)
 out vec3 vRest;
 #endif
+#ifdef KIT
+out vec3 vRn;
+#endif
 void main() {
-#ifdef WOUND
+#if defined(WOUND) || defined(KIT)
   vRest = position;
+#endif
+#ifdef KIT
+  vRn = aN.xyz;
 #endif
   vec3 transformed = position, objectNormal = aN.xyz;
 #ifdef FACE
@@ -112,8 +118,27 @@ in vec2 vLm; in vec3 vPr; uniform sampler2D uLight; uniform sampler3D uAir; unif
 #else
 uniform vec3 uSH[4];
 #endif
+#if defined(WOUND) || defined(KIT)
+in vec3 vRest;
+#endif
+#ifdef KIT
+in vec3 vRn; uniform mediump sampler2DArray uPat; uniform vec4 uKit[6], uKitF, uKitG;
+// The camouflage at this point of the cloth, worked out in space so it runs on over every seam. o: another piece of the pattern, so a pouch shows on a shirt.
+vec3 camo(float o) { vec3 n = abs(vRn), p = vRest / .62 + o * vec3(.37, .21, .43); n *= n; n *= n; n *= n; n /= n.x + n.y + n.z; vec2 s = step(0., vRn.xz) * vec2(.31, .47); vec3 c = texture(uPat, vec3(p.z + s.x, -p.y, 0.)).rgb * n.x + texture(uPat, vec3(p.x, p.z, 0.)).rgb * n.y + texture(uPat, vec3(p.x + s.y, -p.y, 0.)).rgb * n.z; return mix(vec3(dot(c, vec3(.3, .55, .15))), c, .86) * .78; } // a little duller and darker than the swatch, or it glares in the sun
+#ifndef HELD
+// What your own team wears. The pictures hold grey cloth, leather and plastic, the colours come from here: src/gear.js. uKitF: height and depth of the eyes, where the gloves begin, what covers the face; uKitG: top of the collar, the badge.
+void wear(inout vec3 al, inout float ro) {
+  vec2 u = vUv; float gear = u.x > .5 && u.y > .5 && !(u.x > .75 && u.y < .75) ? 1. : 0.; vec3 cam = camo(gear), G = al * 3.133; float fine = clamp(log2(max(length(dFdx(vRest)), length(dFdy(vRest))) * 1400.), 0., 6.);
+  if (u.x > .5) { vec4 k; if (u.y < .5) k = vec4(0., 0., 0., 1.); else if (u.y < .75) { if (u.x < .75 && u.y > .625) return; k = u.x < .75 ? uKit[5] : uKit[3]; } else if (u.y < .875) return; else if (u.x < .75) k = uKit[0]; else if (u.x < .875) k = uKit[4]; else if (u.y > .907) k = uKit[1]; else if (u.x > .971) { vec2 q = clamp((u - vec2(.97266, .87695)) / vec2(.02539, .02734), .02, .98); al = textureLod(uPat, vec3((q + vec2(mod(uKitG.y, 4.), floor(uKitG.y / 4.))) * .25, 1.), fine * .8).rgb; ro = .8; return; } else return; al = min(G * mix(k.rgb, cam, k.w), .92); return; }
+  float g = clamp((abs(vRest.x) - uKitF.z + .042) * 140., 0., 1.); if (u.y > .5 && g > 0.) { al = mix(al, G * uKit[2].rgb, g); return; }
+  if (uKitF.w < .5 || (u.y > .5 && vRest.y < uKitG.x)) return; vec2 e = vec2(vRest.x, vRest.y - uKitF.x); bool front = vRest.z > uKitF.y - .05;
+  if (uKitF.w > 2.5) { float m = smoothstep(-.35, .5, sin(e.x * 41. + e.y * 62. + 2.2 * sin(e.y * 33. + e.x * 17.))) * .5 + .38; al = mix(al, cam * .55 + al * .12, m); ro = .74; return; } // face paint, in the colours of the uniform
+  float h = front ? clamp((1. - length(vec2(e.x / .064, (e.y + .002) / .0205))) * 9., 0., 1.) : 0., r = .75 + .25 * sin(u.x * 6430.) * sin(u.y * 5800.); vec3 k = vec3(.0072, .0072, .0084) * mix(r, .8, smoothstep(1., 3., fine)); if (uKitF.w > 1.5 && front) { vec2 q = vec2(e.x, -e.y) / .26 + vec2(.5, .39); if (all(greaterThan(q, vec2(.02))) && all(lessThan(q, vec2(.98)))) k = mix(k, vec3(.42, .4, .35) * (.7 + .3 * r), textureLod(uPat, vec3(q.x * .5, q.y * .5 + .5, 1.), fine).r * .9); } al = mix(k, al, h); ro = mix(.95, ro, h);
+}
+#endif
+#endif
 #ifdef WOUND
-in vec3 vRest; uniform vec4 uWa[8], uWd[8]; uniform int uWn;
+uniform vec4 uWa[8], uWd[8]; uniform int uWn;
 float rag(vec3 p) { return sin(p.x + 1.7 * sin(p.y * 1.3 + p.z)) * sin(p.y * 1.1 + 1.3 * sin(p.z * 1.7 - p.x)) * sin(p.z * 1.2 + p.y * .6); }
 #endif
 uniform vec3 uGlow; uniform float uDim, uOff, uDay, uCut; uniform vec4 uFog, uPlot;
@@ -140,7 +165,12 @@ void main() {
   vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone;
 #ifdef SKINTONE
   if (vUv.x > .5 && (vUv.y < .5 || (vUv.x > .75 && vUv.y > .875))) al *= uCloth;
+  #ifdef KIT
+  float T_ = c.a; vec3 a1 = c.rgb; wear(a1, T_); c.a = T_; al = a1 * mix(uTone, vec3(1.), smoothstep(.12, .5, dot(a1, vec3(.3, .55, .15)))); // bright cloth needs no help to be seen
+  if (vUv.x < .5 && uKitF.w < .5 && !(vUv.y > .5 && abs(vRest.x) > uKitF.z - .04)) { float L = dot(al, vec3(.3, .55, .15)); al = mix(vec3(L), al, .9) * mix(.96, .66, smoothstep(.06, .42, L)); }
+  #else
   if (vUv.x < .5) { float L = dot(al, vec3(.3, .55, .15)); al = mix(vec3(L), al, .9) * mix(.96, .66, smoothstep(.06, .42, L)); } // the pictures of the skin are lighter than skin is
+  #endif
 #endif
   float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = vTint.a;
   #ifdef PAINT
@@ -155,6 +185,9 @@ void main() {
   #endif
 #else
   vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb; if (vMat.w > 1.5 && vMat.w < 2.5) al = mix(vec3(dot(al, vec3(.3, .55, .15))), al, .5) * 1.9; al *= vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a; if (vMat.w > 4.5 && vMat.w < 40.) { al = mix(al, vec3(.012, .015, .02), uOff); ro = mix(ro, .12, uOff); } // windows of other homes, lit at night, are dark glass by day
+#ifdef KIT
+  if (abs(vMat.x - 24.) < .5) { al = camo(0.) * (.72 + .28 * dot(c.rgb, vec3(.6, 1.1, .3))); nn *= .35; ro = .85; } else if (abs(vMat.x - uKitG.x) < .5) al = camo(0.) * clamp(dot(c.rgb, vec3(.3, .55, .15)) * uKitG.y * dot(vTint.rgb, vec3(3.1)), 0., 2.2); else if (abs(vMat.x - uKitG.z) < .5) { vec3 m = textureLod(uCol, tu, 7.).rgb, k = uKit[2].rgb; al = mix(m, c.rgb, .22) * vTint.rgb; al = dot(al, vec3(.3, .55, .15)) * k * 46. / (1. + 4. * dot(k, vec3(.3, .55, .15))); nn *= .3; ro = max(ro, .62); } // your own sleeves and gloves
+#endif
 #endif
   vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) {
     g = -g;

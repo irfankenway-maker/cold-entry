@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const AFRAID = { cower: 1, run: 1, held: 1, down: 0.75, yield: 1, tied: 0.6, flee: 0.7, wary: 0.45, follow: 0.4 }, ANGRY = { fight: 1, shield: 0.9, grab: 0.8, hunt: 0.45, wary: 0.35, hold: 0.3, block: 0.5, fuse: 0.4, flee: 0.2 };
 export class Face {
-  constructor() { this.u = { value: new THREE.Vector4() }; this.t = Math.random() * 60; this.next = 1 + Math.random() * 4; this.blink = 0; this.talk = 0; this.loud = 1; this.pain = 0; this.fear = this.anger = this.open = this.lids = 0; this.lax = 0.45 + Math.random() * 0.5; }
+  constructor() { this.u = { value: new THREE.Vector4(0, 0, 0, 0) }; this.t = Math.random() * 60; this.next = 1 + Math.random() * 4; this.blink = 0; this.talk = 0; this.loud = 1; this.pain = 0; this.fear = this.anger = this.open = this.lids = 0; this.lax = 0.45 + Math.random() * 0.5; }
   says(secs, loud = 0.7) { this.talk = secs; this.loud = loud; }
   hurt() { this.pain = 1; }
   step(dt, p, now) {

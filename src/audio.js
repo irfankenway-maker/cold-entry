@@ -5,11 +5,17 @@ import { SKIES } from './house/weather.js';
 import { named } from './files.js';
 import { Music } from './music.js';
 import { room, street } from './echo.js';
-const EARS = 'HRTF';
+const EARS = 'HRTF', lines = (c, d) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.map(([o, n, t]) => ({ b: d, o, n, t }))]));
 export class Sound {
   constructor() { this.on = false; this.vol = 0.8; this.buf = new Map(); this.live = 0; this.tension = 0; this.inside = 0; this.last = new Map(); this.final = 0; /* the last shot of the raid: everything goes quiet */ this.raw = {}; this.onsay = null; this.loops = {}; this.deep = 0; this.pace = 1; this.music = new Music(); }
   // Fetches the packed sounds. They are unpacked after the first press, when the browser allows sound.
-  async load(base) { const get = (f, k) => fetch(base + named('audio/' + f)).then((r) => { if (!r.ok) throw new Error(f); return r[k](); }); const [a, b, c, d] = await Promise.all([get('sounds.json', 'json'), get('sounds.bin', 'arrayBuffer'), get('voices.json', 'json'), get('voices.bin', 'arrayBuffer')]); this.raw = { ...Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v.map(([o, n]) => ({ b, o, n }))])), ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.map(([o, n, t]) => ({ b: d, o, n, t }))])) }; if (this.on) this.decode(); }
+  load(base) { return (this.loading = this.fetch(base)); }
+  get(f, k) { return fetch(this.base + named('audio/' + f)).then((r) => { if (!r.ok) throw new Error(f); return r[k](); }); }
+  // The language you, your team and Overwatch speak: 'en' or 'ms' (Malay). The second one is only fetched when it is wanted.
+  async speak(to) {
+    if (to === (this.want || 'en') || !this.loading) return; this.want = to; try { await this.loading; if (to !== 'en' && !this.other) { const [c, d] = await Promise.all([this.get('voices-ms.json', 'json'), this.get('voices-ms.bin', 'arrayBuffer')]); this.other = lines(c, d); } } catch { if (this.want === to) this.want = 'en'; return false; } if (this.want !== to || !this.other) return; this.first ||= Object.fromEntries(Object.keys(this.other).map((k) => [k, this.raw[k]])); const L = to === 'en' ? this.first : this.other; Object.assign(this.raw, L); if (this.on) for (const k in L) { if (this.want !== to) return; await this.unpack(k); } return true;
+  }
+  async fetch(base) { this.base = base; const get = (f, k) => this.get(f, k); const [a, b, c, d] = await Promise.all([get('sounds.json', 'json'), get('sounds.bin', 'arrayBuffer'), get('voices.json', 'json'), get('voices.bin', 'arrayBuffer')]); this.raw = { ...Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v.map(([o, n]) => ({ b, o, n }))])), ...lines(c, d) }; if (this.on) this.decode(); }
   // Call from a press.
   wake() {
     if (this.ctx) { if (this.ctx.state !== 'running' && !this.held) this.ctx.resume().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = (this.ctx = new C({ latencyHint: 'interactive' })), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
@@ -17,7 +23,8 @@ export class Sound {
     // Inside, everything echoes from the walls of a room, outside from the houses across the road.
     const echo = (L) => { const v = c.createConvolver(), b = c.createBuffer(2, L[0].length, c.sampleRate); L.forEach((d, i) => b.copyToChannel(d, i)); v.normalize = false; v.buffer = b; v.connect(this.world); return g(0.38, v); }; this.wet = echo(room(c.sampleRate)); this.far = echo(street(c.sampleRate)); this.on = true; this.decode(); c.resume().catch(() => {});
   }
-  async decode() { if (this.busy || !Object.keys(this.raw).length) return; this.busy = true; const L = Object.entries(this.raw), first = ['tick', 'ok', 'street', 'house', 'dread', 'rain', 'roof']; L.sort((a, b) => first.includes(b[0]) - first.includes(a[0])); for (const [k, v] of L) { const out = []; this.buf.set(k, out); await Promise.all(v.map(async (s, i) => { try { out[i] = await this.ctx.decodeAudioData(s.b.slice(s.o, s.o + s.n)); out[i].text = s.t; } catch { /* leave it silent */ } })); if (first.includes(k)) this.beds(); } this.ready = true; this.beds(); }
+  async decode() { if (this.busy || !Object.keys(this.raw).length) return; this.busy = true; const L = Object.entries(this.raw), first = ['tick', 'ok', 'street', 'house', 'dread', 'rain', 'roof']; L.sort((a, b) => first.includes(b[0]) - first.includes(a[0])); for (const [k] of L) { await this.unpack(k); if (first.includes(k)) this.beds(); } this.ready = true; this.beds(); }
+  async unpack(k) { const v = this.raw[k], out = []; await Promise.all(v.map(async (s, i) => { try { out[i] = await this.ctx.decodeAudioData(s.b.slice(s.o, s.o + s.n)); out[i].text = s.t; } catch { /* leave it silent */ } })); if (this.raw[k] === v) this.buf.set(k, out); }
   // The quiet always there: the street, the house, and a low note that grows with danger.
   beds() { if (!this.ctx) return; for (const k of ['street', 'house', 'dread', 'rain', 'roof']) { const b = this.buf.get(k)?.[0]; if (!b || this.loops[k]) continue; const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 8000; g.gain.value = 0; s.buffer = b; s.loop = true; s.connect(f).connect(g).connect(this.bed); s.start(0, Math.random() * b.duration); this.loops[k] = { s, f, g }; } }
   volume(v) { this.vol = v; if (this.main) this.main.gain.setTargetAtTime(v * v * 1.2, this.ctx.currentTime, 0.05); }
@@ -40,12 +47,15 @@ export class Sound {
   // Speech. Only what you could really hear gets a line of text.
   // Your team wears headsets: from another room you hear them over yours.
   mate(p, k, soft) { const q = this.path(p.x, p.y + 1.5, p.z), G = q.g * (2.6 / (2.6 + Math.max(0, q.d - 0.5))), g = soft ? 0.55 : 1; return G > 0.3 ? this.say(p.look, k, { at: [p.x, p.y + 1.5, p.z], g }) : this.say(p.look, k, { ui: 1, g: g * 0.42, always: 1 }); }
-  say(who, k, o = {}) { const q = this.play(`${who}.${k}`, { same: 1, wet: 0.3, ref: 2.6, ...o }); const L = this.raw[`${who}.${k}`], text = q?.text || (o.always && L ? L[Math.floor(Math.random() * L.length)].t : null); if (text && (o.always || q.heard > 0.03)) this.onsay?.(who, text, q?.b?.duration || 2.2, q?.side); return q; }
+  talking() { return performance.now() / 1000 < (this.till || 0); } // somebody is saying something you hear
+  say(who, k, o = {}) { const rep = k.startsWith('rep.'), q = this.play(`${who}.${k}`, { same: 1, wet: 0.3, ref: 2.6, ...o }); const L = this.raw[`${who}.${k}`], text = q?.text || (o.always && L ? L[Math.floor(Math.random() * L.length)].t : null); if (text && (o.always || q.heard > 0.03)) { if (rep) this.now = { q, end: performance.now() / 1000 + (q?.b?.duration || 2.2) }; else this.cut(); this.till = performance.now() / 1000 + (q?.b?.duration || 2.2) + 0.8; this.onsay?.(who, text, q?.b?.duration || 2.2, q?.side); } return q; }
+  // Your own report, or Overwatch's answer to it, stops when anybody else has something to say.
+  cut() { const n = this.now; this.now = null; if (!n || performance.now() / 1000 > n.end) return; this.oncut?.(); const q = n.q; if (q?.s) { const t = this.ctx.currentTime; q.g.gain.setTargetAtTime(0, t, 0.05); try { q.s.stop(t + 0.3); } catch { /* over already */ } } }
   // A sound that tells you something also appears as text, for whoever plays without sound.
   note(k, text, o, gap = 1) { const q = this.play(k, o), t = performance.now() / 1000; if (q && q.heard > 0.025 && t > (this.noted?.[k] ?? 0)) { (this.noted ||= {})[k] = t + gap; this.onsay?.('*', text, Math.min(q.b.duration + 0.6, 3), q.side); } }
   // The loudspeaker at the shooting house: a buzzer, or the instructor.
   speaker(k) { if (k === 'buzz') this.play('buzz', { ui: 1, g: 0.34, same: 1 }); else this.say('ro', k, { ui: 1, g: 0.62, always: 1 }); }
-  radio(k) { if (this.on && this.ready) this.play('static', { ui: 1, g: 0.35 }); this.say('hq', k, { ui: 1, g: 0.75, wait: 0.12, always: 1 }); }
+  radio(k) { if (this.on && this.ready) this.play('static', { ui: 1, g: 0.35 }); return this.say('hq', k, { ui: 1, g: 0.75, wait: 0.12, always: 1 }); }
   // Once a frame: where you are and how tense it is.
   frame(dt, r, stage) {
     // After a blast everything is dull for a moment, then clears. No ringing.

@@ -11,8 +11,11 @@ const T = {
   soft: { sh: 1.05, ch: 1.08, wa: 1.12, hip: 1.09, belly: 0.03, neck: 1.08, arm: 1.12, fore: 1.06, leg: 1.12, calf: 1.08 },
 };
 const is = (t, o = {}) => ({ ...EVEN, ...T[t], ...o });
+// The same for one of your own team, in the build that was picked. Moss, Tully and Finch keep their own height.
+export const build = (who, k) => is(k, who === 's2' ? { tall: (T[k]?.tall || 1) * 1.025 } : k === 'heavy' ? { belly: 0.035, wa: 1.2 } : k === 'stocky' ? { tall: 0.985, belly: 0.005 } : {});
 export const BUILD = {
   s1: is('broad'), s2: is('strong', { tall: 1.025 }), s3: is('stocky', { tall: 0.99, belly: 0 }),
+  s4: is('strong'), s5: is('strong'), s6: is('strong'), s7: is('strong'),
   a1: is('fit'), a2: is('stocky'), a3: is('strong', { tall: 1.02 }), a4: is('strong'), a5: is('lean', { tall: 0.99 }), a6: is('heavy'), a7: is('soft', { tall: 1.01 }), a8: is('broad', { tall: 1.03 }), a9: is('fit', { tall: 0.98, wa: 1.1 }), a10: is('stocky', { tall: 1, belly: 0.01 }), a11: is('heavy', { tall: 1.01, belly: 0.035, wa: 1.2 }), a12: is('lean', { sh: 1.03, arm: 1.08, neck: 1.02, trap: 0 }),
   c1: is('lean', { tall: 1, sh: 1.01, trap: 0, neck: 1 }), c2: is('soft'), c3: is('soft', { tall: 0.99, sh: 1.02 }), c4: is('lean', { tall: 1 }), c5: is('soft', { tall: 0.98 }), c6: is('heavy', { belly: 0.04, wa: 1.18, tall: 0.99 }),
 };

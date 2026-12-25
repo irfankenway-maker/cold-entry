@@ -11,10 +11,18 @@ def mesh(name, ix, f=None, **k):
     J['mesh'][name] = e
 for f in sorted(glob.glob(f'{W}/people/*.npz')):
     k = os.path.basename(f)[:-4]; z = np.load(f); J['people'][k] = {'J': z['J'].round(4).tolist(), 'tips': z['tips'].round(4).tolist(), 'ends': z['ends'].round(4).tolist()}
-    main = B; f = k if k[0] != 's' else None  # each of the others in a file of their own, loaded when they are in the house
+    main = B; f = None if k in ('s1', 's2', 's3') else k  # each of the others in a file of their own, loaded when they are in the house
     if f: B = bytearray()
     for g in '01':
         mesh(k+g, z['i'+g], f, p=z['p'+g], nrm=z['n'+g], u=z['u'+g].clip(0, 1), b=z['b'+g], w=z['w'+g]); v = np.nonzero(z['f'+g].any(1))[0]; J['mesh'][k+g]['x'] = [put(v.astype('<u2')), int(len(v)), put(z['f'+g][v]), round(float(z['fs'+g]), 6)]  # which points of the face move, and how (tools/faces.py)
+        if 'g'+g in z.files and len(set(z['g'+g])) > 1:  # stretches of triangles that belong together, for what the player can pick
+            q = {}; o = 0
+            for a, c in zip(z['g'+g].tolist(), z['c'+g].tolist()):
+                L = q.setdefault(a, []); c = int(c)
+                if L and L[-2]+L[-1] == o: L[-1] += c
+                else: L += [o, c]
+                o += c
+            assert o == len(z['i'+g]); J['mesh'][k+g]['g'] = q
     if f: os.makedirs(f'{OUT}/data/people', exist_ok=True); open(f'{OUT}/data/people/{k}.bin', 'wb').write(B); B = main
 for f, names in (('carbine', None), ('smg', None), ('shotgun', None), ('pistol', None), ('battle', None), ('varga', None), ('bullpup', None), ('auto12', None), ('heavy', None), ('wasp', None), ('falk5', None), ('falk7', None), ('singa', None), ('falk41', None), ('remora', None), ('halberd', None), ('enemy', ('rifle', 'pistol')), ('lite', ('carb',)), ('gear', ('bang', 'lever', 'pin', 'strip')), ('goal', ('bomb', 'book', 'papers', 'phone', 'case', 'cold', 'drive', 'plate')), ('extra', ('fuse', 'cover', 'lever')), ('carry', ('smokecan', 'smokelever', 'smokepin', 'wedge', 'shield'))):
     z = np.load(f'{W}/gun/{f}.npz')
