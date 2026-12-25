@@ -134,13 +134,15 @@ void main() {
   vec4 c = texture(uCol, vUv); vec3 al = c.rgb * uTone;
 #ifdef SKINTONE
   if (vUv.x > .5 && (vUv.y < .5 || (vUv.x > .75 && vUv.y > .875))) al *= uCloth;
+  if (vUv.x < .5) { float L = dot(al, vec3(.3, .55, .15)); al = mix(vec3(L), al, .9) * mix(.96, .66, smoothstep(.06, .42, L)); } // the pictures of the skin are lighter than skin is
 #endif
   float ro = clamp(c.a * uRough, .08, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, vUv).ra * 2. - 1.; float ao = vTint.a;
   #ifdef PAINT
   { float L = dot(al, vec3(.3, .55, .15)), k = uPaint.a * smoothstep(.0165, .0205, L) * (1. - smoothstep(.07, .16, L)); al = mix(al, uPaint.rgb * clamp(L / .029, .35, 1.9), k); me *= 1. - .75 * k; } // paint goes on the dark metal; rubber and worn edges stay
   #endif
   #ifdef CUT
-  if (c.a < .5) discard; ro = .62;
+  if (vUv.x > .625 && vUv.x < .875 && vUv.y > .75 && vUv.y < .875) { if (c.a < .16) discard; vec3 sk = textureLod(uCol, vec2(.389, .251), 5.).rgb * .62; al = mix(sk, max(al, sk * .05), smoothstep(.1, vUv.x < .75 ? .95 : .7, c.a)); } else { vec2 q = vUv * 1500.; float h = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5), w = fwidth(q.x) + fwidth(q.y); if (c.a < mix(.18 + .6 * h, .5, smoothstep(.8, 2.4, w))) discard; } // a ragged hairline from near; brows and lashes fade into the skin
+  ro = .62;
   #endif
   #ifdef WOUND
   for (int i = 0; i < uWn; i++) { vec3 q = vRest - uWa[i].xyz, D = uWd[i].xyz; q -= D * clamp(dot(q, D) / dot(D, D), 0., 1.); if (q.y < 0.) q.y *= .55; float s = uWd[i].w, R = uWa[i].w, d = length(q) / R + rag(vRest * 95. + s) * .22 + rag(vRest * 38. - s) * .3, k = smoothstep(1.05, .7, d); if (k > 0.) { al = mix(al, mix(vec3(.125, .0035, .003), vec3(.045, .0014, .001), smoothstep(.75, .1, d)), k * .94); ro = mix(ro, .52, k * .85); } } // blood soaking through, wet and darker towards the middle
@@ -148,7 +150,12 @@ void main() {
 #else
   vec3 tu = vec3(vUv, vMat.x); vec4 c = texture(uCol, tu); vec3 al = c.rgb; if (vMat.w > 1.5 && vMat.w < 2.5) al = mix(vec3(dot(al, vec3(.3, .55, .15))), al, .5) * 1.9; al *= vTint.rgb; float ro = clamp(c.a * vMat.y / 127., .06, 1.), me = vMat.z / 255.; vec2 nn = texture(uNor, tu).ra * 2. - 1.; float ao = vTint.a; if (vMat.w > 4.5 && vMat.w < 40.) { al = mix(al, vec3(.012, .015, .02), uOff); ro = mix(ro, .12, uOff); } // windows of other homes, lit at night, are dark glass by day
 #endif
-  vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) g = -g;
+  vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) {
+    g = -g;
+#ifdef WOUND
+    ao *= .35; // the inside of a collar or a sleeve
+#endif
+  }
   vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = cross(dy, g), py = cross(g, dx), T = px * ux.x + py * uy.x, Bt = px * ux.y + py * uy.y; float m = max(dot(T, T), dot(Bt, Bt)); vec3 N = g;
   if (m > 0.) { float s = inversesqrt(m); N = normalize(T * s * nn.x - Bt * s * nn.y + g * sqrt(max(.05, 1. - dot(nn, nn)))); }
 #if !defined(HELD) && !defined(MOVES)
