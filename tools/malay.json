@@ -63,7 +63,7 @@
 "team.down.moss": ["Moss kena tembak! Moss tumbang!"],
 "team.down.tully": ["Tully kena tembak! Tully tumbang!"],
 "team.down.finch": ["Finch kena tembak! Finch tumbang!"],
-"team.clear.kitchen": ["Dapur selamat."],
+"team.clear.shop": ["Kedai selamat."], "team.clear.office": ["Pejabat selamat."], "team.clear.cold": ["Bilik sejuk selamat."], "team.clear.garage": ["Garaj selamat."], "team.clear.classroom": ["Bilik darjah selamat."], "team.clear.gym": ["Dewan sukan selamat."], "team.clear.platform": ["Platform selamat."], "team.clear.concourse": ["Ruang legar selamat."], "team.clear.gate": ["Pintu masuk selamat."], "team.clear.kitchen": ["Dapur selamat."],
 "team.clear.living": ["Ruang tamu selamat."],
 "team.clear.study": ["Bilik kerja selamat."],
 "team.clear.bathroom": ["Bilik mandi selamat."],

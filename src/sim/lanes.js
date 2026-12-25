@@ -21,7 +21,7 @@ export class Lanes extends Range {
   mix(L) { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(this.dice() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
   // One target at x, this many metres past the counter. kind: still, turn (edge-on until it is called), slide (runs along a rail).
   one(b, x, d, o = {}) { const B = typeof b === 'string' ? OTHER[b] : BOARDS[b]; return { b, B, foe: B.foe, kind: 'still', x, y: 0, z: L0 + d, x0: x, z0: L0 + d, f: 0, room: 0, d, face: FACE, edge: 0, to: 0, side: x > LANE.W / 2 ? 1 : -1, rock: 0, rv: 0, down: false, a: 0, v: 0, max: 0, twist: 0, way: 1, hit: 0, hp: 1, awake: 0, shown: true, up: 0, ...o }; }
-  turned(b, x, d) { const e = (x > LANE.W / 2 ? 1 : -1) * Math.PI / 2; return this.one(b, x, d, { kind: 'turn', edge: e, to: e, shut: e, shown: false }); }
+  turned(b, x, d) { const e = (x > LANE.W / 2 ? 1 : -1) * Math.PI / 2 + Math.atan2(x - laneX(2), d + 0.78); /* edge-on as you see it from the middle lane */ return this.one(b, x, d, { kind: 'turn', edge: e, to: e, shut: e, shown: false }); }
   build() {
     const men = this.mix([...GUNMEN]), folk = this.mix([...LOCALS]); let m = 0, c = 0; const man = () => men[m++ % men.length], one = () => folk[c++ % folk.length];
     if (this.id === 'relax') return [this.sheet(0, 15), this.sheet(2, 10), this.one('plate', laneX(1) - 0.4, 7), this.one('plate', laneX(1) + 0.38, 11), this.one('plate', laneX(1), 16), this.turned(man(), laneX(3), 8), this.one(man(), laneX(4), 10), this.one(man(), LANE.W / 2, 17.6, { kind: 'slide', run: 2.9, pace: 1.5, ph: 0, never: 1 })];
