@@ -74,6 +74,6 @@ function glows(m) {
 }
 export function outfit(m) {
   const { q, i, r, h } = m, w = i.x1 - i.x0, d = i.z1 - i.z0, t = q.type; ROOM[t]?.(m, w, d);
-  if (t === 'dining' || t === 'office') for (let n = 0, k = r.int(1, t === 'dining' ? 4 : 2); n < k; n++) m.picture(); if (t === 'dining' && q.of === undefined || t === 'shop') { const K = wallTo(m, t === 'shop' ? 'cold' : 'kitchen'); if (K) { const c = (K.a + K.b) / 2; for (const s of t === 'shop' ? [c] : [c - 1, c + 1]) m.hang(t === 'shop' ? 'neon' : 'menu', K.side, s, 2.16); } }
+  if (t === 'dining' || t === 'office') for (let n = 0, k = r.int(1, t === 'dining' ? 4 : 2); n < k; n++) m.picture(); if (t === 'dining' && q.of === undefined || t === 'shop') { const K = wallTo(m, t === 'shop' ? 'cold' : 'kitchen'); if (K) { const c = (K.a + K.b) / 2; const lo = Math.max(K.a, K.side[0] === 'z' ? i.x0 : i.z0) + 0.85, hi = Math.min(K.b, K.side[0] === 'z' ? i.x1 : i.z1) - 0.85, u = Math.max(lo, Math.min(hi, c)); for (const s of hi < lo ? [] : t === 'shop' ? [u] : hi - lo < 1.7 ? [u] : [Math.max(lo, Math.min(hi - 1.7, u - 1)), Math.min(hi, Math.max(lo + 1.7, u + 1))]) m.hang(t === 'shop' ? 'neon' : 'menu', K.side, s, 2.16); } }
   lights(m, w, d); glows(m); for (const it of m.items) { it.id = h.items.length; h.items.push(it); }
 }

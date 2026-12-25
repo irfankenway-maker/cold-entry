@@ -53,16 +53,16 @@ const LOOKS = {
     { wall: 'plaster', tint: [0.76, 0.66, 0.5], floor: 'tile_c', seat: [0.5, 0.22, 0.03], neon: [1, 0.5, 0.1], out: [0.62, 0.62, 0.6], band: [0.52, 0.24, 0.03], lamp: [1, 0.74, 0.48] },
   ],
   gas: [
-    { wall: 'plaster', tint: [0.72, 0.73, 0.72], floor: 'terrazzo', seat: [0.4, 0.05, 0.04], neon: [1, 0.2, 0.12], out: [0.74, 0.74, 0.72], band: [0.56, 0.05, 0.03], lamp: [0.94, 0.98, 1] },
-    { wall: 'plaster', tint: [0.72, 0.73, 0.72], floor: 'terrazzo', seat: [0.04, 0.16, 0.34], neon: [0.3, 0.6, 1], out: [0.72, 0.73, 0.74], band: [0.02, 0.14, 0.36], lamp: [0.94, 0.98, 1] },
-    { wall: 'plaster', tint: [0.74, 0.72, 0.66], floor: 'terrazzo', seat: [0.05, 0.22, 0.12], neon: [0.4, 1, 0.5], out: [0.7, 0.7, 0.66], band: [0.03, 0.26, 0.13], lamp: [1, 0.96, 0.88] },
+    { wall: 'plaster', tint: [0.72, 0.73, 0.72], floor: 'stucco', ft: [0.52, 0.52, 0.5], seat: [0.4, 0.05, 0.04], neon: [1, 0.2, 0.12], out: [0.74, 0.74, 0.72], band: [0.56, 0.05, 0.03], lamp: [0.94, 0.98, 1] },
+    { wall: 'plaster', tint: [0.72, 0.73, 0.72], floor: 'stucco', ft: [0.52, 0.52, 0.5], seat: [0.04, 0.16, 0.34], neon: [0.3, 0.6, 1], out: [0.72, 0.73, 0.74], band: [0.02, 0.14, 0.36], lamp: [0.94, 0.98, 1] },
+    { wall: 'plaster', tint: [0.74, 0.72, 0.66], floor: 'tile_c', seat: [0.05, 0.22, 0.12], neon: [0.4, 1, 0.5], out: [0.7, 0.7, 0.66], band: [0.03, 0.26, 0.13], lamp: [1, 0.96, 0.88] },
   ],
 };
 export function dressPublic(h, r) {
   const K = pickOf(r, LOOKS[h.place]), gas = h.place === 'gas', eat = h.place === 'restaurant'; h.style = K; h.look = { ...h.look, leaf: 'dark', frame: eat ? K.out : r.pick([[0.52, 0.53, 0.54], [0.05, 0.05, 0.052]]), grille: 0, stair: 'steel', cool: gas, ceil: true };
   h.facade = { brick: eat ? r.pick(['brick_a', 'brick_b', 'brick_c', 'stucco']) : gas ? 'stucco' : r.pick(['panel', 'stucco']), paint: eat ? [0.72, 0.69, 0.62] : K.out, band: K.band || K.out, trim: [0.5, 0.49, 0.46], roof: [0.4, 0.4, 0.4], door: eat ? K.out : [0.12, 0.125, 0.13], gate: 0 }; h.hallMat = { wall: 'plaster', tint: K.low ? K.lt : [0.66, 0.66, 0.62], floor: eat ? K.floor : 'lino', ftint: [0.5, 0.48, 0.44] };
-  const wet = r.pick(['tile_a', 'tile_b', 'terrazzo']), soft = [0.7, 0.69, 0.65], ft = [0.5, 0.48, 0.44], M = (wall, tint, floor) => ({ wall, tint, floor, ftint: ft });
-  for (const q of h.rooms) q.mat = q.type === 'dining' || q.type === 'shop' ? M(q.party && K.low ? K.low : K.wall, q.party && K.low ? K.lt : K.tint, K.floor) : q.type === 'kitchen' ? M('tile_w', [0.8, 0.82, 0.8], 'tile_b') : q.type === 'wc' ? M('tile_w', [0.8, 0.82, 0.8], wet) : q.type === 'cold' ? M('panel', [0.76, 0.79, 0.8], 'stucco') : q.type === 'garage' ? M('block', [0.66, 0.65, 0.6], 'stucco') : q.type === 'hall' ? { ...h.hallMat } : q.type === 'storage' ? M('plaster', soft, 'stucco') : M('plaster', r.pick([[0.66, 0.68, 0.64], [0.7, 0.66, 0.56], [0.6, 0.65, 0.68]]), 'lino');
+  const wet = r.pick(['tile_a', 'tile_b', 'terrazzo']), soft = [0.7, 0.69, 0.65], ft = [0.5, 0.48, 0.44], M = (wall, tint, floor, f = ft) => ({ wall, tint, floor, ftint: f });
+  for (const q of h.rooms) q.mat = q.type === 'dining' || q.type === 'shop' ? M(q.party && K.low ? K.low : K.wall, q.party && K.low ? K.lt : K.tint, K.floor, K.ft) : q.type === 'kitchen' ? M('tile_w', [0.8, 0.82, 0.8], 'tile_b') : q.type === 'wc' ? M('tile_w', [0.8, 0.82, 0.8], wet) : q.type === 'cold' ? M('panel', [0.76, 0.79, 0.8], 'stucco') : q.type === 'garage' ? M('block', [0.66, 0.65, 0.6], 'stucco') : q.type === 'hall' ? { ...h.hallMat } : q.type === 'storage' ? M('plaster', soft, 'stucco') : M('plaster', r.pick([[0.66, 0.68, 0.64], [0.7, 0.66, 0.56], [0.6, 0.65, 0.68]]), 'lino');
   for (const q of h.rooms) { if (q.mat.floor === 'stucco') q.mat.ftint = [0.4, 0.4, 0.385]; if (q.type === 'dining' || q.type === 'shop' || q.type === 'office') q.mat.ceil = 'ceiling'; }
 }
 // Shop windows: wide panes with a pillar between them, and solid wall on both sides of the door, where your team lines up. The rooms behind only have small ones, high up.
