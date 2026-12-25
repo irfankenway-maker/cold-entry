@@ -1,8 +1,8 @@
 // The replay of a raid. While you play, the Tape writes down 20 times a second where everybody is and what they do, and everything that happens in between. The Deck plays that back into a fresh raid of the same house, which the view draws like any other. Nothing is kept after the next raid starts. No drawing here.
 import { wrap, clamp } from './sim/rules.js';
 export const STEP = 1 / 20, MOST = 40 * 60 / STEP; // forty minutes at most
-const ANGLE = new Set(['yaw', 'pitch', 'aimYaw', 'headYaw', 'legYaw', 'dir', 'aimPitch', 'headPitch']), SOFT = new Set(['x', 'y', 'z', 'eye', 'lean', 'ads', 'vx', 'vz', 'speed', 'side', 'block', 'kx', 'ky', 'cs', 'open', 'up', 'e', 'n', 'hp', 'clock', 't', 'spin', ...ANGLE]);
-const ME = 'x y z yaw pitch vx vz eye crouch sprint lean ads hp dead block torch ir nvg at speed side daze busyHands kx ky toss hang vault job tie pickD mend fix sill'.split(' '), GUN = ['bolt', 'spare', 'mag', 'round'], TOOL = ['up', 'cam', 'put'], FOC = ['e', 'n', 'on'];
+const ANGLE = new Set(['yaw', 'pitch', 'aimYaw', 'headYaw', 'legYaw', 'dir', 'aimPitch', 'headPitch']), SOFT = new Set(['x', 'y', 'z', 'eye', 'sole', 'lean', 'ads', 'vx', 'vz', 'speed', 'side', 'block', 'kx', 'ky', 'cs', 'open', 'up', 'e', 'n', 'hp', 'clock', 't', 'spin', ...ANGLE]);
+const ME = 'x y z yaw pitch vx vz eye sole crouch sprint lean ads hp dead block torch ir nvg at speed side daze busyHands kx ky toss hang vault job tie pickD mend fix sill'.split(' '), GUN = ['bolt', 'spare', 'mag', 'round'], TOOL = ['up', 'cam', 'put'], FOC = ['e', 'n', 'on'];
 const MAN = 'x y z yaw pose clip cs hold aimYaw aimPitch headYaw headPitch legYaw mode lean kneel lurk duck moving dir stow dead away hp cap torch gun mate out tied yard room'.split(' '), DOOR = ['locked', 'off', 'charge', 'wedge', 'block'], LEAF = ['open', 'off'], LAMP = ['on', 'broken'], THING = ['done'], CAN = 'id x y z vx vz rest spin yaw chem smoke room'.split(' ');
 // Every raid of the same house with the same people has these in the same order.
 export function cast(r) {
