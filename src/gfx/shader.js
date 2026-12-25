@@ -239,7 +239,13 @@ void main() {
 #ifndef HELD
   col *= edge; if (uCut < 9e3 && uDay > .5 && open_(vW + normalize(vN) * .2)) col *= .3; // the sun on the walls outside would outshine the rooms
 #endif
+#ifdef HELD
+  o = vec4(col, 2.); // extra.js knows by this what you hold
+#elif defined(PICTURE)
   o = vec4(col, 1.);
+#else
+  o = vec4(col, 1. - smoothstep(.66, .16, ro) * smoothstep(.85, .97, g.y)); // how much a floor shines, for extra.js
+#endif
 }`;
 export const DEPTH_FRAG = /* glsl */ `
 #ifdef CUT

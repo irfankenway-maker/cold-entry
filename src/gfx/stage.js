@@ -13,7 +13,7 @@ import { SIZE, ROWS } from '../light/charts.js';
 import { NY, PW, air } from '../light/bake.js';
 import { named } from '../files.js';
 import { Sky } from './sky.js';
-import { hourOf, isDay } from '../house/hours.js'; import { SKIES } from '../house/weather.js'; import { Rain } from './rain.js';
+import { hourOf, isDay } from '../house/hours.js'; import { SKIES } from '../house/weather.js'; import { Extra } from './extra.js'; import { Rain } from './rain.js';
 const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
 const V3 = THREE.Vector3;
 export class Stage {
@@ -23,7 +23,7 @@ export class Stage {
     this.cam = new THREE.PerspectiveCamera(72, 1.7, 0.03, 60); this.cam.rotation.order = 'YXZ'; this.scene = new THREE.Scene(); this.scene.matrixAutoUpdate = true; this.sh = 1024; this.scale = 1; this.samples = 4;
     const v = (x) => ({ value: x }), arr = () => v([new V3(), new V3(), new V3()]);
     this.U = { uTall: v(1e4), uSpP: v(new V3()), uSpD: v(new V3(0, 0, 1)), uSpC: v(new V3()), uSpK: v(new THREE.Vector4(0.42, Math.cos(0.42), 0, 0)), uSpM: v(new THREE.Matrix4()), uShadow: v(null), uShT: v(1 / 1024), uVp: arr(), uVn: arr(), uVc: arr(), uFlP: v(new V3()), uFlC: v(new V3()), uTime: v(0), uNvg: v(0), uAmb: v(new V3()), uLight: v(null), uAir: v(null), uAirS: v(new V3(NY, 0, 0)), uOff: v(0), uDay: v(0), uFog: v(new THREE.Vector4()), uMn: v(0), uCut: v(1e4), uLid: v(1e4), uPlot: v(new THREE.Vector4()), uCn: v(0), uTn: v(0), uTp: v([0, 1].map(() => new THREE.Vector4())), uTd: v([0, 1].map(() => new V3(0, 0, 1))), uTr: v(Array.from({ length: 16 }, () => new THREE.Vector4(1, 1, 1, 1))), uCp: v(Array.from({ length: 4 }, () => new THREE.Vector4())), uCb: v(Array.from({ length: 4 }, () => new THREE.Vector4())), uMa: v(Array.from({ length: 6 }, () => new THREE.Vector4())), uMb: v(Array.from({ length: 6 }, () => new V3())) };
-    this.spot = new THREE.PerspectiveCamera(48, 1, 0.06, 16); this.shadow(1024); this.post = new Post(r, this.U); this.lamps = []; this.doors = []; this.dyn = []; this.wetSh = this.shSet(); this.hand = v(new THREE.Matrix4()); this.shadowOn = true;
+    this.spot = new THREE.PerspectiveCamera(48, 1, 0.06, 16); this.shadow(1024); this.post = new Post(r, this.U); this.extra = this.post.extra = new Extra(this.U); this.lamps = []; this.doors = []; this.dyn = []; this.wetSh = this.shSet(); this.hand = v(new THREE.Matrix4()); this.shadowOn = true;
     this.lightTex = new THREE.DataTexture(new Uint16Array(SIZE * ROWS * 4), SIZE, ROWS, THREE.RGBAFormat, THREE.HalfFloatType); this.lightTex.minFilter = this.lightTex.magFilter = THREE.LinearFilter; this.U.uLight.value = this.lightTex; this.rain = new Rain(this.U); this.scene.add(this.rain.q); this.sky = new Sky(this.U); this.scene.add(this.sky.q);
   }
   shadow(n) { this.sh = n; this.srt?.dispose(); this.srt?.depthTexture?.dispose(); this.srt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const d = (this.srt.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType)); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.r.initRenderTarget(this.srt); this.U.uShadow.value = d; this.U.uShT.value = 1 / n; }
@@ -122,6 +122,7 @@ export class Stage {
       const s = this.spot, p = U.uSpP.value, d = U.uSpD.value; s.position.copy(p); s.up.set(Math.abs(d.y) > 0.95 ? 1 : 0, Math.abs(d.y) > 0.95 ? 0 : 1, 0); s.lookAt(p.x + d.x, p.y + d.y, p.z + d.z); s.fov = THREE.MathUtils.radToDeg(U.uSpK.value.x * 2) + 1; s.updateProjectionMatrix(); s.updateMatrixWorld(); U.uSpM.value.multiplyMatrices(s.projectionMatrix, s.matrixWorldInverse); this.bounce();
       const sw = []; scene.traverseVisible((o) => { if (o.isMesh || o.isPoints) { sw.push(o); if (o.userData.glass || o.userData.noShadow) { o.userData.v = 1; o.visible = false; } else o.material = o.userData.depth || this.depthMat; } }); const cc = r.autoClear; r.autoClear = true; r.setRenderTarget(this.srt); r.render(scene, s); r.autoClear = cc; for (const o of sw) { if (o.userData.v) { o.userData.v = 0; o.visible = true; } else o.material = o.userData.mat; }
     }
+    { const X = this.extra; X.off = !!this.over; if (X.on && !X.off) { if (X.h !== this.h) X.house(this.h, this.world); X.frame(this, cam, seen); } }
     r.setRenderTarget(this.post.main); if (this.over) r.setClearColor(0, 1); r.clear(); r.render(scene, cam); if (this.over) r.setClearColor(new THREE.Color(0.0035, 0.0045, 0.0075), 1); this.post.run(cam, dt);
   }
 }
