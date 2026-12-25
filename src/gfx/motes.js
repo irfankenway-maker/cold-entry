@@ -6,7 +6,7 @@ void main() {
   vec3 p = fract(aS.xyz + uVel * uTime / uBox - uCam / uBox) - .5, e = abs(p) * 2.; float far = 1. - smoothstep(.72, 1., max(max(e.x, e.y), e.z)); p = p * uBox + uCam; float q = aS.w * 40.;
   p += vec3(sin(uTime * .31 + q), sin(uTime * .23 + q * 1.7) * .6, cos(uTime * .27 + q * 2.3)) * .05; vec3 d = p - uCam; float l = length(d), f = far * smoothstep(.28, .75, l) * aC.w;
   if (f <= .001) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; vC = vec4(0.); return; }
-  vec3 g = p - uSpP; float d2 = dot(g, g), c = dot(g, uSpD) * inversesqrt(d2); vec3 L = uSpC * smoothstep(uSpK.y, mix(uSpK.y, 1., .55), c) * .16 / (d2 + .7);
+  vec3 g = p - uSpP; float d2 = dot(g, g), c = dot(g, uSpD) * inversesqrt(d2); vec3 L = uSpC * smoothstep(uSpK.y, mix(uSpK.y, 1., .55), c) * .55 / (d2 + .7);
   float r = (.0009 + .0013 * fract(aS.w * 91.)) / (l * uPix), s = max(r * 2., 1.6); // smaller than a pixel: as wide as one, and that much fainter
   float t = .55 + .45 * sin(uTime * (.5 + fract(aS.w * 57.)) + q * 3.); // it turns, and catches the light now and then
   vC = vec4((aC.rgb * .75 + L) * f * t * min(1., r * r * 4. / (s * s) * 1.6), 1.); gl_PointSize = min(s + 1., 9.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); vC *= 1. - uEdge * smoothstep(.3, .75, length(gl_Position.xy / max(gl_Position.w, .01)) * .71); /* the body cam would pull a speck near the edge apart into dots */ }`;
