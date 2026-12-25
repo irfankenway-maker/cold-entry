@@ -27,6 +27,8 @@ export const LOOK = {
   heavy: { ...SMALL, pic: 'heavy', dim: 0.6, own: ['body', 'trigger', 'mag', 'slide', 'barrel'], shift: { pcan: [0.0155], plamp: [0.001] }, plate: 0, muzzle: [-0.153, -0.312], laser: n3(0, -0.0372, -0.14), lamp: n3(0, -0.0372, -0.14), bolt: 0.042, mag: { ...SMALL.mag, p: n3(-0.006, -0.156, 0.05) }, kick: [1.6, 3.4, 1.8] },
   wasp: { ...SMALL, pic: 'wasp', own: ['body', 'trigger', 'mag', 'bolt', 'charge'], shift: { pcan: [0.024], plamp: [-0.014], mini: [0, 0.0095] }, plate: 0, top: [0.0326, 0.0403], muzzle: [-0.163, -0.32], port: n3(0.0175, 0.003, -0.025), laser: n3(0, -0.0372, -0.125), lamp: n3(0, -0.0372, -0.125), trig: n3(0, -0.0235, -0.02), bolt: 0.04, lock: 0, axis: n3(0, -1, 0.13), pivot: n3(0, -0.12, 0.05), mag: { p: n3(-0.006, -0.243, 0.062), f: n3(0.4, 0.1, -1), n: n3(0.15, 1, -0.1), o: 0.45 }, catch: { p: n3(-0.052, 0.004, -0.085), f: n3(0.45, 0.3, -1), n: n3(1, -0.2, 0.2), pull: 0.05 }, kick: [0.9, 1.1, 1.2] },
 };
+// The light in a sight: red, or what the player picked.
+export const GLOW = { red: [1, 0.045, 0.02], green: [0.05, 1, 0.42], blue: [0.13, 0.42, 1.25], pink: [1.1, 0.1, 0.42], yellow: [1, 0.66, 0.1] };
 export const PAINT = { black: [0, 0, 0, 0], sand: [0.185, 0.148, 0.102, 1], olive: [0.062, 0.072, 0.036, 1], grey: [0.115, 0.12, 0.125, 1], bone: [0.4, 0.375, 0.32, 1], bare: [0.3, 0.3, 0.31, 1] };
 // Everything one gun needs with these parts on it: the pieces, the sight picture and where light and bullets come out.
 export function outfit(k, f = {}) {
@@ -35,9 +37,9 @@ export function outfit(k, f = {}) {
   if (L.small) { add('plamp', 'pistol'); if (f.sight === 'mini') add('mini', 'pistol', slide); else if (L.plate) add('plate', 'pistol', slide); if (can) add('pcan', 'pistol'); const y = L.top[f.sight === 'mini' ? 1 : 0]; sight = f.sight === 'mini' ? { y, lens: [0, y, 0.0095, 0.0222, 0.0202], on: slide } : { y }; }
   else if (L.scope) { const { y, z, r } = L.scope; add('hider'); sight = { y, lens: [0, y, z, r * 2, r * 2], scope: r }; } // nothing comes off this one
   else {
-    if (!L.bare) add(can ? 'can' : 'hider'); if (iron && L.irons) sight = L.irons; else if (iron) { add('rear'); add('front'); sight = { y: 0.0661, eye: L.eye + 0.075 }; } else if (f.sight === 'holo') { const z = add('holo'); sight = { y: 0.0692, lens: [0, 0.0686, -0.13 + z, 0.0345, 0.0378], ring: 1 }; } else { const z = add('dot'); sight = { y: 0.0759, lens: [0, 0.0759, -0.098 + z, 0.0272, 0.0264] }; }
+    if (!L.bare) add(can ? 'can' : 'hider'); if (iron && L.irons) sight = L.irons; else if (iron) { add('rear'); add('front'); sight = { y: 0.0661, eye: L.eye + 0.075 }; } else if (f.sight === 'hws') { const [a = 0] = L.shift.hws || L.shift.holo || []; parts.push({ geo: 'holo.body', pic: 'holo', at: [0, 0, -a], on: 'gun' }); sight = { y: 0.0768, lens: [0, 0.0768, -0.12 - a, 0.0314, 0.029], ring: 2 }; } else if (f.sight === 'holo') { const z = add('holo'); sight = { y: 0.0692, lens: [0, 0.0686, -0.13 + z, 0.0345, 0.0378], ring: 1 }; } else { const z = add('dot'); sight = { y: 0.0759, lens: [0, 0.0759, -0.098 + z, 0.0272, 0.0264] }; }
     if (L.folds && !iron) add('folds'); if (f.laser === 'on') { add('laser'); if (iron && L.near) parts[parts.length - 1].at[2] += L.near; } if (f.lamp !== 'none') add('lamp'); if (f.grip === 'upright') add('grip'); if (f.grip === 'slant') add('slant'); // on the short guns the laser box makes room for the front sight
   }
   if (L.hold) left = L.hold; else { const q = PALM[f.grip] || PALM.none, [s, up = 0] = (f.grip === 'upright' ? L.shift.grip : f.grip === 'slant' ? L.shift.slant : [-L.palm, L.drop]) || [0]; left = { ...q, p: [q.p[0], q.p[1] + up, q.p[2] - s] }; }
-  return { L, parts, sight: { eye: L.eye, ...sight }, left, muzzle: [0, 0, L.muzzle[can ? 1 : 0]], paint: PAINT[f.paint] || PAINT.black };
+  return { L, parts, sight: { eye: L.eye, ...sight }, left, muzzle: [0, 0, L.muzzle[can ? 1 : 0]], paint: PAINT[f.paint] || PAINT.black, glow: GLOW[f.glow] || GLOW.red };
 }

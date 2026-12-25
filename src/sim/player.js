@@ -49,7 +49,7 @@ export class Player {
   }
   // Your head goes up and down a flight of stairs in one straight, even line instead of jumping from step to step, and small steps elsewhere are softened. Only the eyes: the feet stay on the steps.
   glide(dt) {
-    const h = this.r.h, st = h.stair; let T = this.y, ramp = false; if (h.n > 1 && !this.hang && !this.vault && this.x > st.x0 - 0.1 && this.x < st.x1 + 0.1 && this.z > st.a - st.going && this.z < st.a + st.run + st.going) {
+    const h = this.r.h, st = h.stair; let T = this.y, ramp = false; if (h.n > 1 && !this.hang && !this.vault && this.x > st.x0 - 0.1 && this.x < st.x1 + 0.1 && this.z > st.a - st.going * 1.62 && this.z < st.a + st.run + st.going * 1.62) {
       const u = (this.z - st.a) / st.going + 0.5, n = st.risers, R = 1.1, soft = (v) => (v <= -R ? 0 : v >= R ? v : ((v + R) * (v + R)) / (4 * R)) /* no kink where the flight begins */, k = clamp(soft(u) - soft(u - n), 0, n) * st.rise, f = clamp(Math.round((this.y - k) / h.FH), 0, h.n - 2); if (Math.abs(f * h.FH + k - this.y) < 0.3) { T = f * h.FH + k; ramp = true; }
     }
     const was = this.slope, dT = T - was; this.slope = T; let o = (this.gl || 0), v = this.solev; if (Math.abs(dT) > 0.5 || this.hang || this.vault) o = v = 0; else if (!ramp || !this.onRamp) o = clamp(o - dT, -0.34, 0.34); /* a step: the eyes come after it */ const w = 13, e = Math.exp(-w * dt), c = v + w * o; o = (o + c * dt) * e; v = (v - w * c * dt) * e; this.gl = o; this.solev = v; this.onRamp = ramp; this.sole = T + o - this.y;
