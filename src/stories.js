@@ -48,7 +48,7 @@ const BLAST = ['It went off before anybody could reach it. Windows broke three s
 const MOOD = { normal: ['Nobody in there expects you.', 'They feel safe in there. Good.', 'Go in quietly.'], asleep: ['Most of them are asleep.', 'They were up late. Let them sleep.'], dark: ['The power is off in there.', 'There is no power, and they only have torches.'], awake: ['Somebody warned them. They are up.', 'They know that somebody is coming, but not when.'] };
 const cap = (s) => s[0].toUpperCase() + s.slice(1), NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 export const landOf = (k) => { const g = LANDS[k]; if (g === 'public') return k === 'restaurant' ? 'uk' : 'us'; return g === 'slum' ? 'slum' : g === 'us' ? 'us' : PLACES[k].group === 'uk' ? 'uk' : 'sg'; };
-const noun = (k) => (isFlat(k) ? 'flat' : { trailer: 'trailer', block: 'building', stack: 'building', hotel: 'hotel', shanty: 'place', restaurant: 'restaurant', diner: 'diner', gas: 'petrol station' }[k] || 'house');
+const noun = (k) => (isFlat(k) ? 'flat' : { trailer: 'trailer', block: 'building', stack: 'building', hotel: 'hotel', shanty: 'place', restaurant: 'restaurant', diner: 'diner', gas: 'fuel stop' }[k] || 'house');
 const NAME = { living: 'living room', dining: 'dining room', hall: 'hall', kitchen: 'kitchen', bedroom: 'bedroom', bedroom_s: 'small bedroom', bathroom: 'bathroom', wc: 'toilet', study: 'study', utility: 'utility room', storage: 'store room', garage: 'garage', shop: 'shop', office: 'office', cold: 'cold room' };
 // What anybody could see from the street or from a floor plan. From the street, a larger x is further to the left.
 export function layout(h) {
