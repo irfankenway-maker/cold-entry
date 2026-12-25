@@ -5,7 +5,7 @@ import { unitOf, numberOf, blockOf, nameOf } from './places.js';
 import { lmAt } from '../light/charts.js';
 import { rng } from '../rng.js';
 import { isDay } from './hours.js';
-import { abroad } from './abroad.js'; import { DRILL, training } from './training.js'; import { carOf } from './cars.js'; import { print } from './prints.js';
+import { abroad } from './abroad.js'; import { DRILL, training } from './training.js'; import { carOf } from './cars.js'; import { print } from './prints.js'; import { FITTINGS } from './fittings.js';
 const q8 = (c) => c.map((v) => Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255)));
 const WHITE = q8([1, 1, 1]), OFF = q8([0.74, 0.73, 0.69]), STEEL = q8([0.7, 0.71, 0.73]), BLACK = q8([0.03, 0.03, 0.032]), DARK = q8([0.01, 0.012, 0.016]), GREEN = q8([0.05, 0.1, 0.035]);
 // 'pine' is the plywood again, pale and raw: the shader takes the orange out of it when the last number is 2.
@@ -27,7 +27,7 @@ export function letters(b, text, s, at, r, S, t) { let x = 0; for (const c of te
 // ---- Small things
 export const MADE = {
   ...Object.fromEntries([...'abcde'].map((k) => ['print_' + k, (b, S, r, i) => print(b, S, k, i.art)])),
-  tyres: (...a) => DRILL.tyres(...a), tyres_s: (...a) => DRILL.tyres_s(...a), drum: (...a) => DRILL.drum(...a), crate: (...a) => DRILL.crate(...a), barrier: (...a) => DRILL.barrier(...a),
+  ...Object.fromEntries(['counter_r', 'screen', 'baffle', 'strip', 'trap', 'marks_r', 'gunrack', 'bench_r'].map((k) => [k, (...a) => FITTINGS[k](...a)])), tyres: (...a) => DRILL.tyres(...a), tyres_s: (...a) => DRILL.tyres_s(...a), drum: (...a) => DRILL.drum(...a), crate: (...a) => DRILL.crate(...a), barrier: (...a) => DRILL.barrier(...a),
   car(b, S, r) { join(b, r() < 0.25 ? covered(S, r) : carOf(S, r), 0, 0, 0); },
   shower(b, S) { const m = S('metal', 0.35, 1); rod(b, [0, 0, 0.05], [0, 1.2, 0.05], 0.011, m, STEEL); for (const y of [0.05, 1.12]) b.box(-0.02, y, 0, 0.02, y + 0.04, 0.05, m, STEEL); b.box(-0.09, 0.02, 0.0, 0.09, 0.075, 0.06, m, STEEL); rod(b, [0, 1.13, 0.05], [0, 1.21, 0.16], 0.011, m, STEEL); b.lathe([[0.001, 0.0], [0.055, 0.0], [0.05, 0.012], [0.012, 0.03], [0.001, 0.03]], 0, 1.18, 0.18, m, STEEL, 14); let p = [0.02, 0.05, 0.06]; for (let i = 1; i < 12; i++) { const a = i / 11, q = [0.02 + 0.09 * Math.sin(a * 3.14), 0.05 + 1.1 * a - 0.55 * Math.sin(a * 3.14) * (1 - a), 0.075]; rod(b, p, q, 0.006, m, STEEL, 5); p = q; } b.box(-0.17, 0.42, 0, 0.17, 0.432, 0.11, S('smooth', 0.3), OFF); for (const [x, c, h] of [[-0.11, [0.5, 0.2, 0.1], 0.17], [-0.03, [0.12, 0.3, 0.42], 0.2], [0.08, [0.75, 0.73, 0.68], 0.13]]) b.lathe([[0.001, 0], [0.028, 0], [0.028, h * 0.8], [0.011, h * 0.88], [0.011, h], [0.001, h]], x, 0.432, 0.055, S('smooth', 0.45), q8(c), 9); },
   // Poles under the ceiling on four cords.

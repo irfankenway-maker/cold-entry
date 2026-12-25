@@ -2,7 +2,7 @@
 import { RUN, SW } from './size.js'; import { rng } from '../rng.js';
 import { BOARDS } from '../sim/boards.js';
 import { World, solids } from './solid.js';
-import { Nav, CELL } from './nav.js';
+import { Nav, CELL } from './nav.js'; import { isHall, hall, HALLED, dressHall } from './hall.js';
 const P = 1.36, B = 1.36, HL = P + RUN + B, AT = 25e5; // AT: the first number of a course; one thousand for each course
 // rooms: how many. armed, calm: how many printed people. pair: how many of the calm ones stand in front of an armed one. turn: how many only turn to you once you are in. slide: how many move along a rail. gold: the seconds for the best medal.
 export const COURSES = [
@@ -17,7 +17,7 @@ export const COURSES = [
 export const seedOf = (c, n = COURSES[c].n) => AT + c * 1000 + n, courseOf = (seed) => Math.min(COURSES.length - 1, Math.floor((seed - AT) / 1000));
 // What a course is made of. The one that is new every time draws it from its number.
 export function course(seed) {
-  const c = COURSES[courseOf(seed)]; if (c.id !== 'new') return c; const r = rng(seed * 31 + 5), rooms = r.int(4, 9), armed = Math.round(rooms * r.range(1.35, 1.65)), calm = r.int(1, Math.ceil(rooms * 0.7)), dark = r.chance(0.2);
+  if (isHall(seed)) return HALLED; const c = COURSES[courseOf(seed)]; if (c.id !== 'new') return c; const r = rng(seed * 31 + 5), rooms = r.int(4, 9), armed = Math.round(rooms * r.range(1.35, 1.65)), calm = r.int(1, Math.ceil(rooms * 0.7)), dark = r.chance(0.2);
   return { ...c, rooms, armed, calm, pair: r.int(0, Math.min(3, calm)), turn: r.int(0, 4), slide: r.int(0, 3), hard: r.pick([0, 0.4, 1]), dark, time: dark ? 'night' : r.pick(['morning', 'noon', 'evening', 'night']), gold: 0 };
 }
 export const MEDALS = [['gold', 'Gold', 1], ['silver', 'Silver', 1.4], ['bronze', 'Bronze', 2]];
@@ -52,9 +52,10 @@ function tall(r) {
     way.push([N('a'), N('b'), r.chance(0.5) ? 'arch' : 'door'], [N('b'), N('e'), 'door'], [N('e'), N('f'), r.chance(0.5) ? 'arch' : 'door'], [N('d'), N('f'), 'door'], [N('c'), N('d'), r.chance(0.5) ? 'arch' : 'door']); if (i) way.push([h, N('f'), 'door'], [h, N('a'), 'door', [0, a - 0.1]]); else way.push([h, N('a'), 'door', [0, a + 0.1]], [h, N('c'), 'door', [0, a + 0.1]], [h, N('f'), 'arch']); }
   return { W, D, n: 2, R, st: { x: c, a }, sides: { x0: 'open', x1: 'open' }, way, front: 'hall' };
 }
-export function drill(r, seed) { const C = course(seed); if (C.rooms > 9) return tall(r); for (let t = 0; t < 40; t++) { const p = flat(r, C); if (p?.way) return p; } throw new Error('no layout'); }
+export function drill(r, seed) { if (isHall(seed)) return hall(); const C = course(seed); if (C.rooms > 9) return tall(r); for (let t = 0; t < 40; t++) { const p = flat(r, C); if (p?.way) return p; } throw new Error('no layout'); }
 // ---- What it is made of
 export function dressDrill(h, r) {
+  if (isHall(h.seed)) return dressHall(h);
   // Sheets from different piles, blocks, and boards that got a coat of paint.
   const paint = r.pick([[0.07, 0.12, 0.08], [0.05, 0.1, 0.17], [0.3, 0.07, 0.04]]), PLY = [[1, 1, 1], [0.84, 0.86, 0.88], [0.96, 0.93, 0.88], [0.72, 0.74, 0.76]], WALLS = [['pine'], ['pine'], ['pine'], ['block', [0.5, 0.5, 0.48]], ['block', [0.62, 0.61, 0.57]], ['stucco', [0.52, 0.53, 0.5]], ['stucco', [0.4, 0.44, 0.42]]];
   h.look = { ...h.look, leaf: 'wood', frame: [0.16, 0.17, 0.17], grille: 0, stair: 'steel', cool: true, ceil: true }; h.facade = { brick: 'block', paint: [0.6, 0.59, 0.55], band: [0.7, 0.42, 0.04], trim: [0.2, 0.2, 0.2], roof: [0.6, 0.62, 0.64], door: paint, gate: 0 }; h.hallMat = { wall: 'pine', tint: r.pick(PLY), floor: 'stucco', ftint: [0.36, 0.35, 0.33] };
@@ -63,6 +64,7 @@ export function dressDrill(h, r) {
 // ---- The targets
 // Where each printed person stands: clear of the furniture, away from the doors, and in plain sight from just inside the room. Facing the door you come through first.
 export function targets(h) {
+  if (isHall(h.seed)) { h.drill = HALLED; h.marks = []; h.tour = 0; h.hall = 1; return h; }
   const C = (h.drill = course(h.seed)), r = rng(h.seed * 41 + 9), w = new World(solids(h)), M = (h.marks = []), foes = r.shuffle(BOARDS.map((b, i) => (b.foe ? i : -1)).filter((i) => i >= 0)), calm = r.shuffle(BOARDS.map((b, i) => (b.foe ? -1 : i)).filter((i) => i >= 0)); let nf = 0, nc = 0;
   const from = new Map([[h.doors[h.front].b, h.doors[h.front]]]), order = [h.doors[h.front].b]; for (let i = 0; i < order.length; i++) { const q = h.rooms[order[i]], up = q.st && h.rooms.find((o) => o.st && o.f === q.f + 1); for (const id of q.doors) { const d = h.doors[id], o = d.a === q.id ? d.b : d.a; if (o >= 0 && !from.has(o)) { from.set(o, d); order.push(o); } } if (up && !from.has(up.id)) { from.set(up.id, null); order.push(up.id); } }
   const mid = (d) => (d.axis === 'x' ? [d.at, (d.s0 + d.s1) / 2] : [(d.s0 + d.s1) / 2, d.at]), spots = (q) => {

@@ -1,5 +1,5 @@
 // Puts furniture, lamps and things on the walls into the planned rooms, and keeps the way through each room free.
-import { CATALOG, boxesOf } from './catalog.js';
+import { CATALOG, boxesOf } from './catalog.js'; import { fitHall } from './hall.js';
 const SIDES = ['z0', 'x1', 'z1', 'x0'], ROT = { z0: 0, z1: Math.PI, x0: Math.PI / 2, x1: -Math.PI / 2 };
 const hit = (a, b, g = 0) => a.x0 < b.x1 - g && a.x1 > b.x0 + g && a.z0 < b.z1 - g && a.z1 > b.z0 + g;
 export function furnish(house, r) { for (const q of house.rooms) new Room(house, q, r).fill(); }
@@ -59,6 +59,7 @@ class Room {
     this.thin.push({ side, a, b, y, top }); const f = this.foot(k, side, s, -0.018), it = this.add(k, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, ROT[side], y); it.side = side; it.s = s; return it;
   }
   fill() {
+    if (this.q.type === 'lanes') { fitHall((...a) => this.add(...a), (...a) => this.lamp(...a)); for (const it of this.items) { it.id = this.h.items.length; this.h.items.push(it); } return; }
     const { q, r } = this, t = q.type, w = this.i.x1 - this.i.x0, d = this.i.z1 - this.i.z0, big = w * d > 13;
     if (this[t]) this[t](w, d, big); if (this.h.big) this.more(t, w, d, w * d); else if (this.h.flat && t === 'living' && w * d > 27) { this.group(w * d < 34); if (w * d > 38) this.group(); this.wall('plant_a', { at: 'end' }); const b = this.wall(r.pick(['bookshelf', 'drawers', 'cupboard'])); if (b?.k === 'bookshelf') this.shelve(b); }
     for (const win of this.wins) if (!this.h.sg && this.h.land !== 'us' && win.w.y0 - q.y < 1 && r.chance(0.55)) this.hang('radiator', win.side, (win.s0 + win.s1) / 2, 0.12);
