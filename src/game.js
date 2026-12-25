@@ -17,7 +17,7 @@ import { ARMS, FEEL, MAIN, SIDE, KIT } from './sim/guns.js';
 import { Sound } from './audio.js';
 import { Input, rest } from './input.js';
 import { UI } from './ui.js'; import { Film } from './film.js'; import { Tape } from './replay.js';
-import { Pace, Sharp } from './pace.js'; import { Gauge } from './gfx/gauge.js';
+import { enrich } from './house/rich.js'; import { Pace, Sharp } from './pace.js'; import { Gauge } from './gfx/gauge.js';
 import { pad, poll, rumble, B } from './pad.js';
 import { save, prof, store } from './save.js';
 import { watchUpdates, upd } from './update.js';
@@ -52,7 +52,7 @@ export class Game {
   get job() { if (save.mode === 'range') return { mood: 'normal', tale: null, order: null, more: 0, men: 0 }; const p = prof(), free = save.mode !== 'career', mood = free ? p.mood : p.job?.mood || 'normal', L = LEVELS[save.set.level]; return { mood, tale: this.h ? this.story(mood) : null, order: free ? null : p.job?.order, more: Math.max(-2, L.extra + (save.set.team ? L.more : 0) + (MOODS[mood].more || 0)), men: free ? p.men : 0 }; }
   // A new house: build it, light it, put people in it.
   async house(seed) {
-    const J = this.job, h = (this.h = plan(seed, { level: J.more, men: J.men, mood: J.mood, time: this.hour(seed), sky: this.sky(seed) })); h.street = h.drill ? h.drill.name : street(seed, h.storey); for (const d of h.doors) d.open0 = d.open; for (const l of h.lamps) l.on0 = l.on; await new Promise((r) => setTimeout(r)); const who = h.drill ? this.troupe || this.cast.want(troupe({ ...h, seed: 7 })) : this.cast.want(troupe(h)); this.st.setHouse(h); this.cast.goggles(isDay(h.time)); const plain = JSON.parse(JSON.stringify(h)); const m = await this.baker.bake(plain, opens(h), [...h.lamps.map((l) => (l.on ? 1 : 0)), 1, 1, 1]); this.st.setLight(m); this.troupe = await who; this.fresh = true; if (this.quiet && !this.fits()) return; this.people(); this.cast.only(this.troupe);
+    const J = this.job, h = (this.h = plan(seed, { level: J.more, men: J.men, mood: J.mood, time: this.hour(seed), sky: this.sky(seed) })); if (save.set.rich !== false) enrich(h); h.street = h.drill ? h.drill.name : street(seed, h.storey); for (const d of h.doors) d.open0 = d.open; for (const l of h.lamps) l.on0 = l.on; await new Promise((r) => setTimeout(r)); const who = h.drill ? this.troupe || this.cast.want(troupe({ ...h, seed: 7 })) : this.cast.want(troupe(h)); this.st.setHouse(h); this.cast.goggles(isDay(h.time)); const plain = JSON.parse(JSON.stringify(h)); const m = await this.baker.bake(plain, opens(h), [...h.lamps.map((l) => (l.on ? 1 : 0)), 1, 1, 1]); this.st.setLight(m); this.troupe = await who; this.fresh = true; if (this.quiet && !this.fits()) return; this.people(); this.cast.only(this.troupe);
   }
   // Puts the house back as it was and fills it for the chosen difficulty and mood.
   // Puts people in the house. was: exactly the ones of the raid that was just played, for the replay.
