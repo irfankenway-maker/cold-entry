@@ -7,12 +7,12 @@ const L = {
 }, TILE = [[0.8, 0.82, 0.8], [0.6, 0.78, 0.76], [0.6, 0.72, 0.84], [0.86, 0.74, 0.62], [0.72, 0.8, 0.64]];
 const kind = (q) => (q.type === 'hall' || q.type === 'landing' || q.type === 'corridor' ? 'hall' : /kitchen|utility|yard/.test(q.type) ? 'cook' : /bed|study/.test(q.type) ? 'bed' : 'live');
 const dice = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-// The same lightness, more colour.
-const full = (c, k) => { const m = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map((x) => Math.max(0.02, Math.min(0.95, m + (x - m) * k))); };
+// The same lightness, more colour: a grey one gets the most, one that is strong already gets calmer.
+const full = (c, k0) => { const hi = Math.max(...c), sa = (hi - Math.min(...c)) / Math.max(hi, 0.01), k = 1 + (k0 - 1) * Math.max(-0.6, 1 - 1.9 * sa), m = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map((x) => Math.max(0.02, Math.min(0.95, m + (x - m) * k))); };
 export function enrich(h) {
   if (h.drill || h.rich) return h; h.rich = true; const deal = {}, d = dice((h.seed0 ?? h.seed) * 7919 + 13), modern = !!(h.hdb || h.flat), slum = h.yard === 'lane';
   // Neighbouring rooms get different colours: every kind deals from a shuffled hand.
-  const pick = (k) => { let H = deal[k]; if (!H?.length) { H = deal[k] = L[k].slice(); for (let i = H.length - 1; i > 0; i--) { const j = Math.floor(d() * (i + 1)); [H[i], H[j]] = [H[j], H[i]]; } } return H.pop(); }, hall = h.hallMat && { ...h.hallMat };
+  const pick = (k) => { let H = deal[k]; if (!H?.length) { H = deal[k] = L[k].slice(); for (let i = H.length - 1; i > 0; i--) { const j = Math.floor(d() * (i + 1)); [H[i], H[j]] = [H[j], H[i]]; } } const c = H.pop(), m = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, t = c[2] > c[0] ? 0.66 : 0.84; /* paint, not a swimming pool: blue ones are lit by a blue sky as well */ return c.map((x) => m + (x - m) * t); }, hall = h.hallMat && { ...h.hallMat };
   const paint = (m, k, odds) => { if (!m) return m; const o = { ...m }, a = d(), c = pick(k), b = 0.9 + d() * 0.16; if (o.wall === 'plaster' && a < odds) o.tint = c.map((x) => x * b); else if (o.wall === 'stucco' && !slum && a < odds) o.tint = c.map((x) => 0.24 + x * 0.68); else if (o.wall === 'tile_w' && !slum) o.tint = TILE[Math.floor(a * TILE.length)]; else if (o.tint) o.tint = full(o.tint, o.wall.startsWith('paper') ? 1.7 : 1.35); if (o.ftint && !/^tile|terrazzo|stucco/.test(o.floor)) o.ftint = full(o.ftint, 1.55); return o; };
   if (hall) h.hallMat = slum ? hall : paint(hall, 'hall', modern ? 0.25 : 0.7);
   // A flat whose living room, passage and dining corner run into each other has one colour there.

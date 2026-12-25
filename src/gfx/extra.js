@@ -4,7 +4,7 @@ import * as THREE from 'three'; import { skyAt, hourOf, isDay } from '../house/h
 const V3 = THREE.Vector3, V4 = THREE.Vector4, arr = (n, f) => ({ value: Array.from({ length: n }, f) }), NG = 5, NS = 5;
 export const EXTRA = `in vec2 v; uniform sampler2D t, t1, t2, uDepth; uniform mat4 uInv, uVP; uniform vec3 uCam, uSun, uSunC; uniform vec2 uPx; uniform float uTime, uZoom; uniform int uGn, uSn; uniform vec4 uGp[${NG}], uGc[${NG}], uS0[${NS}], uS1[${NS}], uS2[${NS}]; layout(location=0) out vec4 o;
 vec3 at(vec2 p) { vec4 q = uInv * vec4(p * 2. - 1., texture(uDepth, p).r * 2. - 1., 1.); return q.xyz / q.w; }
-float ns(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+float ns(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | (a & 2) | ((q.y & 2) >> 1)) + .5) / 16.; } // sixteen steps in a square of four by four: SOFT averages just that square, so nothing of it stays in the picture
 void main() {
   float A = texture(t, v).a, j = ns(gl_FragCoord.xy), z = texture(uDepth, v).r; o = vec4(0., 0., 0., 1.); bool gun = A > 1.15; vec3 P = at(v), d = P - uCam; float L = length(d); d /= L; if (gun) L = .5;
   if (!gun && z < .99999 && L < 24.) {
@@ -24,6 +24,9 @@ void main() {
     vec3 k0 = (vec3(0., uS0[i].y, uS1[i].x) - a3) / d3, k1 = (vec3(uS2[i].y, uS0[i].z, uS1[i].y) - a3) / d3, lo = min(k0, k1), hi = max(k0, k1); float n = max(max(lo.x, lo.y), max(lo.z, 0.)), f = min(min(hi.x, hi.y), min(hi.z, L)); if (f <= n) continue;
     float I = 0.; for (int k = 0; k < 4; k++) { vec3 q = a3 + d3 * mix(n, f, (float(k) + j) / 4.); vec2 e = min(q.yz - vec2(uS0[i].y, uS1[i].x), vec2(uS0[i].z, uS1[i].y) - q.yz) / (.05 + q.x * .02); e = clamp(e, 0., 1.); float bar = uS2[i].z > 0. ? .35 + .65 * smoothstep(-.2, .5, sin(q.z * 150.)) : 1.; I += e.x * e.y * bar * exp(-q.x * .22); } o.rgb += uSunC * uS2[i].w * I * .25 * (f - n); }
 }`;
+export const SOFT = `in vec2 v; uniform sampler2D t, uDepth; uniform vec2 uPx; layout(location=0) out vec4 o;
+void main() { float d0 = 1. - texture(uDepth, v).r, dx = 1. - texture(uDepth, v + vec2(uPx.x, 0.)).r, dy = 1. - texture(uDepth, v + vec2(0., uPx.y)).r, bx = 1. - texture(uDepth, v - vec2(uPx.x, 0.)).r, by = 1. - texture(uDepth, v - vec2(0., uPx.y)).r; vec2 g = vec2(abs(dx - d0) < abs(bx - d0) ? dx - d0 : d0 - bx, abs(dy - d0) < abs(by - d0) ? dy - d0 : d0 - by); vec4 s = vec4(0.); float sw = 0.; ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(t, 0) - 1;
+  for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { ivec2 q = clamp(c + ivec2(x, y), ivec2(0), m); float d1 = 1. - texture(uDepth, (vec2(q) + .5) * uPx).r, w = exp(-abs(d1 - d0 - g.x * float(x) - g.y * float(y)) / max(d0, 1e-7) * 40.) + 1e-4; s += texelFetch(t, q, 0) * w; sw += w; } o = s / sw; }`;
 export class Extra {
   constructor(U) { this.on = false; this.suns = []; this.u = { t: { value: null }, t1: { value: null }, t2: { value: null }, uDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uVP: { value: new THREE.Matrix4() }, uCam: { value: new V3() }, uSun: { value: new V3(0, 1, 0) }, uSunC: { value: new V3() }, uPx: { value: new THREE.Vector2() }, uTime: U.uTime, uZoom: { value: 1 }, uGn: { value: 0 }, uSn: { value: 0 }, uGp: arr(NG, () => new V4()), uGc: arr(NG, () => new V4()), uS0: arr(NS, () => new V4()), uS1: arr(NS, () => new V4()), uS2: arr(NS, () => new V4()) }; }
   // Which windows the sun reaches: nothing may stand between it and them.
