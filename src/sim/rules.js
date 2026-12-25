@@ -7,6 +7,8 @@ export const LEVELS = {
 };
 export const GUNS = { carbine: { rpm: 780, chest: 78, limb: 42, head: 400, mag: 30 }, rifle: { rpm: 600, chest: 56, limb: 30, head: 130 }, pistol: { rpm: 260, chest: 38, limb: 22, head: 90 } };
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; }, turn = (a, b, m) => { const d = wrap(b - a); return a + clamp(d, -m, m); };
+// Where a shot starts: at the muzzle, but never past somebody who stands right in front of him (t is what he shoots at).
+export const from = (p, ex, ey, ez, t) => { const d = Math.hypot(t[0] - p.x, t[2] - p.z), o = p.muzzle || [ex + Math.sin(p.yaw) * 0.45, ey - 0.14, ez + Math.cos(p.yaw) * 0.45]; if (Math.hypot(o[0] - p.x, o[2] - p.z) < d - 0.25) return o; const k = Math.max(0, d - 0.4) / (d || 1); return [p.x + (t[0] - p.x) * k, o[1], p.z + (t[2] - p.z) * k]; };
 export const GRADES = { S: 0.93, A: 0.78, B: 0.6, C: 0.38 };
 // What the raid was worth. s: {time, shots, hits, hurt, tied, armed, calm, calmHurt, calmDead, wrong, dead, level, noticed}
 export function rate(s) {
