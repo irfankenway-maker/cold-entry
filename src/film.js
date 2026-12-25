@@ -1,5 +1,5 @@
 // The page that shows a replay: play and pause, how fast, where on the line, and from whose eyes. The recording is in replay.js, the cameras in gfx/angles.js.
-import { Deck } from './replay.js'; import { Angles } from './gfx/angles.js'; import { clamp, wrap } from './sim/rules.js'; import { pad, B } from './pad.js';
+import { Deck } from './replay.js'; import { Angles } from './gfx/angles.js'; import { Shoulder } from './gfx/cine.js'; import { clamp, wrap } from './sim/rules.js'; import { pad, B } from './pad.js';
 const $ = (q) => document.querySelector(q), RATES = [0.25, 0.5, 1, 2, 4], NAMES = ['¼', '½', '1', '2', '4'], AWAY = 3.6;
 // While it winds, only what stays behind is done: who fell, doors that flew, glass and holes.
 const STAY = new Set(['die', 'drop', 'draw', 'sidearm', 'boom', 'smash', 'wedged', 'unwedged', 'blood', 'hit', 'mate']);
@@ -30,8 +30,20 @@ export class Film {
   hush() { const U = this.g.ui; for (const s of U.subs.splice(0)) s.e.remove(); }
   // To another moment. Going back starts again and winds on, quickly and without a sound.
   seek(t) {
-    t = clamp(t, 0, this.T.long); const v = this.v; if (t < this.D.t - 0.02) { const k = this.kind; this.fresh(); if (k !== 'me') this.a.go(k); } else if (t < this.D.t + 0.05) return; this.hush(); this.wind = true; this.fell = []; for (const [p, b] of v.bodies) if (b.rag?.live) this.fell.push([p, this.D.t]); /* whoever is still falling must have landed by then */ while (this.D.t < t - 1e-4) { this.D.go(Math.min(0.2, t - this.D.t)); this.R.take(); } this.wind = false; this.end = false;
-    for (const [p, at] of this.fell) { const b = v.bodies.get(p); if (b) for (let i = Math.min(80, Math.ceil((t - at) * 30)); i > 0; i--) b.update(1 / 30); if (b) b.diedAt = v.t - (t - at); } this.a.settle(t); v.fx.p.length = 0; v.shake = v.white = v.hurtK = 0; v.kk = v.vk = 0; if (this.a.above) this.a.cap(); this.yaw = this.R.me.yaw; this.pit = this.R.me.pitch; this.g.st.post.first = true;
+    t = clamp(t, 0, this.T.long); const v = this.v; if (t < this.D.t - 0.02) { const k = this.kind; this.fresh(); if (k !== 'me') this.a.go(k); } else if (t < this.D.t + 0.05) return; this.roll(t); this.land(t);
+  }
+  // Winds on to t, for at most so many milliseconds. Gives back whether it is there.
+  roll(t, ms = 1e9) { const v = this.v, t0 = performance.now(); if (!this.wind) { this.hush(); this.wind = true; this.fell = []; for (const [p, b] of v.bodies) if (b.rag?.live) this.fell.push([p, this.D.t]); } /* whoever is still falling must have landed by then */ while (this.D.t < t - 1e-4) { this.D.go(Math.min(0.2, t - this.D.t)); this.R.take(); if (performance.now() - t0 > ms) return this.D.t >= t - 1e-4; } return true; }
+  land(t) {
+    const v = this.v; this.wind = false; this.end = false; for (const [p, at] of this.fell) { const b = v.bodies.get(p); if (b) for (let i = Math.min(80, Math.ceil((t - at) * 30)); i > 0; i--) b.update(1 / 30); if (b) b.diedAt = v.t - (t - at); } this.a.settle(t); v.fx.p.length = 0; v.shake = v.white = v.hurtK = 0; v.kk = v.vk = 0; if (this.a.above) this.a.cap(); this.yaw = this.R.me.yaw; this.pit = this.R.me.pitch; this.g.st.post.first = true;
+  }
+  // The best moment of the raid: a few seconds from behind your shoulder, slow while the shot lands. m comes from best().
+  clip(tape, args, m) { this.T = tape; this.args = args; this.rate = 1; this.end = false; this.kind = 'me'; this.m = m; this.from = Math.max(0, m.t - 1.9); this.till = Math.min(tape.long, m.t + 0.95); this.ready = false; this.fresh(); this.v.fade = 0; }
+  // Gives back true when it is over.
+  play(real, dt) {
+    const v = this.v, m = this.m, R = () => this.R; if (!this.ready) { v.fade = 0; if (!this.roll(this.from, 14)) return false; this.land(this.from); this.ready = true; if (m.side) { this.a.go('over'); v.cine = new Shoulder(this.a, m.side); } v.deadT = 0; this.real = 0; }
+    const t = this.D.t, slow = t < m.t - 0.28 ? 1 : t < m.t + 0.42 ? 0.22 : 0.7; this.rate += (slow - this.rate) * (1 - Math.exp(-real * 9)); if (v.cine) v.cine.zoom += ((t > m.t - 0.5 ? 1 : 0) - v.cine.zoom) * (1 - Math.exp(-real * 1.7)); const r = R(), over = t >= this.till, now = over ? 0 : dt * this.rate; r.rate = this.rate; if (now) { const n = Math.max(1, Math.ceil(now / 0.034)); for (let i = 0; i < n; i++) if (!this.D.go(now / n)) break; r.take(); }
+    v.look = { dx: -wrap(r.me.yaw - this.yaw), dy: -(r.me.pitch - this.pit) }; this.yaw = r.me.yaw; this.pit = r.me.pitch; v.fade = Math.min(1, v.fade + real * 3); this.a.real = dt; this.g.ui.tick(real); v.frame(now, true); this.g.au.frame(dt, r, this.g.st); return over;
   }
   look(k) { this.kind = k; this.a.go(k); for (const b of document.querySelectorAll('#film .cams button')) { const on = b.dataset.w === `c${k}`; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } this.e.classList.toggle('above', k === 'above'); this.wake(); }
   turnTo(d) { const L = this.cams(), i = L.findIndex((c) => c[0] === this.kind); this.g.on('tick'); this.look(L[(i + d + L.length) % L.length][0]); }
