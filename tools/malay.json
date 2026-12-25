@@ -74,6 +74,7 @@
 "team.clear.wc": ["Tandas selamat."],
 "team.clear.hall": ["Lorong selamat."],
 "me.order": ["Jangan bergerak! Tunduk!", "Tunduk! Meniarap di lantai!", "Tangan! Tunjuk tangan!", "Baring! Sekarang!"],
+"me.calm": ["Tenang. Awak selamat. Baring dulu.", "Tiada siapa nak cederakan awak. Baring, tangan ke depan.", "Dengar cakap saya. Awak selamat. Turun ke lantai.", "Bertenang. Saya perlu awak di lantai.", "Tarik nafas. Kami datang menolong. Baring perlahan-lahan."],
 "me.talk": ["Tenang! Tenang! Letak senjata, dan kau boleh keluar dari sini!", "Lepaskan dia! Letak senjata!", "Tak ada orang perlu mati di sini! Lepaskan dia!"],
 "me.smoke": ["Bom asap.", "Asap keluar. Tunggu sekejap."],
 "me.free": ["Saya ada di sini. Ikut rapat, tunduk.", "Awak dah selamat. Duduk belakang saya."],

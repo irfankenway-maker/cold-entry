@@ -21,9 +21,8 @@ with ThreadPoolExecutor(4) as P:
     for o in P.map(take, range(len(T))):
         for k, t, b, d in o: N.setdefault(k, {})[t] = (b, d)
 pack = bytearray(); idx = {}; miss = []
-for k, L in old.items():
+for k, L in [*old.items(), *((k, []) for k in N if k not in old)]:
     M = [(b, t) for t, (b, d) in N[k].items()] if k in N else [(data[o:o + m], t) for o, m, t in L]
     if k not in N and k.split('.')[0] in ('s1', 's2', 's3', 'me', 'hq'): miss.append(k)
-    if k in N and len(M) != len(L): print('count', k, len(L), len(M))
     for b, t in M: idx.setdefault(k, []).append([len(pack), len(b), t]); pack += b
 open(D + '.bin', 'wb').write(pack); json.dump(idx, open(D + '.json', 'w'), separators=(',', ':'), ensure_ascii=False); print(len(pack) // 1024, 'KB', 'old lines left', miss)
