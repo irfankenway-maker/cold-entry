@@ -98,7 +98,10 @@ export class Minds {
   }
   // ---- moving
   floorAt(y) { return clamp(Math.round(y / this.r.h.FH), 0, this.r.h.n - 1); }
-  go(p, f, x, z, gait) { if (p.yard) { p.path = this.r.approach(p.x, p.z, p.y, true); p.pi = 1; p.gait = 'run'; return; } p.path = this.r.nav.path(this.floorAt(p.y), p.x, p.z, f, x, z); p.pi = 1; p.gait = gait; if (p.path && p.path.length < 2) p.path = null; }
+  // Half way up a flight he first walks to its end, the one nearer to where he wants to be.
+  flight(p) { const h = this.r.h, s = h.stair, f = this.floorAt(p.y); return h.n > 1 && p.x > s.x0 - 0.12 && p.x < s.x1 + 0.12 && p.z > s.a - 0.2 && p.z < s.a + s.run + 0.2 && Math.abs(p.y - f * h.FH) > 0.1 ? clamp(Math.floor(p.y / h.FH), 0, h.n - 2) : -1; }
+  way(p, f, x, z) { const n = this.r.nav, FH = this.r.h.FH, k = this.flight(p); if (k < 0) return n.path(this.floorAt(p.y), p.x, p.z, f, x, z); const up = f > k, g = up ? k + 1 : k, q = n.path(g, n.sx, up ? n.hi : n.lo, f, x, z); return q && [[p.x, p.y, p.z], [n.sx, g * FH, up ? n.hi - 0.3 : n.lo + 0.3], ...q]; }
+  go(p, f, x, z, gait) { if (p.yard) { p.path = this.r.approach(p.x, p.z, p.y, true); p.pi = 1; p.gait = 'run'; return; } p.path = this.way(p, f, x, z); p.pi = 1; p.gait = gait; if (p.path && p.path.length < 2) p.path = null; }
   walk(p, dt) {
     const r = this.r, q = p.path; if (!q) return false; const t = q[p.pi]; if (!t) { p.path = null; return false; } const dx = t[0] - p.x, dz = t[2] - p.z, d = Math.hypot(dx, dz), v = p.pace || (p.gait === 'run' ? 3.5 : p.gait === 'creep' ? 1.0 : 1.35);
     for (const D of r.doors.list) { if (Math.abs(D.y - p.y) > 1 || D.locked || D.d.open > 1.1) continue; const g = r.doors.gap(D, p.x, p.z); if (g > 1.05) continue; const ahead = (D.x - p.x) * dx + (D.z - p.z) * dz; if (ahead > 0 || g < 0.35) { { const B = r.doors.held(D, p); if (B) { p.moving = 0; if (g > 0.95) continue; return this.barred(p, D, B, dt); } } if (D.want === null || D.want < 1) { r.doors.open(D, p.gait === 'run' ? 5 : 2.2, p); r.noise(D.x, D.y + 1, D.z, 4, 'door', p); } if (D.d.open < 0.75 && ahead > 0 && g < 0.85) { p.moving = 0; return true; } } }
