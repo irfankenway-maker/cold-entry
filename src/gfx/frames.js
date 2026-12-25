@@ -11,7 +11,7 @@ export function around(h, doors, far) {
   for (const d of doors) {
     const top = d.y1 + E;
     for (const e of far ? [0] : [-1, 1]) {
-      const a = d.at + e * (h.T / 2 + 0.026), put = (s, y) => (d.axis === 'x' ? P.push(a, y, s) : P.push(s, y, a)), quad = (Q) => { const n = P.length / 3; for (const [s, y, u, v] of Q) { put(s, y); U.push(u, v); R.push(d.a, d.b); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+      const a = d.at + e * (h.T / 2 + 0.026), put = (s, y) => (d.axis === 'x' ? P.push(a, y, s) : P.push(s, y, a)), quad = (Q) => { const n = P.length / 3; for (const [s, y, u, v] of Q) { put(s, y); U.push(u, v); R.push(d.a ?? -9, d.b ?? -9); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
       for (const [s, o] of [[d.s0 - E, -1], [d.s1 + E, 1]]) quad([[s - w, d.y0 + 0.01, -1, 0], [s + w, d.y0 + 0.01, 1, 0], [s + w, top + o * w, 1, 1], [s - w, top - o * w, -1, 1]]);
       quad([[d.s0 - E - w, top + w, -1, 1], [d.s0 - E + w, top - w, 1, 1], [d.s1 + E - w, top - w, 1, 1], [d.s1 + E + w, top + w, -1, 1]]);
     }
