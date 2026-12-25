@@ -27,14 +27,18 @@ export function backDoor(h) {
 // Places in walls kept free of furniture (before furnish), then more where it happens to be free, and the windows (after).
 export function reserve(h) { h.spots = []; if (h.yard === 'drill') return; walls(h, own(h, 911), h.big ? 2 : 1, false); }
 export function ways(h) {
-  h.climb = []; h.rope = null; const lane = isLane(h); if (h.yard === 'drill') return h; walls(h, own(h, 77), h.big ? 3 : 2, true);
+  h.climb = []; h.rope = null; h.ropes = []; const lane = isLane(h); if (h.yard === 'drill') return h; walls(h, own(h, 77), h.big ? 3 : 2, true);
   if (!h.flat && !lane && (h.land || h.place === 'town')) for (const w of h.windows) if (w.f === 0 && w.axis === 'z' && climbs(h, w)) h.climb.push(w.id); if (!lane) rope(h, own(h, 12)); return h;
 }
 // Low and wide enough for a man with a gun, with room to stand on both sides.
 function climbs(h, w) { const y = w.y0 - w.f * h.FH; return y < 1.35 && w.s1 - w.s0 > 0.55 && w.y1 - w.y0 > 0.7 && !WET.includes(h.rooms[w.room].type) && (w.at === 0 || h.back !== null) && free(h, w); }
 // Nothing taller than the sill right behind it: a cooker you can climb over, a microwave oven you cannot.
 function free(h, w) { const e = 0.75, z0 = w.at === 0 ? 0 : w.at - e, z1 = w.at === 0 ? e : w.at; return !h.items.some((i) => i.form !== 'thin' && (i.boxes.length ? i.boxes : i.foot ? [[i.foot.x0, i.y, i.foot.z0, i.foot.x1, i.y + 0.25, i.foot.z1]] : []).some((b) => hits(b, w.s0 + 0.05, w.s1 - 0.05, Math.max(w.y0, w.f * h.FH + 0.95) + 0.03, w.y1, z0, z1))); }
-function rope(h, r) { const f = h.n - 1, L = h.windows.filter((w) => w.axis === 'z' && w.at === h.D && w.f === f && w.s1 - w.s0 > 0.7 && w.y1 - w.y0 > 0.95 && free(h, w) && !WET.includes(h.rooms[w.room].type) && !h.rooms[w.room].shelter); if ((h.flat || h.n > 1) && L.length) h.rope = r.pick(L).id; }
+// The rope from the roof passes one window on the top floor, and those under it. You look in through them on the way down, so their curtains are open.
+function rope(h, r) {
+  const f = h.n - 1, ok = (w) => w.axis === 'z' && w.at === h.D && w.s1 - w.s0 > 0.7 && w.y1 - w.y0 > 0.95 && free(h, w) && !WET.includes(h.rooms[w.room].type) && !h.rooms[w.room].shelter, mid = (w) => (w.s0 + w.s1) / 2, L = h.windows.filter((w) => w.f === f && ok(w)); if (!(h.flat || h.n > 1) || !L.length) return;
+  const w = r.pick(L); h.rope = w.id; h.ropes = h.windows.filter((o) => ok(o) && Math.abs(mid(o) - mid(w)) < 0.45).map((o) => o.id); for (const id of h.ropes) h.windows[id].drape = 'open';
+}
 // A wall between two rooms, with nothing on it or in front of it, at most one for a pair of rooms. Near a corner, so the furniture still finds a place.
 function walls(h, r, each, late) {
   const L = [], big = (q) => (q.x1 - q.x0) * (q.z1 - q.z0); h.walls.forEach((w, wi) => {

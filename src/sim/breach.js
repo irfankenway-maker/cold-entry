@@ -20,5 +20,15 @@ export class Breach {
   pane(id, dir, through = false, who = 'me') {
     const r = this.r, w = r.h.windows[id], b = this.panes.get(id); if (!w || (w.broken && !(through && !w.through))) return; const first = !w.broken; w.broken = true; if (through) w.through = true; if (b) { if (through || !b.veil) b.off = true; else b.mat = 'cloth'; } r.lightDue = true; r.emit('smash', { w, dir, through, first, x: (w.s0 + w.s1) / 2, y: (w.y0 + w.y1) / 2, z: w.at, axis: w.axis }); if (first) { const s = (w.s0 + w.s1) / 2; r.noise(w.axis === 'z' ? s : w.at, (w.y0 + w.y1) / 2, w.axis === 'z' ? w.at : s, through ? 14 : 10, 'glass', who); }
   }
-  shot(b, d, n, who) { b.hits += n; if (b.hits >= HITS && b.mat === 'glass' && (this.r.h.climb.includes(b.window) || this.r.h.rope === b.window)) this.pane(b.window, d, false, who); }
+  // Through a window: over the sill, or off the rope feet first. Where it starts, the sill, and where you land.
+  through(p, w, swing) {
+    const r = this.r, h = r.h, q = h.rooms[w.room], s = w.at < 0.01 ? 1 : -1, inn = r.outside(p), x = clamp(p.x, w.s0 + 0.28, w.s1 - 0.28), X = w.s1 - w.s0 > 0.56 ? x : (w.s0 + w.s1) / 2, to = inn ? (([a, b]) => [a, q.y, b])(r.nav.land(q, X, w.at + s * 0.6)) : [X, h.gy, w.at - s * (h.EXT + 0.55)], far = Math.hypot(to[0] - X, to[2] - w.at);
+    return { t: 0, T: (swing ? 1.05 : 1.25) + Math.max(0, far - 0.8) * 0.35, w, swing, inn, dir: [0, 0, inn ? s : -s], cut: swing ? 0.4 : 0.1, a: [p.x, p.y, p.z], b: [X, w.y0 - 0.46, w.at - s * h.EXT / 2], c: to };
+  }
+  // One step of that way. Says true at the end.
+  fly(p, V, dt) {
+    const { a, b, c } = V, m = 0.52; V.t = Math.min(1, V.t + dt / V.T); const t = V.t, e = (k) => k * k * (3 - 2 * k), mix = (u, v, k) => u + (v - u) * k; if (t < m) { const k = e(t / m); p.x = mix(a[0], b[0], k); p.y = mix(a[1], b[1], e(Math.min(1, (t / m) * 1.25))); p.z = mix(a[2], b[2], k) + (V.swing ? Math.sin(Math.min(1, t / 0.4) * Math.PI) * 0.75 : 0); } else { const k = (t - m) / (1 - m); p.x = mix(b[0], c[0], Math.sin(k * 1.5708)); p.z = mix(b[2], c[2], Math.sin(k * 1.5708)); p.y = mix(b[1], c[1], k * k); }
+    if (t < 1) return false; [p.x, p.y, p.z] = c; return true;
+  }
+  shot(b, d, n, who) { b.hits += n; if (b.hits >= HITS && b.mat === 'glass' && (this.r.h.climb.includes(b.window) || this.r.h.ropes.includes(b.window))) this.pane(b.window, d, false, who); }
 }
