@@ -2,12 +2,12 @@
 import { clamp } from './rules.js';
 import { KIT, VESTS, carry, fit } from './guns.js';
 import { isDay } from '../house/hours.js';
-import { Focus } from './focus.js'; import { Tools } from './tools.js';
+import { Focus } from './focus.js'; import { Breath } from './breath.js'; import { Tools } from './tools.js';
 export const STAND = 1.64, LOW = 1.02;
 export class Player {
   constructor(raid, at, kit = KIT(), sel = {}) {
     this.r = raid; Object.assign(this, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, eye: STAND, sole: 0 /* how far your eyes are above or below the step you stand on */, solev: 0, slope: at.y, crouch: false, sprint: false, lean: 0, ads: 0, hp: 100, dead: false, block: 0, torch: false, ir: true, nvg: !isDay(raid.h?.time), fired: -9, still: 0, stride: 0, healAt: 0, kx: 0, ky: 0, cant: false /* aiming with the gun tilted, along the laser */, canted: 0 });
-    this.kit = kit; this.vest = VESTS[kit.vest] || VESTS.none; this.guns = [kit.main, kit.side || 'pistol'].map((k, i) => carry(fit(k, kit.fit[k]), !i && kit.pouch === 'mag' ? 1 : 0)); this.sel = { ...sel }; this.at = 0; this.sw = null; this.pump = null; this.askFire = 0; this.askLoad = 0; this.rl = null; this.tie = null; this.heat = 0; this.shots = 0; this.lift = 0; this.speed = 0; this.side = 0; this.pickD = null; this.ground = true; this.flash = 2 + (kit.pouch === 'flash' ? 1 : 0); this.charges = 2 + (kit.pouch === 'charge' ? 1 : 0); this.toss = null; this.setD = null; this.mend = null; this.fix = null; this.daze = 0; this.busyHands = false; this.hang = null; this.vault = null; this.focus = new Focus(raid); this.tools = new Tools(this);
+    this.kit = kit; this.vest = VESTS[kit.vest] || VESTS.none; this.guns = [kit.main, kit.side || 'pistol'].map((k, i) => carry(fit(k, kit.fit[k]), !i && kit.pouch === 'mag' ? 1 : 0)); this.sel = { ...sel }; this.at = 0; this.sw = null; this.pump = null; this.askFire = 0; this.askLoad = 0; this.rl = null; this.tie = null; this.heat = 0; this.shots = 0; this.lift = 0; this.speed = 0; this.side = 0; this.pickD = null; this.ground = true; this.flash = 2 + (kit.pouch === 'flash' ? 1 : 0); this.charges = 2 + (kit.pouch === 'charge' ? 1 : 0); this.toss = null; this.setD = null; this.mend = null; this.fix = null; this.daze = 0; this.busyHands = false; this.hang = null; this.vault = null; this.focus = new Focus(raid); this.lungs = new Breath(); this.tools = new Tools(this);
   }
   get out() { return this.dead; }
   // The white light gives you away. The night-vision lamp can only be seen through goggles.
@@ -38,7 +38,7 @@ export class Player {
     // floor and steps
     { let f = -9, mat = 'floor'; const R = 0.13; w.near(this.x - R, this.y - 0.7, this.z - R, this.x + R, this.y + 0.36, this.z + R, (b) => { if (b.y1 <= this.y + 0.36 && b.y1 > f && !b.rail) { f = b.y1; mat = b.mat; } }); if (this.y > f + 0.02) { this.vy -= 9.8 * dt; const drop = this.y - f; if (drop < 0.32 && this.vy > -2.5) this.y = Math.max(f, this.y - dt * 3.4); else this.y = Math.max(f, this.y + this.vy * dt); if (this.y === f) { if (this.vy < -3) r.emit('land', { v: -this.vy }); this.vy = 0; } } else { this.y += Math.min(f - this.y, dt * 3.6); this.vy = 0; } this.under = mat; }
     this.stride += this.speed * dt; const len = this.sprint ? 1.25 : this.crouch ? 0.62 : 0.78; if (this.stride > len) { this.stride = 0; const loud = (this.sprint ? 8 : this.crouch ? 0.9 : 1.2 + this.speed * 1.1) * this.vest.step; r.emit('step', { who: 'me', x: this.x, y: this.y, z: this.z, loud: loud / 8, mat: this.under }); if (this.speed > 0.3) r.noise(this.x, this.y, this.z, loud, 'step', 'me'); }
-    } this.glide(dt); if (this.hang) this.sway(dt, rx, ry, this.ads > 0.5); else if (this.vault) this.over(dt);
+    } this.glide(dt); { const b = this.lungs.step(own, this); if (b) r.emit('lung', b); } if (this.hang) this.sway(dt, rx, ry, this.ads > 0.5); else if (this.vault) this.over(dt);
     // the barrel comes up when something is right in front of it
     { const [hx, hy, hz] = this.head(), [ax, ay, az] = this.aim(), h = w.ray(hx, hy - 0.08, hz, ax, ay, az, 1.1, (b) => b.rail), q = r.doors.ray(hx, hy - 0.08, hz, ax, ay, az, 1.1), t = Math.min(h ? h.t : 9, q ? q.t : 9), b = this.hang || this.vault ? 0 : clamp((0.74 - t) / 0.26, 0, 1); this.block += (b - this.block) * (1 - Math.exp(-dt * 12)); }
     // recoil settles
