@@ -38,7 +38,7 @@ export class Film {
     const v = this.v; this.wind = false; this.end = false; for (const [p, at] of this.fell) { const b = v.bodies.get(p); if (b) for (let i = Math.min(80, Math.ceil((t - at) * 30)); i > 0; i--) b.update(1 / 30); if (b) b.diedAt = v.t - (t - at); } this.a.settle(t); v.fx.p.length = 0; v.shake = v.white = v.hurtK = 0; v.kk = v.vk = 0; if (this.a.above) this.a.cap(); this.yaw = this.R.me.yaw; this.pit = this.R.me.pitch; this.g.st.post.first = true;
   }
   // The best moment of the raid: a few seconds from behind your shoulder, slow while the shot lands. m comes from best().
-  clip(tape, args, m) { this.T = tape; this.args = args; this.rate = 1; this.end = false; this.kind = 'me'; this.m = m; this.from = Math.max(0, m.t - 1.9); this.till = Math.min(tape.long, m.t + 0.95); this.ready = false; this.fresh(); this.v.fade = 0; }
+  clip(tape, args, m) { this.T = tape; this.args = args; this.rate = 1; this.end = false; this.kind = 'me'; this.m = m; this.from = Math.max(0, m.t - 1.9); this.till = Math.min(tape.long, m.t + (m.side ? 0.95 : 0.6)); this.ready = false; this.fresh(); this.v.fade = 0; }
   // Gives back true when it is over.
   play(real, dt) {
     const v = this.v, m = this.m, R = () => this.R; if (!this.ready) { v.fade = 0; if (!this.roll(this.from, 14)) return false; this.land(this.from); this.ready = true; if (m.side) { this.a.go('over'); v.cine = new Shoulder(this.a, m.side, m.at); } v.deadT = 0; this.real = 0; }

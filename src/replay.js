@@ -48,7 +48,7 @@ export class Deck {
   }
 }
 // The moment worth seeing again. Each one was written down when it happened: t (when), d (how far), head, quick (how many just before), focus, hurt, last, cap (he hid behind somebody).
-export const worth = (m) => (m.head ? 3 : 0) + Math.min(m.d, 14) * 0.32 + m.quick * 2.2 + (m.focus ? 0.8 : 0) + (m.hurt ? 1 : 0) + (m.last ? 2.4 : 0) + (m.cap ? 5 : 0);
+export const worth = (m) => (m.head ? 3 : 0) + Math.min(m.d, 14) * 0.32 + m.quick * 2.2 + (m.focus ? 0.8 : 0) + (m.hurt ? 1 : 0) + (m.last ? 2.4 : 0) + (m.cap ? 5 : 0) - (m.side ? 0 : 2.5); // over your shoulder looks best
 export function best(L) { return L.reduce((a, m) => (!a || worth(m) > worth(a) + 1e-6 ? m : a), null); }
 // What it says under it, short.
 export function words(m) { const far = `${Math.max(1, Math.round(m.d))} m`; return m.cap ? 'One clean shot past the hostage' : m.quick > 1 ? `${m.quick + 1} down in ${m.took < 1.5 ? 'a second' : `${Math.round(m.took)} seconds`}` : m.last ? (m.head ? `The last one, a clean shot from ${far}` : `The last one, from ${far}`) : m.head ? `A clean shot from ${far}` : m.quick ? 'Two down, one after the other' : m.d > 6 ? `From ${far}` : 'Close quarters'; }
