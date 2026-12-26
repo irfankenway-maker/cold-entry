@@ -205,7 +205,12 @@ void main() {
   vec3 V = normalize(cameraPosition - vW), g = normalize(vN); if (!gl_FrontFacing) {
     g = -g;
 #ifdef WOUND
+#ifdef KIT
+    al *= .25;
+#endif
     ao *= .35; // the inside of a collar or a sleeve
+#elif defined(HELD) && defined(KIT)
+    al *= .05; ro = 1.; // the inside of your own cuffs
 #endif
   }
   vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = cross(dy, g), py = cross(g, dx), T = px * ux.x + py * uy.x, Bt = px * ux.y + py * uy.y; float m = max(dot(T, T), dot(Bt, Bt)); vec3 N = g;

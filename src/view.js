@@ -10,8 +10,8 @@ const soft = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 -
 const P2 = (o, P) => Math.hypot(o.x - P.x, (o.y - P.y) * 0.8, o.z - P.z);
 const WIDE = 1.44; // how much wider the body cam sees; its lens then bends the picture so the middle keeps its size
 const RED = -1.7; // a teammate's laser without goggles: a little stronger than yours, or it is lost on a bright wall
-// A fist round a rope: how far each finger bends at its three joints, the thumb over them, the fingers side by side (c).
-const GRIP = { i: [1.05, 1.55, 0.75], m: [1.1, 1.6, 0.75], r: [1.15, 1.6, 0.75], p: [1.2, 1.55, 0.75], t: [1.2, 0.35, 0.55, 0.5, 0], c: 1 };
+// A fist round a rope: how far each finger bends at its three joints, the thumb across the first two, the fingers side by side (c).
+const GRIP = { i: [1.05, 1.55, 0.75], m: [1.1, 1.6, 0.75], r: [1.15, 1.6, 0.75], p: [1.2, 1.55, 0.75], t: [-0.4, 0.5, 0.8, 0.5, -0.6], c: 1 };
 // The gun goes back a little and then hard into the pane.
 const jab = (V) => { const u = V.t / V.cut; return u < 0.45 ? -0.35 * soft(u / 0.45) : u < 1 ? -0.35 + 1.35 * soft((u - 0.45) / 0.5) : 1 - soft((V.t - V.cut - 0.015) / 0.1); };
 export class View {
