@@ -75,7 +75,7 @@ export class Menu {
   lost(body) { return !!body?.contains(this.ui.foc) && !this.goal(this.ui.foc); }
   catch(body, y) { const b = body.getBoundingClientRect(), V = this.list().filter((e) => { const q = e.getBoundingClientRect(); return body.contains(e) && q.top >= b.top - 1 && q.bottom <= b.bottom + 1; }); if (!V.length) return false; this.focus(y < 0 ? V[V.length - 1] : V[0]); this.ui.tap('move'); return true; }
   go(d, dt, body) {
-    const u = this.ui, f = u.foc, { x, y } = d, bare = body && !body.querySelector('button, input');
+    const u = this.ui, f = u.foc, { x, y } = d, bare = body && ![...body.querySelectorAll('button, input')].some(seen);
     if (y && bare && body.scrollHeight > body.clientHeight + 2 && (y > 0 ? body.scrollTop + body.clientHeight < body.scrollHeight - 2 : body.scrollTop > 2)) { const at = this.slide.get(body)?.to ?? body.scrollTop, to = Math.max(0, Math.min(body.scrollHeight - body.clientHeight, at + y * body.clientHeight * (d.fresh ? 0.4 : 0.16))); if (d.fresh) u.tap('move'); if (calm.matches) body.scrollTop = to; else { this.slide.set(body, { key: 'scrollTop', to, at: body.scrollTop }); this.run(); } return; }
     if (x && f.type === 'range') { const v = Math.round(Math.max(+f.min, Math.min(+f.max, +f.value + x * Math.max(+f.step, (f.max - f.min) / 20))) * 1000) / 1000; if (v === +f.value) { if (d.fresh) this.bump(x, 0); return; } u.setTo(f.dataset.k, v); u.tap('slide', (v - f.min) / (f.max - f.min)); return; }
     const s = x && line(f); if (s) { if (!d.fresh) return; const L = [...s.children], e = L[L.indexOf(f) + x]; if (!e) { this.bump(x, 0); return; } this.focus(e, { col: 1 }); e.click(); return; }
