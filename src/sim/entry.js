@@ -14,15 +14,15 @@ export function sane(h, p = {}) { const L = entries(h), has = (id, b) => L.find(
 export const wayOf = (h, a) => { const e = entries(h).find((o) => o.id === a); return !e ? 'front' : e.k === 'roof' ? 'roof' : e.side; };
 export class Entry {
   constructor(r, p) {
-    this.r = r; this.p = sane(r.h, p); this.at = entries(r.h).find((e) => e.id === this.p.b) || { id: 'front', k: 'door', side: 'front', d: r.h.doors[r.h.front], x: r.front.x, y: 0, z: 0 }; const E = this.at; this.D = E.d ? r.doors.by[E.d.id] : null; this.x = E.x; this.z = E.z; this.back = E.side === 'back'; this.stack = E.id === 'front' ? r.out.stack : this.places(E); this.count = null; this.over = null;
+    this.r = r; this.p = sane(r.h, p); this.at = entries(r.h).find((e) => e.id === this.p.b) || { id: 'front', k: 'door', side: 'front', d: r.h.doors[r.h.front], x: r.front.x, y: 0, z: 0 }; const E = this.at; this.D = E.d ? r.doors.by[E.d.id] : null; this.x = E.x; this.z = E.z; this.back = E.side === 'back'; this.stack = E.id === 'front' ? r.out.stack : this.beside(E); this.count = null; this.over = null; const M = entries(r.h).find((e) => e.id === this.p.a); this.mine = this.split && M && M.k !== 'roof' ? { x: M.x, z: M.z, d: M.d, s: M.side === 'back' ? 1 : -1, at: this.beside(M)[1] } : null; // where Moss waits for you
   }
   get w() { return this.at.w; }
   get name() { return this.at.k === 'window' ? 'window' : `${this.at.id} door`; }
   get split() { return this.p.a !== this.p.b; }
   get q() { const h = this.r.h, E = this.at; return h.rooms[E.w ? E.w.room : E.d.a < 0 ? E.d.b : E.d.a]; }
   // Beside the door or the window, never in front of it and never in a bin.
-  places(E) {
-    const r = this.r, h = r.h, O = r.out, s = this.back ? 1 : -1, z0 = this.back ? h.D + h.EXT : -h.EXT, w = ((E.d || E.w).s1 - (E.d || E.w).s0) / 2, Y = this.back ? O.back.yard : O.yard, all = this.back ? O.back.boxes : O.boxes || [], L = [], free = (x, z) => x > Y.x0 && x < Y.x1 && (this.back ? z < Y.z1 : z > Y.z0) && !all.some((b) => !b[7]?.step && b[4] > h.gy + 0.3 && b[1] < h.gy + 1.7 && x > b[0] - R && x < b[3] + R && z > b[2] - R && z < b[5] + R);
+  beside(E) {
+    const r = this.r, h = r.h, O = r.out, back = E.side === 'back', s = back ? 1 : -1, z0 = back ? h.D + h.EXT : -h.EXT, w = ((E.d || E.w).s1 - (E.d || E.w).s0) / 2, Y = back ? O.back.yard : O.yard, all = back ? O.back.boxes : O.boxes || [], L = [], free = (x, z) => x > Y.x0 && x < Y.x1 && (back ? z < Y.z1 : z > Y.z0) && !all.some((b) => !b[7]?.step && b[4] > h.gy + 0.3 && b[1] < h.gy + 1.7 && x > b[0] - R && x < b[3] + R && z > b[2] - R && z < b[5] + R);
     for (const g of [1, -1]) for (let u = 0; u <= 2.4; u += 0.15) for (let v = 0.42; v < 2; v += 0.2) { const x = E.x + g * (w + 0.5 + u), z = z0 + s * v; if (free(x, z)) L.push([x, z, u + v * 1.4 + (g > 0 ? 0 : 0.02)]); } L.sort((a, b) => a[2] - b[2]); const got = []; for (const c of L) if (got.length < 3 && !got.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < 0.62)) got.push(c); while (got.length < 3) got.push(got[0] || [E.x, z0 + s * 1.4]); return [got[2], got[0], got[1]].map(([x, z]) => [x, z]); // Moss last: he is only here when all four are
   }
   // Your word: three clicks on the radio, and then everybody at once.

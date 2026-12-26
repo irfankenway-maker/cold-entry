@@ -49,7 +49,7 @@ export class Planner {
   // One frame of the page, drawn only while something moves.
   frame(dt, T, r) {
     const h = this.h0; if (this.h !== h || this.T !== T || !T.floors.length || T.h !== h) { this.T = T; this.h = h; const doors = r.doors.list.filter((D) => !D.d.off && !D.wall).map((D) => { const [ux, uz] = r.doors.dir(D); return { x: D.hx, z: D.hz, ux, uz, w: D.w, f: D.d.f }; }); T.house(h, { boxes: solids(h), doors, bare: true }); T.home += 0; this.ways(1.2); this.floors(); }
-    this.hands(dt); if (this.dev !== this.ui.dev) { this.dev = this.ui.dev; this.hint(); this.mark(); } if (this.hot <= 0) return; if (!this.box) { const m = $('#plan .map').getBoundingClientRect(), y0 = $('#plan header').getBoundingClientRect().bottom - 4, y1 = $('#plan .hint').getBoundingClientRect().top - 4; this.box = { x: (m.left + m.right) / innerWidth - 1, y: 1 - (y0 + y1) / innerHeight, w: (m.width / innerWidth) * 0.9, h: ((y1 - y0) / innerHeight) * 0.8 }; }
+    this.hands(dt); if (this.dev !== this.ui.dev) { this.dev = this.ui.dev; this.hint(); this.mark(); } if (this.hot <= 0) return; if (!this.box) { const m = $('#plan .map').getBoundingClientRect(), y0 = $('#plan header').getBoundingClientRect().bottom - 4, y1 = $('#plan .hint').getBoundingClientRect().top - 4; this.box = { x: (m.left + m.right) / innerWidth - 1, y: 1 - (y0 + y1) / innerHeight, w: (m.width / innerWidth) * 0.8, h: ((y1 - y0) / innerHeight) * 0.8 }; }
     const live = T.frame(dt, this.box); this.hot = live ? 0.35 : this.hot - dt; this.place();
   }
   // The buttons stay over their doors and windows while the model turns; the names of the rooms make way for them.

@@ -14,6 +14,7 @@ export function intent(t, m) {
     if (O.k === 'point') return out('point', O.up ? (O.first ? 'Second on the stairs' : 'First on the stairs') : O.first?.name ? 'Second man' : 'On point', { to }); return out('order', 'On your order', { to });
   }
   if (t.entry?.climb?.L.includes(m) && !m.foe) return m.vault || r.outside(m) ? out('entry', 'Going in: window') : out('clear', `Clearing: ${nameOf(t.entry.q)}`, { to });
+  if (m === t.wing && t.entry?.mine && !r.been && r.outside(P) && r.outside(m)) return out('wait', t.entry.mine.d ? 'Ready at your door' : 'Ready at your window', { to });
   if (t.idle(m)) return t.split ? out('wait', 'Waiting for your word') : out('wait', m.i ? 'Waiting outside' : 'Ready at the door');
   if (to && !m.near) { const z = t.zone(P), f = Math.round((end[1] - m.y) / h.FH); if (f) return out('move', f > 0 ? 'Coming up' : 'Coming down', { to }); return m === t.wing && z !== 'out' && Math.hypot(end[0] - P.x, end[2] - P.z) < 4 ? out('with', 'Coming with you', { to }) : out('move', 'Moving up', { to }); }
   if (r.time - (m.lostAt ?? -9) < 2.5 && m.last) return out('last', 'Watching where he went'); const p = m.pts?.[0]?.p, own = t.ownRoom();
