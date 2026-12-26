@@ -12,7 +12,7 @@ export default [
   { name: "flats-a", set: "{seed:2200003,time:'night',sky:'rain',late:false}", shots: [
     ["a02","only();me(0,-1,0);T('me').away=true;await settle(1)","{p:[-7,2.5,-13],at:[h.W/2,1,0],fov:50}"]
   ] },
-  { name: "airn-a", set: "{seed:3100002,time:'night',sky:'rain',late:false,change:lit}", shots: [
+  { name: "airn-a", set: "{seed:3100002,time:'night',sky:'rain',late:false,change:some}", shots: [
     ["a03","only();me(h.W/2,-9,0);T('me').away=true;await settle(1)","{p:[21,1.1,13.2],at:[8,1.4,17.5],fov:46,ex:1.5}"],
     ["c20","only(...R.team.list);put(T(0),16,15,-1.57,{y:0,clip:\"walk\",t:4});put(T(1),17.6,16,-1.4,{y:0,clip:\"walk\",t:14});put(T(2),19,14.4,-1.7,{y:0,clip:\"walk\",t:24});me(14.6,16.4,-1.5,{y:0});await settle(.8)","{p:[10.5,0.7,15],at:[17,1.2,15.6],fov:42,ex:1.5}"],
     ["c26","only(A(0));put(A(0),8.6,4.6,3.0,{y:0,clip:'stand',hold:'up'});me(8.55,.6,.0,{y:0,nvg:false});await settle(.5)","{pov:'me',body:1,fov:66}"],
@@ -36,7 +36,7 @@ export default [
     ["c21","only(...R.team.list);put(T(0),13,7.4,1.57,{y:0,clip:\"run\",t:3});put(T(1),11.4,8.1,1.57,{y:0,clip:\"run\",t:11});put(T(2),9.6,7.3,1.57,{y:0,clip:\"run\",t:18});T('me').away=true;await settle(.6)","{p:[16.6,.7,7.9],at:[11,1.25,7.6],fov:46}"],
     ["c22","only(...R.team.list);put(T(0),4.6,12.2,-.6,{y:0});put(T(1),6.4,13.4,.4,{y:0});put(T(2),6,11,-1.6,{y:0});me(4.2,13.8,.1,{y:0});await settle(.8)","{p:[9.6,2.9,10.0],at:[5,.9,13],fov:52}"]
   ] },
-  { name: "mall-b", set: "{seed:3200002,time:'night',late:false,change:lit}", shots: [
+  { name: "mall-b", set: "{seed:3200002,time:'night',late:false,change:some}", shots: [
     ["c23b","only(T(0),A(0));put(T(0),17.4,2.6,1.4,{y:0});put(A(0),21.4,3.4,-1.6,{y:0});await settle(.6);fire(T(0))","{p:[21.9,1.6,4.5],at:[18,1.2,2.6],fov:48}"]
   ] },
   { name: "flatd-c", set: "{seed:200005,time:'night',sky:'fog',late:false,change:lit}", shots: [
@@ -80,7 +80,7 @@ export default [
   { name: "hotel3-d", set: "{seed:1000003,time:'night',sky:'rain',way:'roof',late:false}", shots: [
     ["c11b","","(()=>{const m=R.me;return{p:[m.x+1.9,m.y-.6,m.z+2.4],at:[m.x-.1,m.y+.9,m.z],fov:46,ex:1.6}})()"]
   ] },
-  { name: "school3-e", set: "{seed:3000002,time:'night',late:false,change:lit}", shots: [
+  { name: "school3-e", set: "{seed:3000002,time:'night',late:false,change:some}", shots: [
     ["c24","only(A(0));put(A(0),22.6,3.4,1.9,{y:0});me(18.9,4.6,1.7,{y:0,nvg:false});V.eye.go('me');await settle(.45);fire(null)","{pov:'me',body:1,fov:66,keep:1}"]
   ] },
   { name: "flat3-e", set: "{seed:200005,time:'night',sky:'fog',late:false,change:lit}", shots: [
@@ -123,7 +123,7 @@ export default [
     ["e05","T(0).away=true;R.me.ads=1;R.me.focus.e=1;me(.85,6.9,1.8,{y:0,nvg:false});await settle(.5);const p=A(0),H=V.bodies.get(p).at('Head'),e=R.me.head(),d=[H.x-e[0],H.y+.07-e[1],H.z-e[2]];me(.85,6.9,Math.atan2(d[0],d[2]),{y:0,nvg:false});R.me.pitch=Math.atan2(d[1],Math.hypot(d[0],d[2]));V.eye.go('me');await settle(.6)","{pov:'me',fov:20,ex:1.7}"],
     ["e07","const q=N(0);R.me.ads=0;R.me.focus.e=0;V.eye.go('cine');T('me').away=true;only(q,T(0));q.holder=null;put(q,9.2,4.8,-1.4,{y:0,hold:'none',clip:'cower',mode:'cower'});put(T(0),6.4,5.0,1.65,{y:0,hold:'low'});await settle(.8)","{p:[10.3,1.25,3.6],at:[7.6,1.05,5.2],fov:42,ex:1.6}"]
   ] },
-  { name: "squad-i", set: "{seed:7,time:'night',late:false,wear:{camo:'gold'}}", shots: [
+  { name: "squad-i", set: "{seed:7,time:'night',late:false,wear:{camo:'gold'},same:1}", shots: [
     ["d-squad","studio({man:'all',slot:null,up:true,spin:0,x:0,y:0,w:.9,h:.95},.35)",""]
   ] },
   { name: "wall-j", set: "{seed:1000003,time:'night',late:false}", shots: [
