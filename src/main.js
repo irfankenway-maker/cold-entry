@@ -1,4 +1,4 @@
-import '@fontsource/barlow/latin-400.css'; import '@fontsource/barlow/latin-500.css'; import '@fontsource/barlow/latin-600.css'; import '@fontsource/barlow/latin-700.css'; import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-700.css'; import './ui.css';
+import '@fontsource-variable/archivo/wdth.css'; import './ui.css';
 import { Game } from './game.js';
 if (window.deck) document.documentElement.classList.add('deck');
 const ok = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })(), app = document.getElementById('app');

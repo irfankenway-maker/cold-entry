@@ -1,7 +1,7 @@
 {
   "name": "cold-entry",
   "private": true,
-  "version": "0.35.0",
+  "version": "0.36.0",
   "description": "Night raids through a different townhouse every time.",
   "type": "module",
   "scripts": {
@@ -11,8 +11,7 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource-variable/archivo": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
