@@ -28,7 +28,7 @@ export class Face {
   go() { const p = this.p, q = this.route(); if (!q || this.D?.wedge) { this.state = 'stay'; p.run = false; return; } this.state = 'run'; p.lurk = p.corner = false; p.mode = 'flee'; p.regroup = 0; p.duck = 0; p.path = q; p.pi = 1; p.gait = 'run'; p.pace = SPEED; p.t = 0; }
   // Hands on the top, up, over, and down on the other side. Until he is over he can still be stopped.
   climb(dt) {
-    const r = this.r, p = this.p, g = r.h.gy; if (p.dead || OVER.includes(p.mode) || p.daze > r.time) { p.y = Math.max(g, p.y - dt * 5); if (p.y <= g + 0.01) this.state = 'stay'; if (p.z > this.fence - 0.3) p.z = this.fence - 0.3; return; }
+    const r = this.r, p = this.p, g = r.h.gy; if (p.dead || OVER.includes(p.mode) || p.daze > r.time) { p.climb = 0; p.y = Math.max(g, p.y - dt * 5); if (p.y <= g + 0.01) this.state = 'stay'; if (p.z > this.fence - 0.3) p.z = this.fence - 0.3; return; }
     this.t += dt; const u = Math.min(1, this.t / UP), top = FENCE - 0.62; p.tk = 1; p.yaw += Math.atan2(Math.sin(-p.yaw), Math.cos(-p.yaw)) * Math.min(1, dt * 12); p.y = u < 0.22 ? g : u < 0.68 ? g + (top * Math.sin(((u - 0.22) / 0.46) * Math.PI / 2)) : g + top * (1 - ((u - 0.68) / 0.32) ** 2 * 1.35); p.z = this.from.z + (u < 0.5 ? 0 : (u - 0.5) * 2 * (this.fence + 0.55 - this.from.z)); p.x = this.from.x; p.climb = u; p.moving = 0; p.path = null; if (u < 1) return;
     this.gone = true; p.climb = 0; p.away = true; r.people.splice(r.people.indexOf(p), 1); r.score.armed--; r.emit('gone', { p, x: p.x, y: g, z: p.z }); r.noise(p.x, g + 0.3, p.z, 6, 'step', p); r.check();
   }
