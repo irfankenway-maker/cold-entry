@@ -35,7 +35,7 @@ function direct(s, x, y, z, nx, ny, nz, seed, fn) {
   const tr = s.tr; for (let l = 0; l < s.lamps.length; l++) {
     const L = s.lamps[l]; let dx = L.x - x, dy = L.y - y, dz = L.z - z; const d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2), c = nx === undefined ? 1 : (dx * nx + dy * ny + dz * nz) / d; if (c <= 0.004 || L.power / d2 < 0.0025) continue; if (!L.out && Math.abs(dy) > 5.5) continue;
     const N = L.out ? 3 : nx === undefined ? 2 : 5; let a0 = -1, a1 = 0, w = 0; const flush = () => { if (w > 0) fn(l, w, a0, a1, dx / d, dy / d, dz / d); };
-    for (let k = 0; k < N; k++) { const r1 = hash(seed * 131 + l * 17 + k * 7) * 2 - 1, r2 = hash(seed * 71 + l * 29 + k * 13) * 2 - 1, r3 = hash(seed * 37 + l * 41 + k * 19) * 2 - 1, ex = dx + r1 * L.rad, ey = dy + r2 * L.rad, ez = dz + r3 * L.rad, e = Math.hypot(ex, ey, ez); if (tr.ray(x, y, z, ex / e, ey / e, ez / e, e - L.rad - 0.06) >= 0) continue; const v = (c / Math.max(0.12, d2)) * beam(L.k, dy / d) / N; if (tr.c0 !== a0 || tr.c1 !== a1) { flush(); a0 = tr.c0; a1 = tr.c1; w = 0; } w += v; }
+    for (let k = 0; k < N; k++) { const r1 = hash(seed * 131 + l * 17 + k * 7) * 2 - 1, r2 = hash(seed * 71 + l * 29 + k * 13) * 2 - 1, r3 = hash(seed * 37 + l * 41 + k * 19) * 2 - 1, ex = dx + r1 * L.rad, ey = dy + r2 * L.rad, ez = dz + r3 * L.rad, e = Math.hypot(ex, ey, ez); if (tr.ray(x, y, z, ex / e, ey / e, ez / e, e - L.rad - 0.06) >= 0) continue; const v = (c / Math.max(L.k === 'strip' ? 0.8 : 0.12, d2)) * beam(L.k, dy / d) / N; if (tr.c0 !== a0 || tr.c1 !== a1) { flush(); a0 = tr.c0; a1 = tr.c1; w = 0; } w += v; }
     flush();
   }
 }
