@@ -1,0 +1,6 @@
+import { test } from 'node:test'; import assert from 'node:assert'; import { existsSync, readFileSync, statSync } from 'node:fs';
+import { SONGS, turn } from '../src/songs.js'; import { upgrade } from '../src/save.js';
+const all = Object.keys(SONGS);
+test('every menu song has its turn before any comes back, and none plays twice in a row', () => { for (let n = 0; n < 200; n++) { const S = {}; let was = ''; for (let r = 0; r < 4; r++) { const got = all.map(() => { const k = turn(S); assert.notEqual(k, was); return was = k; }); assert.deepEqual([...got].sort(), [...all].sort()); } } });
+test('the turn goes on after a restart, whatever was saved', () => { const S = upgrade({ songs: { bag: ['sleep', 'gone', 'sleep', 'rain'], last: 'menu' } }).songs; assert.equal(turn(S), 'sleep'); assert.equal(turn(S), 'rain'); assert(all.includes(turn(S))); for (const q of [{}, { songs: null }, { songs: { bag: 'x' } }]) assert(all.includes(turn(upgrade(q).songs))); });
+test('every song has its file and its length, small enough for a phone', () => { const I = JSON.parse(readFileSync('public/audio/menus.json')); for (const k of all) if (k !== 'menu') { const f = `public/audio/menu-${k}.ogg`; assert(existsSync(f), f); assert(statSync(f).size < 1.4e6, f); assert(I[k] > 60 && I[k] < 120, k); } });

@@ -1,13 +1,14 @@
-// The music: a menu theme, and three layers in a raid that come and go with what you have heard and felt, never with what you can't know.
+// The music: the menu's songs (songs.js), and three layers in a raid that come and go with what you have heard and felt, never with what you can't know.
 // Now and then a short piece takes their place (tools/cues.py): 'soft' and 'keen' while you creep, 'hot' in a fight, 'after' when it is over. In between it is quiet for a while.
 import { clamp } from './sim/rules.js';
 import { named } from './files.js';
+import { turn, ROUNDS, CROSS } from './songs.js';
 // How loud each piece plays. In a raid it is a background you feel more than hear.
 const LOUD = { menu: 0.55, calm: 0.27, tense: 0.31, fight: 0.34, won: 0.5, lost: 0.5, soft: 0.36, keen: 0.37, hot: 0.37, after: 0.38 }, RAID = ['calm', 'tense', 'fight'], ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export class Music {
-  constructor() { this.vol = 0.6; this.heat = 0; this.quiet = 0; this.level = 0; this.scene = null; this.now = {}; this.job = 0; this.bag = {}; this.next = {}; this.act = null; this.wait = 25; }
+  constructor() { this.vol = 0.6; this.heat = 0; this.quiet = 0; this.level = 0; this.scene = null; this.now = {}; this.job = 0; this.bag = {}; this.next = {}; this.act = null; this.wait = 25; this.songs = {}; /* whose turn it is in the menu, game.js saves it */ this.kept = () => {}; }
   // Called once the game is up: the music comes after everything you need to play.
-  async load(base) { try { const get = (f, k) => fetch(base + named('audio/' + f)).then((r) => { if (!r.ok) throw new Error(f); return r[k](); }); const [a, b] = await Promise.all([get('music.json', 'json'), get('music.bin', 'arrayBuffer')]); this.I = a; this.bin = b; if (this.c) this.go(); const [x, y] = await Promise.all([get('cues.json', 'json'), get('cues.bin', 'arrayBuffer')]); this.J = x; this.cues = y; if (this.scene === 'raid') this.deal(); } catch { /* play without music */ } }
+  async load(base) { this.base = base; try { const get = (f, k) => fetch(base + named('audio/' + f)).then((r) => { if (!r.ok) throw new Error(f); return r[k](); }); const [a, b] = await Promise.all([get('music.json', 'json'), get('music.bin', 'arrayBuffer')]); this.I = a; this.bin = b; if (this.c) this.go(); const [x, y] = await Promise.all([get('cues.json', 'json'), get('cues.bin', 'arrayBuffer')]); this.J = x; this.cues = y; if (this.scene === 'raid') this.deal(); } catch { /* play without music */ } }
   // c: the sound system once it runs. out: where the music goes in.
   attach(c, out) { this.c = c; this.top = c.createGain(); this.dip = c.createGain(); this.top.gain.value = 0; this.top.connect(this.dip).connect(out); this.volume(this.vol); if (this.bin) this.go(); }
   volume(v) { this.vol = v; if (this.c) this.top.gain.setTargetAtTime(v * v * 1.5, this.c.currentTime, 0.08); }
@@ -19,6 +20,19 @@ export class Music {
   play(scene) { if (scene === this.scene) return; this.scene = scene; if (scene === 'raid') this.heat = this.quiet = this.level = 0; this.go(); }
   // Unpacked at 32 kHz, which is all this music needs, and only what is playing: a phone's memory is better spent on the house.
   open(k, I = this.I, bin = this.bin) { const [o, n] = I[k], O = window.OfflineAudioContext || window.webkitOfflineAudioContext, d = O ? new O(2, 1, 32000) : this.c; return d.decodeAudioData(bin.slice(o, o + n)); }
+  // The next song of the menu. Without a connection the first theme plays, which is always there.
+  async song() {
+    const k = turn(this.songs); this.kept(); try { if (k !== 'menu') { const get = async (f, as) => { const r = await fetch(this.base + named('audio/' + f)); if (!r.ok) throw new Error(f); return r[as](); }, [J, a] = await Promise.all([this.list || get('menus.json', 'json'), get(`menu-${k}.ogg`, 'arrayBuffer')]); this.list = J; return { k, b: await this.open(k, { [k]: [0, a.byteLength] }, a), D: J[k], lead: J.lead }; } } catch { /* the first theme, then */ }
+    return { k: 'menu', b: await this.open('menu'), D: this.I.menu[2], lead: this.I.lead };
+  }
+  // Plays it until its rounds are over, then the next one comes in while this one leaves. over: how slowly it comes in. The room is what they share, so both leave together when a raid begins.
+  sing(q, job, over, room) {
+    if (!room) { const g = this.c.createGain(), A = []; g.connect(this.top); room = { g, A, k: '', s: { stop: (t) => { for (const s of A) s.stop(t); } } }; this.now = { menu: room }; }
+    const c = this.c, s = c.createBufferSource(), a = c.createGain(), g = c.createGain(), n = c.currentTime + 0.06, W = over && new Float32Array(33).map((_, i) => Math.sin(i / 32 * Math.PI / 2)); s.buffer = q.b; s.loop = true; s.loopStart = q.lead; s.loopEnd = q.lead + q.D; a.gain.value = LOUD.menu; g.gain.value = 0; if (W) g.gain.setValueCurveAtTime(W, n, over); else g.gain.setTargetAtTime(1, n, 0.5); s.connect(a).connect(g).connect(room.g); s.start(n, q.lead); room.k = q.k; room.A.push(s); s.onended = () => { room.A.splice(room.A.indexOf(s), 1); s.disconnect(); g.disconnect(); };
+    // The sound's own clock, because it stands still while the page is hidden.
+    const end = n + q.D * ROUNDS - CROSS, look = async () => { if (job !== this.job) return; const left = end - 6 - c.currentTime; if (left > 0) { this.timer = setTimeout(look, Math.max(500, left * 1000)); return; } let x; try { x = await this.song(); } catch { return; } const wait = () => { if (job !== this.job) return; const d = end - c.currentTime; if (d > 0.03) { this.timer = setTimeout(wait, Math.max(20, d * 1000)); return; } const t = c.currentTime + 0.06; g.gain.cancelScheduledValues(t); g.gain.setValueCurveAtTime(new Float32Array(33).map((_, i) => Math.cos(i / 32 * Math.PI / 2)), t, CROSS); s.stop(t + CROSS + 0.1); this.sing(x, job, CROSS, room); }; wait(); };
+    clearTimeout(this.timer); look();
+  }
   // One piece of a kind, unpacked and waiting. Every one gets its turn before any comes back.
   async deal(L = ['soft', 'hot']) { if (!this.J || !this.c) return; for (const kind of L) { if (this.next[kind]) continue; const B = (this.bag[kind] ||= []); if (!B.length) { const A = Object.keys(this.J).filter((k) => this.J[k][3] === kind && k !== this.last); for (let i = A.length; i > 0;) B.push(...A.splice(Math.floor(Math.random() * i--), 1)); } const k = B.pop(); this.next[kind] = { k }; try { this.next[kind] = { k, b: await this.open(k, this.J, this.cues) }; } catch { this.next[kind] = null; } } }
   // Starts the piece that waits. Gives back whether there was one.
@@ -26,7 +40,8 @@ export class Music {
   // t: how slowly it leaves.
   hush(t = 0.6) { const A = this.act; if (!A) return; this.act = null; const n = this.c.currentTime; A.g.gain.cancelScheduledValues(n); A.g.gain.setTargetAtTime(0, n, t); A.s.stop(n + t * 6); }
   async go() {
-    if (!this.c || !this.bin) return; const job = ++this.job, want = this.scene, c = this.c; this.hush(want === 'won' || want === 'lost' ? 0.25 : 0.6); if (want === 'raid') { this.wait = 14 + Math.random() * 22; this.was = false; this.deal(); } else this.next = {}; for (const k in this.now) { const q = this.now[k], t = want === 'won' || want === 'lost' ? 0.25 : 0.6; q.g.gain.cancelScheduledValues(c.currentTime); q.g.gain.setTargetAtTime(0, c.currentTime, t); q.s.stop(c.currentTime + t * 6); } this.now = {}; if (!want) return;
+    if (!this.c || !this.bin) return; const job = ++this.job, want = this.scene, c = this.c; this.hush(want === 'won' || want === 'lost' ? 0.25 : 0.6); if (want === 'raid') { this.wait = 14 + Math.random() * 22; this.was = false; this.deal(); } else this.next = {}; for (const k in this.now) { const q = this.now[k], t = want === 'won' || want === 'lost' ? 0.25 : 0.6; q.g.gain.cancelScheduledValues(c.currentTime); q.g.gain.setTargetAtTime(0, c.currentTime, t); q.s.stop(c.currentTime + t * 6); } this.now = {}; clearTimeout(this.timer); if (!want) return;
+    if (want === 'menu') { let q; try { q = await this.song(); } catch { return; } if (job === this.job) this.sing(q, job); return; }
     const L = want === 'raid' ? RAID : [want]; let B; try { B = await Promise.all(L.map((k) => this.open(k))); } catch { return; } if (job !== this.job) return; const at = c.currentTime + 0.06, one = want === 'won' || want === 'lost';
     L.forEach((k, i) => { const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), a = c.createGain(), lead = this.I.lead; a.gain.value = LOUD[k]; s.buffer = B[i]; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = 15000; if (!one) { s.loop = true; s.loopStart = lead; s.loopEnd = lead + this.I[k][2]; } g.gain.value = 0; g.gain.setTargetAtTime(want === 'raid' ? 0 : 1, at, one ? 0.005 : 0.5); s.connect(f).connect(a).connect(g).connect(this.top); s.start(at, one ? 0 : lead); this.now[k] = { s, g, f, v: 0 }; }); this.t0 = at;
   }
