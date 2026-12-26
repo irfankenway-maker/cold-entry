@@ -25,5 +25,5 @@ const step = (s, room, front, charge, to) => { const q = front ? 'front door' : 
 // A thought of a moment is not worth reading: a new one counts when it has lasted a little, a fight at once.
 export class Plans {
   constructor(t) { this.t = t; this.now = t.list.map((m) => ({ ...intent(t, m), at: -9 })); this.want = this.now.map((q) => ({ ...q, since: 0 })); }
-  step(time) { this.t.list.forEach((m, i) => { const q = intent(this.t, m), w = this.want[i], n = this.now[i]; if (q.text === n.text) { n.to = q.to; n.show = q.show; w.text = q.text; w.since = time; return; } if (w.text !== q.text) { this.want[i] = { ...q, since: time }; if (!['fight', 'out'].includes(q.k)) return; } if (['fight', 'out'].includes(q.k) || (time - this.want[i].since > 0.4 && time - n.at > 0.9)) this.now[i] = { ...q, at: time }; }); return this.now; }
+  step(time) { this.t.list.forEach((m, i) => { const q = intent(this.t, m), w = this.want[i], n = this.now[i]; if (q.text === n.text) { n.to = q.to; n.show = q.show; w.text = q.text; w.since = time; return; } if (w.text !== q.text) { this.want[i] = { ...q, since: time }; if (!['fight', 'out'].includes(q.k)) return; } if (['fight', 'out'].includes(q.k) || (time - this.want[i].since > 0.4 && time - n.at > (BUSY.has(q.k) ? 0.9 : 2.6))) this.now[i] = { ...q, at: time }; }); return this.now; }
 }

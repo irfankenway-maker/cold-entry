@@ -80,7 +80,7 @@ export function fitout(T) {
       const f = h.place === 'mall' || h.place === 'mrt' ? o : null; if (f) { const out = f.a === q.id ? 1 : -1, p = f.at + out * 0.09; m.add('fascia', f.axis === 'x' ? p : mid(f), f.axis === 'x' ? mid(f) : p, f.axis === 'x' ? (out > 0 ? H : -H) : out > 0 ? 0 : PI, 2.42, { kind: k, wide: Math.min(4.4, f.s1 - f.s0) }); }
     },
     dining(m, w, d) {
-      const { q, r, h, i } = m, K = T.wallTo(m, 'kitchen'); if (K) { counter(m, K.side, K.a + 0.9, K.b - 0.9, { stools: !q.court && r.chance(0.5), deep: 1.5 }); const A = along(m, K.side), c = (Math.max(K.a, A.lo) + Math.min(K.b, A.hi)) / 2; for (const s of [c - 0.95, c + 0.95]) m.hang('menu', K.side, s, 2.16); } if (q.court) { for (let k = 0; k < 2; k++) m.wall('planter_l'); } tables(m, { sx: 2.35, sz: 2.15, skip: 0.08 }); m.wall('bin_p', { at: 'end' }); m.wall('plant_a', { at: 'end' }); hangs(m, 'lightbox', ['x0', 'x1', 'z0'], 2); void h; void i;
+      const { q, r, h, i } = m, K = T.wallTo(m, 'kitchen'); if (K) { counter(m, K.side, K.a + 0.9, K.b - 0.9, { stools: !q.court && r.chance(0.5), deep: 1.5 }); const A = along(m, K.side), c = (Math.max(K.a, A.lo) + Math.min(K.b, A.hi)) / 2; for (const s of [c - 0.95, c + 0.95]) m.hang('menu', K.side, s, 2.16); } if (q.court) { for (let k = 0; k < 2; k++) m.wall('planter_l'); } tables(m, { sx: 2.7, sz: 2.45, skip: 0.1 }); m.wall('bin_p', { at: 'end' }); m.wall('plant_a', { at: 'end' }); hangs(m, 'lightbox', ['x0', 'x1', 'z0'], 2); void h; void i;
     },
   };
   // The street through a mall: things to sit on and to hide behind down the middle, a clear way on both sides.
