@@ -56,6 +56,6 @@ export class Film {
     v.look = { dx: -wrap(R.me.yaw - this.yaw), dy: -(R.me.pitch - this.pit) }; this.yaw = R.me.yaw; this.pit = R.me.pitch; v.fade = Math.min(1, v.fade + real * 2.4); this.a.real = dt; this.a.strip = this.idle >= AWAY ? 0 : (this.tall ||= $('#film .bar').offsetHeight / innerHeight); if (now || this.end) this.g.ui.tick(real); v.frame(now, true); this.g.au.frame(dt, now ? R : null, this.g.st); this.g.au.work && this.g.au.frameWork(R.me); this.idle = this.going && !this.end && !this.drag ? this.idle + real : Math.min(this.idle, AWAY * 0.5); this.draw();
   }
   draw() {
-    const t = this.drag && this.want !== null ? this.want : this.D.t, k = t / this.T.long, play = this.going && !this.end, s = `${clock(t)} / ${clock(this.T.long)}`; this.e.classList.toggle('off', this.idle >= AWAY); $('#film .run').style.transform = `scaleX(${k})`; $('#film .knob').style.left = `${k * 100}%`; if (this.told !== s) $('#film .time').textContent = this.told = s; if (this.shown !== play) { this.shown = play; $('#film .go').innerHTML = svg(play ? 'pause' : 'play'); }
+    const t = this.drag && this.want !== null ? this.want : this.D.t, k = t / this.T.long, play = this.going && !this.end, s = `${clock(t)} / ${clock(this.T.long)}`; this.e.classList.toggle('off', this.idle >= AWAY); $('#film .run').style.transform = `scaleX(${k})`; $('#film .knob').style.left = `${k * 100}%`; if (this.told !== s) $('#film .time').textContent = this.told = s; if (this.shown !== play) { this.shown = play; $('#film .go').innerHTML = PB(0) + svg(play ? 'pause' : 'play'); }
   }
 }
