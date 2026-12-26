@@ -1,5 +1,5 @@
-// The songs of the menu, and whose turn it is (no sound, no saving). 'menu' is the first theme and lives in music.bin, the others are files of their own (tools/menus.py) that only load when it is their turn.
-export const SONGS = { menu: 'The Long March', rain: 'Rain on the Block', nightshift: 'Night Shift', sleep: 'So They Can Sleep', hymn: 'A War We Can\'t Win', gearup: 'Gear Up', lastround: 'Last Orders' };
+// The songs of the menu, and whose turn it is (no sound, no saving). The owner picked these two. Each is a file of its own (tools/menus.py).
+export const SONGS = { rain: 'Rain on the Block', nightshift: 'Night Shift' };
 // How often a song goes round before the next one takes over, for somebody who stays in the menu; how long it takes to leave, and the breath before the next one, in seconds. They never play over each other: every song has its own key and speed.
 export const ROUNDS = 2, LEAVE = 3.5, BREATH = 0.3;
 // S: what is saved, { bag, last }. Whose turn it is: everyone has a turn before any comes back, and never the same one twice in a row. Nothing counts until it is heard().
