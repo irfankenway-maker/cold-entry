@@ -33,7 +33,7 @@ export class Breach {
   blow(D) { const r = this.r, s = D.wall; D.off = s.open = true; const b = this.plugs[s.id]; if (b) b.off = true; if (!this.own) { const n = r.nav; this.own = true; r.nav = Object.assign(Object.create(Object.getPrototypeOf(n)), n, { ok: n.ok.map((g) => g.slice()) }); } r.nav.through(r.world, s); r.lightDue = true; }
   // The glass goes. With somebody coming through it the frame and the curtain go too.
   pane(id, dir, through = false, who = 'me') {
-    const r = this.r, w = r.h.windows[id], b = this.panes.get(id); if (!w || (w.broken && !(through && !w.through))) return; const first = !w.broken; w.broken = true; if (through) w.through = true; if (b) { if (through || !b.veil) b.off = true; else b.mat = 'cloth'; } r.lightDue = true; r.emit('smash', { w, dir, through, first, x: (w.s0 + w.s1) / 2, y: (w.y0 + w.y1) / 2, z: w.at, axis: w.axis }); if (first) { const s = (w.s0 + w.s1) / 2; r.noise(w.axis === 'z' ? s : w.at, (w.y0 + w.y1) / 2, w.axis === 'z' ? w.at : s, through ? 14 : 10, 'glass', who); }
+    const r = this.r, w = r.h.windows[id], b = this.panes.get(id); if (!w || (w.broken && !(through && !w.through))) return; const first = !w.broken; w.broken = true; if (through) w.through = true; if (b) { if (through || !b.veil) b.off = true; else b.mat = 'cloth'; } r.lightDue = true; r.emit('smash', { w, dir, through, first, who, x: (w.s0 + w.s1) / 2, y: (w.y0 + w.y1) / 2, z: w.at, axis: w.axis }); if (first) { const s = (w.s0 + w.s1) / 2; r.noise(w.axis === 'z' ? s : w.at, (w.y0 + w.y1) / 2, w.axis === 'z' ? w.at : s, through ? 14 : 10, 'glass', who); }
   }
   // Through a window: over the sill, or off the rope feet first. Where it starts, the sill, and where you land.
   through(p, w, swing) {
