@@ -6,7 +6,9 @@ const R = 0.3, mid = (o) => (o.s0 + o.s1) / 2;
 export function entries(h) {
   if (h.marks || h.yard === 'drill') return []; const B = around(h).back, F = h.doors[h.front], L = [{ id: 'front', k: 'door', side: 'front', d: F, x: mid(F), y: 0, z: 0, bravo: true }];
   if (B?.start && h.back !== null) { const K = h.doors[h.back]; L.push({ id: 'back', k: 'door', side: 'back', d: K, x: mid(K), y: 0, z: h.D, bravo: true }); } if (B?.hang) L.push({ id: 'roof', k: 'roof', side: 'back', w: B.hang.w, x: B.hang.x, y: B.hang.top, z: h.D, bravo: false });
-  for (const id of h.climb || []) { const w = h.windows[id], back = w.at !== 0; if (back && !B?.start) continue; L.push({ id: `w${id}`, k: 'window', side: back ? 'back' : 'front', w, x: mid(w), y: w.y0, z: w.at, bravo: true }); } return L;
+  // One window for each room and side, the one in the middle: a school with fifteen in a row is nothing to choose from.
+  const W = {}; for (const id of h.climb || []) { const w = h.windows[id]; if (w.at === 0 || B?.start) (W[`${w.room} ${w.at !== 0}`] ||= []).push(id); }
+  for (const id of Object.values(W).map((I) => I.sort((a, b) => mid(h.windows[a]) - mid(h.windows[b]))[I.length >> 1])) { const w = h.windows[id], back = w.at !== 0; L.push({ id: `w${id}`, k: 'window', side: back ? 'back' : 'front', w, x: mid(w), y: w.y0, z: w.at, bravo: true }); } return L;
 }
 // A plan that this place allows. Two pairs never climb through the same window.
 export function sane(h, p = {}) { const L = entries(h), has = (id, b) => L.find((e) => e.id === id && (!b || e.bravo)), a = has(p.a) ? p.a : 'front'; let b = has(p.b, true) ? p.b : 'front'; if (a === b && a[0] === 'w') b = has(a).side === 'front' || !has('back') ? 'front' : 'back'; return { a, b, how: HOW.includes(p.how) ? p.how : 'open' }; }
