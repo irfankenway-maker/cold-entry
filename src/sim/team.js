@@ -2,7 +2,7 @@
 // Most of the work is yours: they clear one room for every four of yours, small ones first, and leave you the first shot at a man you can see. When he goes for them they don't wait.
 // You go in at the back, on the rope or through a window: two pairs then. Alpha is you and Moss, who stays close behind you. Bravo is Tully and Finch: they wait at the front door for your word (or until it gets loud), clear only what is near it and hold there until you call them.
 // They only know what they see, wait for you before a new floor, and never shoot past a friend or a resident.
-import { GUNS, clamp, from, wrap } from './rules.js'; import { Orders } from './orders.js'; import { hurtAt } from './sore.js'; import { Drill } from './drill.js'; import { beside, frame, sling, swing } from './doorway.js'; import { bound } from './abseil.js';
+import { way } from './breach.js'; import { GUNS, clamp, from, wrap } from './rules.js'; import { Orders } from './orders.js'; import { hurtAt } from './sore.js'; import { Drill } from './drill.js'; import { beside, frame, sling, swing } from './doorway.js'; import { bound } from './abseil.js';
 export const CREW = [{ name: 'Moss', look: 's1' }, { name: 'Tully', look: 's2' }, { name: 'Finch', look: 's3' }];
 const GAIT = { walk: 1.02, run: 3.75, creep: 1.04, crouch: 0.95 }, far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.5, a.z - b.z), P3 = ([x, y, z]) => ({ x, y, z });
 // Someone with a gun who has not given up.
@@ -207,7 +207,12 @@ export class Team {
   // Half a floor above you all the way down; once you are in, to your window and in after you.
   down(m, dt, R) {
     const r = this.r, P = r.me; if (P.hang || P.vault) { m.x = R.x + Math.sin(r.time * 0.8 + 2) * 0.03; if (P.hang) { const y = Math.min(R.y, P.y + 1.35), d = clamp(y - m.y, -1.5 * dt, 1.1 * dt); if (Math.abs(y - m.y) > 0.25 || R.go) { m.y += d; R.go = Math.abs(y - m.y) > 0.03; } } return; } R.t += dt; const V = this.via, w = V?.w, y1 = w ? w.y0 - 0.55 : r.h.gy, x1 = w ? (w.s0 + w.s1) / 2 : R.x; if (R.t < 1.2 || (w && Math.hypot(P.x - V.c[0], P.z - V.c[2]) < 1 && R.t < 5)) return;
-    const k = clamp(1 - (m.y - y1 - 0.2) / 2.5, 0, 1); m.x += (R.x + (x1 - R.x) * k - m.x) * Math.min(1, dt * 5); m.y = Math.max(y1, m.y - dt * 1.7); if (m.y > y1 + 0.01) return; m.rope = null; if (w) { m.vault = r.breach.through(m, w, true); m.clip = 'crouch'; m.duck = 1; } else { m.was = [m.x, m.z]; m.headYaw = m.headPitch = 0; }
+    const k = clamp(1 - (m.y - y1 - 0.2) / 2.5, 0, 1); m.x += (R.x + (x1 - R.x) * k - m.x) * Math.min(1, dt * 5); m.y = Math.max(y1, m.y - dt * 1.7); if (m.y > y1 + 0.01) return; if (w) { const V = this.clear(m, r.breach.through(m, w, true)); if (!V) return; m.rope = null; m.vault = V; m.clip = 'crouch'; m.duck = 1; } else { m.rope = null; m.was = [m.x, m.z]; m.headYaw = m.headPitch = 0; }
+  }
+  // Somebody stands where he would land: then beside him, where there is floor, or he waits.
+  clear(m, V) {
+    const r = this.r, q = r.h.rooms[V.w.room], w = V.w, L = [r.me, ...this.list].filter((p) => p !== m && !p.dead && !p.hang && !p.vault && !p.rope && Math.abs(p.y - V.c[1]) < 1), gap = (U) => { let d = 9; for (let t = 0.55; t <= 1; t += 0.05) { const [x, , z] = way(U, t); for (const p of L) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); } return d; }; if (!L.length || gap(V) > 0.6) return V; let best = null, bs = 0.34;
+    for (const dx of [0.75, -0.75, 1.1, -1.1, 0]) for (const dz of [-0.1, 0.3, 0.8]) { const p = r.nav.land(q, V.c[0] + dx, V.c[2] + V.dir[2] * dz); if (!p || Math.hypot(p[0] - V.c[0], p[1] - V.c[2]) > 1.5) continue; const U = { ...V, b: [clamp(V.b[0] + Math.sign(p[0] - V.c[0]) * 0.3, w.s0 + 0.28, w.s1 - 0.28), V.b[1], V.b[2]], c: [p[0], V.c[1], p[1]] }, g = Math.min(gap(U), 0.75) - 0.08 * Math.hypot(p[0] - V.c[0], p[1] - V.c[2]); if (w.s1 - w.s0 <= 0.56) U.b[0] = V.b[0]; if (g > bs && r.nav.see(q.f, [V.c[0], V.c[2]], p)) { bs = g; best = U; } } return best;
   }
   // What he does up there: looks at you, at the wall under him and along it. When there is shooting and he has somebody in front of him, he fires with one hand; the other stays on the rope.
   hung(m, dt) {
@@ -216,7 +221,7 @@ export class Team {
     m.aimR = null; const k = Math.floor(r.time / 2.3) % 4, s = P.x > m.x ? 1 : -1; if (k === 0 || k === 3) { to = s * 1.15; up = P.y < m.y - 0.6 ? -0.65 : -0.1; } else if (k === 2) { to = -s * 0.95; up = -0.15; } m.headYaw += (to - m.headYaw) * ease * 0.6; m.headPitch += (up - m.headPitch) * ease * 0.6;
   }
   // Moss outside and you inside: to the window you took, and in after you.
-  after(m) { const V = this.via, r = this.r; if (!V || !r.outside(m) || r.outside(r.me)) return false; const w = V.w, z = w.at < 0.01 ? -r.h.EXT - 0.4 : w.at + r.h.EXT + 0.4, x = (w.s0 + w.s1) / 2; if (Math.sign(m.z - 1) !== Math.sign(z - 1) || w.f) { this.via = null; return false; } if (m.path) return true; if (Math.hypot(m.x - x, m.z - z) > 0.4) { m.path = [[m.x, m.y, m.z], [x, r.h.gy, z]]; m.pi = 1; m.pace = 2.2; return true; } if (Math.hypot(r.me.x - V.c[0], r.me.z - V.c[2]) > 0.9 || (m.waitV = (m.waitV || 0) + this.r.dt) > 5) { m.vault = r.breach.through(m, w, false); m.waitV = 0; } return true; }
+  after(m) { const V = this.via, r = this.r; if (!V || !r.outside(m) || r.outside(r.me)) return false; const w = V.w, z = w.at < 0.01 ? -r.h.EXT - 0.4 : w.at + r.h.EXT + 0.4, x = (w.s0 + w.s1) / 2; if (Math.sign(m.z - 1) !== Math.sign(z - 1) || w.f) { this.via = null; return false; } if (m.path) return true; if (Math.hypot(m.x - x, m.z - z) > 0.4) { m.path = [[m.x, m.y, m.z], [x, r.h.gy, z]]; m.pi = 1; m.pace = 2.2; return true; } if (Math.hypot(r.me.x - V.c[0], r.me.z - V.c[2]) > 0.9 || (m.waitV = (m.waitV || 0) + this.r.dt) > 5) { const go = this.clear(m, r.breach.through(m, w, false)); if (go) { m.vault = go; m.waitV = 0; } } return true; }
   // Do they have a reason to think someone is waiting in there?
   wary(q) { const r = this.r; return r.time - this.hot < 25 || r.people.some((p) => p.armed && !p.dead && !p.tied && r.roomOf(p) === q.id && p.moving > 0.5); }
   enter(J) { const [a, b] = this.pair; if (J.small) this.say(a, 'short', 6); else this.say(a, 'move', 9); J.told = 0; this.go(a, J.C[0], J.q.y, J.C[1], 2.05); J.late = 1; b.path = null; if (this.r.nav && !a.path) J.t = 9; }
