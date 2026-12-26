@@ -13,7 +13,7 @@ export class Bounds {
   with(m) {
     const r = this.r, t = this.t, P = r.me, d = far(m, P), z = t.zone(P); if (typeof z !== 'number') { m.come = 0; return true; } if (m.path) return true;
     if (m.come) { if (d < 3.7 && r.time > m.come + 0.5) m.come = 0; else return true; }
-    const own = t.ownRoom(), near = d < 1.3 && P.speed < 0.3, blind = d > 3.2 && !r.clear(P.x, P.y + 1.5, P.z, m.x, m.y + 1.5, m.z); m.nearT = near ? (m.nearT || 0) + r.dt : 0; m.blindT = blind ? (m.blindT || 0) + r.dt : 0;
+    const own = t.ownRoom(), near = d < 1.3 && P.speed < 0.3, blind = d > 3.2 && !t.drill.done.has(m) && !r.clear(P.x, P.y + 1.5, P.z, m.x, m.y + 1.5, m.z); m.nearT = near ? (m.nearT || 0) + r.dt : 0; m.blindT = blind ? (m.blindT || 0) + r.dt : 0;
     if (t.zone(m) !== z || d > 4.8 || (own && r.roomOf(m) === own.id) || (!own && m.blindT > 3) || t.sill(m) || m.lost || m.nearT > 1.2) { m.lost = 0; m.nearT = m.blindT = 0; m.come = r.time; this.turn(m, true); return true; } return false;
   }
   // Does somebody of ours stand there already, or is he on his way there?
