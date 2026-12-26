@@ -2,7 +2,7 @@
 import { pad, B, isDown } from './pad.js';
 import { Steer, next } from './nav.js';
 const $ = (s, r = document) => r.querySelector(s), now = () => performance.now(), CLIP = '.body, .guns, .opts, .cloths, .slots, .tale', calm = matchMedia('(prefers-reduced-motion: reduce)');
-const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header', PICK = '.seg, .lv, .tabs, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-fv', 'data-lv', 'data-map', 'data-man', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
+const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header, #plan > header, #plan aside', PICK = '.seg, .lv, .tabs, .ins, .two, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-pair', 'data-in', 'data-how', 'data-fl', 'data-fv', 'data-lv', 'data-map', 'data-man', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
 const TURN = '.names [data-sh], #brief .tabs [data-grp], #wear [data-man]'; // tabs: L1 and R1 turn them, and so does walking along them
 const line = (e) => e.closest('#settings .seg[data-k], #binds .seg[data-k]'); // a setting is one thing: left and right change it at once
 const seen = (e) => !!e?.isConnected && !!e.offsetParent;
@@ -13,7 +13,7 @@ export class Menu {
   get page() { return document.getElementById(this.ui.top); }
   get awake() { return this.ui.dev === 'pad' && !['hud', 'film', 'cine', 'busy', 'load', 'thumbs'].includes(this.ui.top) && !!this.ui.top; }
   // Everything you can stand on. Of a setting only what is chosen, because left and right change it.
-  list() { return [...this.page.querySelectorAll('button:not(:disabled), input')].filter((e) => { if (!e.offsetParent) return false; const s = line(e); return !s || e.classList.contains('on') || (e === s.firstElementChild && !$('.on', s)); }); }
+  list() { return [...this.page.querySelectorAll('button:not(:disabled):not([tabindex="-1"]), input')].filter((e) => { if (!e.offsetParent) return false; const s = line(e); return !s || e.classList.contains('on') || (e === s.firstElementChild && !$('.on', s)); }); }
   // Where a page begins.
   start() { const P = this.page, L = this.list(), one = (s) => L.find((e) => e.matches(s)); return one('.main') || one(':is([data-map], [data-camo], [data-slot]).on') || L.find((e) => e.closest('.sheet.on, .jobs')) || one('.names .on') || (P && L.find((e) => !e.classList.contains('no'))) || null; }
   // Another page has come up. how: 1 deeper, -1 back, 0 something else.
@@ -63,7 +63,7 @@ export class Menu {
     const s = pad.axes[3], t = now(), dt = Math.min(50, t - (this.at || t)), body = $('.body', P); this.at = t; if (Math.abs(s) > 0.25 && body) { const y = body.scrollTop; body.scrollTop += s * dt * 1.1; this.slide.delete(body); if (body.contains(u.foc)) this.ride(0, body.scrollTop - y); }
     const ax = (i) => (isDown(16 + i) || isDown(17 + i) ? pad.axes[i ? 0 : 1] : 0), d = this.steer.read({ x: isDown(B.RIGHT) - isDown(B.LEFT), y: isDown(B.DOWN) - isDown(B.UP) }, { x: h[B.LEFT] || h[B.RIGHT], y: h[B.UP] || h[B.DOWN] }, { x: ax(2), y: ax(0) }, t);
     if (h[B.LB] || h[B.RB]) { this.tab(h[B.RB] ? 1 : -1); return; }
-    { const e = h[B.MENU] && ['title', 'brief'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(`[data-a=${h[B.X] ? 'maps' : 'other'}]`, P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
+    { const e = h[B.MENU] && ['title', 'brief', 'plan'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(`[data-a=${h[B.X] ? 'maps' : 'other'}]`, P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
     if (h[B.A]) { if (this.lost(body)) this.catch(body, 1); else this.press(u.foc); } else if (d) this.go(d, dt, body); if (h[B.B] || (h[B.MENU] && u.top === 'pause')) { if (u.stack.length > 1 || u.top === 'pause') { if (u.top === 'brief') u.brief.left(); if (u.top === 'wear') u.wear.left(); u.tap('back'); u.back(); } }
   }
   // L1 and R1: the next tab, or the next kind of place.

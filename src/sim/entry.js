@@ -17,6 +17,7 @@ export class Entry {
     this.r = r; this.p = sane(r.h, p); this.at = entries(r.h).find((e) => e.id === this.p.b) || { id: 'front', k: 'door', side: 'front', d: r.h.doors[r.h.front], x: r.front.x, y: 0, z: 0 }; const E = this.at; this.D = E.d ? r.doors.by[E.d.id] : null; this.x = E.x; this.z = E.z; this.back = E.side === 'back'; this.stack = E.id === 'front' ? r.out.stack : this.places(E); this.count = null; this.over = null;
   }
   get w() { return this.at.w; }
+  get name() { return this.at.k === 'window' ? 'window' : `${this.at.id} door`; }
   get split() { return this.p.a !== this.p.b; }
   get q() { const h = this.r.h, E = this.at; return h.rooms[E.w ? E.w.room : E.d.a < 0 ? E.d.b : E.d.a]; }
   // Beside the door or the window, never in front of it and never in a bin.
@@ -27,7 +28,7 @@ export class Entry {
   // Your word: three clicks on the radio, and then everybody at once.
   signal(k) { if (this.count) return false; this.how = k || this.p.how; this.count = { t: 0, n: 3 }; this.r.emit('count', { n: 3 }); return true; }
   step(dt) {
-    const C = this.count, t = this.r.team, r = this.r; if (C) { C.t += dt; const n = Math.max(0, 3 - Math.floor(C.t / 0.75)); if (n !== C.n) { C.n = n; r.emit('count', { n }); } if (!n || t.inside) { this.count = null; if (!t.inside) this.go(); } }
+    const C = this.count, t = this.r.team, r = this.r; if (C) { C.t += dt; const n = Math.max(0, 3 - Math.floor(C.t / 0.75)); if (n !== C.n) { C.n = n; r.emit('count', { n }); } if (!n || t.inside) { this.count = null; if (!t.inside) { r.emit('tell', { k: 'bravo' }); this.go(); } } }
     // Through a window: the first one smashes it and climbs in, the second one as soon as he is out of the way.
     const J = this.climb; if (!J) return; J.t += dt; const [a, b] = J.L; if (!J.a && J.t > 0.25) { J.a = 1; if (!a.out) { a.path = null; a.vault = r.breach.through(a, this.at.w, false); t.say(a, 'move', 1, { loud: 1, now: 1 }); } } if (J.a && !a.vault && !J.b && (J.aIn = (J.aIn || 0) + dt) > 0.35) { J.b = 1; if (a && !a.out) { const c = r.nav.land(this.q, this.x + 1.2, this.z + (this.back ? -2 : 2)); if (c) t.go(a, c[0], this.q.y, c[1], 1.9); } if (b && !b.out) { b.path = null; b.vault = r.breach.through(b, this.at.w, false); } }
     if (J.b && (!b || !b.vault) && (J.bIn = (J.bIn || 0) + dt) > 1.6 && !J.L.some((m) => m.foe)) { this.climb = null; for (const m of J.L) { m.busy = 0; m.lost = 1; } if (!r.seen.has(this.q.id)) { r.mark(this.q.id); r.gear.chem(J.L.find((m) => !m.out) || a); t.say(J.L.find((m) => !m.out), 'clear.' + this.q.type.replace('_s', ''), 0.5, { now: 1 }); } t.nextJob = r.time + 4; }
