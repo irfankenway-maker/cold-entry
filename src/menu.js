@@ -64,7 +64,7 @@ export class Menu {
     const ax = (i) => (isDown(16 + i) || isDown(17 + i) ? pad.axes[i ? 0 : 1] : 0), d = this.steer.read({ x: isDown(B.RIGHT) - isDown(B.LEFT), y: isDown(B.DOWN) - isDown(B.UP) }, { x: h[B.LEFT] || h[B.RIGHT], y: h[B.UP] || h[B.DOWN] }, { x: ax(2), y: ax(0) }, t);
     if (h[B.LB] || h[B.RB]) { this.tab(h[B.RB] ? 1 : -1); return; }
     { const e = h[B.MENU] && ['title', 'brief'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(h[B.X] ? '[data-a=maps]' : '[data-a=other]:not([hidden]), [data-a=file]:not([hidden])', P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
-    if (h[B.A]) { if (this.lost(body)) this.catch(body, 1); else this.press(u.foc); } else if (d) this.go(d, dt, body); if (h[B.B] || (h[B.MENU] && u.top === 'pause')) { if (u.stack.length > 1 || u.top === 'pause') { if (u.top === 'brief') u.brief.left(); if (u.top === 'wear') u.wear.left(); if (u.top === 'file') { u.act('back'); return; } u.tap('back'); u.back(); } }
+    if (h[B.A]) { if (this.lost(body)) this.catch(body, 1); else this.press(u.foc); } else if (d) this.go(d, dt, body); if (h[B.B] || (h[B.MENU] && u.top === 'pause')) { if (u.stack.length > 1 || u.top === 'pause') { if (u.top === 'brief') u.brief.left(); if (u.top === 'wear') u.wear.left(); if (u.top === 'file') { u.tone = 'back'; u.act('back'); u.tone = null; return; } u.tap('back'); u.back(); } }
   }
   // L1 and R1: the next tab, or the next kind of place.
   tab(s) {
