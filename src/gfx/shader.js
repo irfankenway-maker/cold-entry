@@ -137,11 +137,13 @@ vec2 strip() { float x = abs(vRest.x) - abs(uBand.w), f = length(vec2(dFdx(vRest
 // The camouflage at this point of the cloth, worked out in space so it runs on over every seam. o: another piece of the pattern, so a pouch shows on a shirt.
 vec3 camo(float o) { vec3 n = abs(vRn), p = vRest / .62 + o * vec3(.37, .21, .43); n *= n; n *= n; n *= n; n /= n.x + n.y + n.z; vec2 s = step(0., vRn.xz) * vec2(.31, .47); vec3 c = texture(uPat, vec3(p.z + s.x, -p.y, 0.)).rgb * n.x + texture(uPat, vec3(p.x, p.z, 0.)).rgb * n.y + texture(uPat, vec3(p.x + s.y, -p.y, 0.)).rgb * n.z; return mix(vec3(dot(c, vec3(.3, .55, .15))), c, .86) * .78; } // a little duller and darker than the swatch, or it glares in the sun
 #ifndef HELD
-// What your own team wears. The pictures hold grey cloth, leather and plastic, the colours come from here: src/gear.js. uKitF: height and depth of the eyes, where the gloves begin, what covers the face; uKitG: top of the collar, the badge.
+// What your own team wears. The pictures hold grey cloth, leather and plastic, the colours come from here: src/gear.js. uKitF: height and depth of the eyes, where the gloves begin, what covers the face; uKitG: top of the collar, the badge, the shoulders, how far in front the wrists are.
+// Everything past the wrist; the thumb lies farther in than the wrist does, but in front of it.
+float gloved() { float x = abs(vRest.x) - uKitF.z + .042; return clamp(max(x, min(x + .07, vRest.z - uKitG.w - .03)) * 140., 0., 1.); }
 void wear(inout vec3 al, inout float ro) {
   vec2 u = vUv; float gear = u.x > .5 && u.y > .5 && !(u.x > .75 && u.y < .75) ? 1. : 0.; vec3 cam = camo(gear), G = al * 3.133; float fine = clamp(log2(max(length(dFdx(vRest)), length(dFdy(vRest))) * 1400.), 0., 6.);
   if (u.x > .5) { vec4 k; if (u.y < .5) k = vec4(0., 0., 0., 1.); else if (u.y < .75) { if (u.x < .75 && u.y > .625) return; k = u.x < .75 ? uKit[5] : uKit[3]; } else if (u.y < .875) return; else if (u.x < .75) k = uKit[0]; else if (u.x < .875) k = uKit[4]; else if (u.y > .907) k = uKit[1]; else if (u.x > .971) { vec2 q = clamp((u - vec2(.97266, .87695)) / vec2(.02539, .02734), .02, .98); al = textureLod(uPat, vec3((q + vec2(mod(uKitG.y, 4.), floor(uKitG.y / 4.))) * .25, 1.), fine * .8).rgb; ro = .8; return; } else return; al = min(G * mix(k.rgb, cam, k.w), .92); return; }
-  float g = clamp((abs(vRest.x) - uKitF.z + .042) * 140., 0., 1.); if (u.y > .5 && g > 0.) { al = mix(al, G * uKit[2].rgb, g); return; }
+  float g = gloved(); if (u.y > .5 && g > 0.) { float w = (.84 + .16 * sin(vRest.x * 2600.) * sin((vRest.y + vRest.z) * 2600.)), c = abs(abs(vRest.x) - uKitF.z + .022); w = mix(w, .84, smoothstep(.5, 2.5, fine)) * mix(.34, 1., smoothstep(.008, .0105, c)); al = mix(al, min(dot(G, vec3(.3, .55, .15)), 1.35) * uKit[2].rgb * w, g); ro = .85; return; } // knitted, with a dark strap round the wrist
   if (uKitF.w < .5 || (u.y > .5 && vRest.y < uKitG.x)) return; vec2 e = vec2(vRest.x, vRest.y - uKitF.x); bool front = vRest.z > uKitF.y - .05;
   if (uKitF.w > 2.5) { float m = smoothstep(-.35, .5, sin(e.x * 41. + e.y * 62. + 2.2 * sin(e.y * 33. + e.x * 17.))) * .5 + .38; al = mix(al, cam * .55 + al * .12, m); ro = .74; return; } // face paint, in the colours of the uniform
   float h = front ? clamp((1. - length(vec2(e.x / .064, (e.y + .002) / .0205))) * 9., 0., 1.) : 0., r = .75 + .25 * sin(u.x * 6430.) * sin(u.y * 5800.); vec3 k = vec3(.0072, .0072, .0084) * mix(r, .8, smoothstep(1., 3., fine)); if (uKitF.w > 1.5 && front) { vec2 q = vec2(e.x, -e.y) / .26 + vec2(.5, .39); if (all(greaterThan(q, vec2(.02))) && all(lessThan(q, vec2(.98)))) k = mix(k, vec3(.42, .4, .35) * (.7 + .3 * r), textureLod(uPat, vec3(q.x * .5, q.y * .5 + .5, 1.), fine).r * .9); } al = mix(k, al, h); ro = mix(.95, ro, h);
@@ -178,7 +180,7 @@ void main() {
   if (vUv.x > .5 && (vUv.y < .5 || (vUv.x > .75 && vUv.y > .875))) al *= uCloth;
   #ifdef KIT
   float T_ = c.a; vec3 a1 = c.rgb; wear(a1, T_); c.a = T_; al = a1 * mix(uTone, vec3(1.), smoothstep(.12, .5, dot(a1, vec3(.3, .55, .15)))); // bright cloth needs no help to be seen
-  if (vUv.x < .5 && uKitF.w < .5 && !(vUv.y > .5 && abs(vRest.x) > uKitF.z - .04)) { float L = dot(al, vec3(.3, .55, .15)); al = mix(vec3(L), al, .9) * mix(.96, .66, smoothstep(.06, .42, L)); }
+  if (vUv.x < .5 && uKitF.w < .5 && !(vUv.y > .5 && gloved() > 0.)) { float L = dot(al, vec3(.3, .55, .15)); al = mix(vec3(L), al, .9) * mix(.96, .66, smoothstep(.06, .42, L)); }
   #else
   if (vUv.x < .5) { float L = dot(al, vec3(.3, .55, .15)); al = mix(vec3(L), al, .9) * mix(.96, .66, smoothstep(.06, .42, L)); } // the pictures of the skin are lighter than skin is
   #endif

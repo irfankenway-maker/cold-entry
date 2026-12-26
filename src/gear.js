@@ -36,7 +36,7 @@ export function groups(g, down) {
 }
 // The colours the shader needs, each [r, g, b, how much camouflage]: webbing, pads, gloves, boots, hard parts, helmet and hats.
 export function colours(w, g) {
-  const c = CAMOS.find((q) => q.id === w.camo) || CAMOS[0], own = [1, 3, 5].map((i) => parseInt(c.web.slice(i, i + 2), 16) / 255), of = (k) => (k === 'camo' ? [...own, 1] : [...(k === 'match' ? own : TINT[k]), 0]), web = of(w.web), dim = (q, f) => [q[0] * f, q[1] * f, q[2] * f, 0]; return [web, dim(web[3] ? own : web, 0.82), dim(TINT[g.gloves], g.gloves === 'black' ? 1 : 0.76) /* or tan ones look like bare hands */, [...TINT[g.boots], 0], [0.17, 0.17, 0.175, 0], of(w.cover)];
+  const c = CAMOS.find((q) => q.id === w.camo) || CAMOS[0], own = [1, 3, 5].map((i) => parseInt(c.web.slice(i, i + 2), 16) / 255), of = (k) => (k === 'camo' ? [...own, 1] : [...(k === 'match' ? own : TINT[k]), 0]), web = of(w.web), dim = (q, f) => [q[0] * f, q[1] * f, q[2] * f, 0]; return [web, dim(web[3] ? own : web, 0.82), dim(g.gloves === 'tan' ? [0.45, 0.42, 0.36] : TINT[g.gloves], g.gloves === 'black' ? 1 : 0.76) /* or tan ones look like bare hands */, [...TINT[g.boots], 0], [0.17, 0.17, 0.175, 0], of(w.cover)];
 }
 export const FACES = ['bare', 'knit', 'skull', 'paint'], faceOf = (g) => Math.max(0, FACES.indexOf(g.face)), badgeOf = (g) => SLOTS.find((s) => s[0] === 'badge')[2].findIndex(([k]) => k === g.badge);
 // Somebody's things without his face and figure, to hand on to the others.
