@@ -2,7 +2,7 @@
 import { clamp } from './rules.js';
 import { KIT, VESTS, carry, fit } from './guns.js';
 import { isDay } from '../house/hours.js';
-import { Focus } from './focus.js'; import { Breath } from './breath.js'; import { Tools } from './tools.js';
+import { Focus } from './focus.js'; import { Breath } from './breath.js'; import { Tools } from './tools.js'; import { ducks } from './breach.js';
 export const STAND = 1.64, LOW = 1.02;
 export class Player {
   constructor(raid, at, kit = KIT(), sel = {}) {
@@ -26,7 +26,7 @@ export class Player {
     // Pressing sprint while crouched stands you up and runs.
     if (I.crouchTap) { this.crouch = !this.crouch; if (this.crouch) this.sprint = false; if (!this.crouch && this.low()) this.crouch = true; } if (I.crouchHold !== undefined && I.crouchHold !== null) this.crouch = I.crouchHold || (this.crouch && this.low());
     const go = my > 0.35 && ml > 0.6; if (I.sprint && go && !I.fire && !I.ads) { if (this.crouch && !this.low()) this.crouch = false; if (!this.crouch) { this.sprint = true; if (this.rl?.shell) this.rl.stop = 1; } } else this.sprint = false;
-    this.daze = Math.max(0, this.daze - dt * (this.daze > 0.6 ? 0.2 : 0.3)); this.busyHands = !!(this.tie || this.pickD || this.mend || this.fix || this.vault || this.sill || X.busy); const air = !!(this.hang || this.vault), rx = mx, ry = my; if (air) { this.crouch = this.sprint = false; mx = my = 0; } const ads = I.ads && !this.sprint && !this.busyHands && !this.toss && !this.sw && !(this.rl && !this.rl.ready); this.ads += ((ads && this.block < 0.6 ? 1 : 0) - this.ads) * (1 - Math.exp(-own * 14 * this.G.quick)); const want = this.crouch || X.low || (this.vault && this.vault.t < 0.78) ? LOW : STAND; this.eye += (want - this.eye) * (1 - Math.exp(-dt * 9));
+    this.daze = Math.max(0, this.daze - dt * (this.daze > 0.6 ? 0.2 : 0.3)); this.busyHands = !!(this.tie || this.pickD || this.mend || this.fix || this.vault || this.sill || X.busy); const air = !!(this.hang || this.vault), rx = mx, ry = my; if (air) { this.crouch = this.sprint = false; mx = my = 0; } const ads = I.ads && !this.sprint && !this.busyHands && !this.toss && !this.sw && !(this.rl && !this.rl.ready); this.ads += ((ads && this.block < 0.6 ? 1 : 0) - this.ads) * (1 - Math.exp(-own * 14 * this.G.quick)); const want = this.crouch || X.low || (this.vault && ducks(this.vault)) ? LOW : STAND; this.eye += (want - this.eye) * (1 - Math.exp(-dt * 9));
     // lean, as far as there is room
     { let L = clamp(I.lean || 0, -1, 1); if (this.sprint) L = 0; if (L) { const s = Math.sign(L), dx = -Math.cos(this.yaw) * s, dz = Math.sin(this.yaw) * s, h = w.ray(this.x, this.y + this.eye, this.z, dx, 0, dz, 0.6), d = r.doors.ray(this.x, this.y + this.eye, this.z, dx, 0, dz, 0.6), t = Math.min(h ? h.t : 9, d ? d.t : 9); L = s * Math.min(Math.abs(L), clamp((t - 0.16) / 0.3, 0, 1)); } this.lean += (L - this.lean) * (1 - Math.exp(-dt * 10)); for (let i = 0; i < 7 && Math.abs(this.lean) > 0.01 && !this.roomy(); i++) this.lean *= i < 6 ? 0.7 : 0; }
     const top = (this.busyHands ? 0 : this.sprint ? 4.5 : this.crouch ? 1.35 : 2.45 * (1 - 0.42 * this.ads)) * this.vest.speed * X.slow, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), wx = (sy * my - cy * mx) * top, wz = (cy * my + sy * mx) * top * 1, k = 1 - Math.exp(-dt * (this.sprint ? 7 : 11)); this.vx += (wx - this.vx) * k; this.vz += (wz - this.vz) * k;
@@ -57,7 +57,7 @@ export class Player {
   // On the rope behind the house: you walk down the wall as slowly as you like, a step to either side, and stop where you want. It swings a little, and more when you fire.
   sway(dt, mx, my, ads) {
     const r = this.r, H = this.hang, v = my * (ads ? 0.45 : 1.15), cy = Math.cos(this.yaw); H.t += dt; H.k = Math.min(1, (H.k || 0) * Math.exp(-dt * 0.8) + (r.time - this.fired < 0.05 ? 0.3 : 0)); H.v = (H.v || 0) + (v - (H.v || 0)) * (1 - Math.exp(-dt * 7)); H.u = (H.u || 0) + (-cy * mx * 0.6 - (H.u || 0)) * (1 - Math.exp(-dt * 7)); const y0 = H.y; H.y = clamp(H.y + H.v * dt, H.low, H.top); H.x = clamp(H.x + H.u * dt, H.x0 - 0.55, H.x0 + 0.55); if (H.y === y0) H.v = 0;
-    this.x = H.x + Math.sin(H.t * 0.9) * (0.022 + 0.05 * H.k); this.z = H.z + (1 + Math.sin(H.t * 1.3)) * (0.012 + 0.05 * H.k); this.y = H.y + Math.sin(H.t * 0.6) * 0.008; H.step = (H.step || 0) + Math.abs(H.y - y0) + Math.abs(H.u * dt); if (H.step > 0.42) { H.step = 0; r.emit('step', { who: 'me', x: this.x, y: this.y, z: r.h.D, loud: 0.1, mat: 'stone' }); }
+    this.x = H.x + Math.sin(H.t * 0.9) * (0.022 + 0.05 * H.k); this.z = H.z + (1 + Math.sin(H.t * 1.3)) * (0.012 + 0.05 * H.k) + 0.035 * Math.min(1, Math.abs(H.v) / 1.15) * (1 - Math.cos((H.y / 0.36) * 6.2832)); /* a little push off the wall with every step */ this.y = H.y + Math.sin(H.t * 0.6) * 0.008; H.step = (H.step || 0) + Math.abs(H.y - y0) + Math.abs(H.u * dt); if (H.step > 0.36) { H.step = 0; r.emit('step', { who: 'me', x: this.x, y: this.y, z: r.h.D, loud: 0.1, mat: 'stone' }); }
     this.watched(dt, H); H.w = null; let b = 0.75; for (const o of H.wins) { const d = Math.abs(o.y - H.y); if (d < b) { b = d; H.w = o.w; } } if (H.ground && H.y <= H.low + 0.01 && H.top - H.low > 1) { this.hang = null; this.y = H.low; this.vy = 0; r.emit('unhook', {}); if (r.team) r.team.trail = [[this.x, this.y, this.z]]; }
   }
   // Hanging in front of a window for long: somebody who looks that way asks who is there, and a moment later he knows. Easier levels give you more time.
@@ -70,7 +70,7 @@ export class Player {
   over(dt) {
     const r = this.r, V = this.vault, c = V.c, end = r.breach.fly(this, V, dt);
     if (V.t >= V.cut && !V.gone) { V.gone = 1; r.breach.pane(V.w.id, V.dir, true); if (V.inn) for (const p of r.people) if (!p.dead && !p.tied && Math.abs(p.y - c[1]) < 1 && Math.hypot(p.x - c[0], p.z - c[2]) < 1.7) p.stun = Math.max(p.stun || 0, V.swing ? 1.3 : 0.9); if (V.swing) r.loud = true; }
-    if (!end) return; this.vault = null; this.vy = 0; r.emit('land', { v: V.swing ? 4 : 2.4 }); r.noise(c[0], c[1], c[2], V.swing ? 8 : 5, 'step', 'me'); r.team?.came(V);
+    if (V.t > 0.81 && !V.down) { V.down = 1; r.emit('land', { v: V.swing ? 4 : 2.4 }); r.noise(c[0], c[1], c[2], V.swing ? 8 : 5, 'step', 'me'); } if (!end) return; this.vault = null; this.vy = 0; r.team?.came(V);
   }
   // Is there a little air around your head? Closer than this and the picture would cut into the wall.
   roomy() { const R = 0.115, [x, y, z] = this.head(); let ok = true; this.r.world.near(x - R, y - R, z - R, x + R, y + R, z + R, () => { ok = false; }); if (ok) for (const D of this.r.doors.list) { if (Math.abs(this.y - D.y) > 1.6 || Math.hypot(x - D.hx, z - D.hz) > D.w + 0.3) continue; const [ux, uz] = this.r.doors.dir(D), t = clamp((x - D.hx) * ux + (z - D.hz) * uz, 0, D.w); if (Math.hypot(x - D.hx - ux * t, z - D.hz - uz * t) < R + 0.02) return false; } return ok; }

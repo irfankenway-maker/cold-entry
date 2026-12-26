@@ -2,7 +2,7 @@
 // Most of the work is yours: they clear one room for every four of yours, small ones first, and leave you the first shot at a man you can see. When he goes for them they don't wait.
 // You go in at the back, on the rope or through a window: two pairs then. Alpha is you and Moss, who stays close behind you. Bravo is Tully and Finch: they wait at the front door for your word (or until it gets loud), clear only what is near it and hold there until you call them.
 // They only know what they see, wait for you before a new floor, and never shoot past a friend or a resident.
-import { GUNS, clamp, from, wrap } from './rules.js'; import { Orders } from './orders.js'; import { hurtAt } from './sore.js'; import { Drill } from './drill.js'; import { beside, frame, sling, swing } from './doorway.js';
+import { GUNS, clamp, from, wrap } from './rules.js'; import { Orders } from './orders.js'; import { hurtAt } from './sore.js'; import { Drill } from './drill.js'; import { beside, frame, sling, swing } from './doorway.js'; import { bound } from './abseil.js';
 export const CREW = [{ name: 'Moss', look: 's1' }, { name: 'Tully', look: 's2' }, { name: 'Finch', look: 's3' }];
 const GAIT = { walk: 1.02, run: 3.75, creep: 1.04, crouch: 0.95 }, far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.5, a.z - b.z), P3 = ([x, y, z]) => ({ x, y, z });
 // Someone with a gun who has not given up.
@@ -200,10 +200,20 @@ export class Team {
   }
   // On a rope, or on his way through a window.
   air(m, dt) {
-    const r = this.r, P = r.me, R = m.rope; m.clip = 'crouch'; m.cs = 0; m.hold = 'low'; m.duck = 1; m.v = m.speed = m.moving = m.aimYaw = m.aimPitch = m.headYaw = 0; m.path = null; m.foe = null;
-    if (m.vault) { if (r.breach.fly(m, m.vault, dt)) { const c = m.vault.c; m.vault = null; this.via = null; m.was = [m.x, m.z]; m.lost = 1; r.noise(c[0], c[1], c[2], 4, 'step', m); r.emit('step', { who: m, x: c[0], y: c[1], z: c[2], loud: 0.7, mat: 'floor' }); this.say(m, 'alpha.in', 5, { now: 1 }); } return; }
-    if (P.hang || P.vault) { m.yaw = Math.PI; m.x = R.x + Math.sin(r.time * 0.8 + 2) * 0.03; R.y ??= m.y; if (P.hang) { const y = Math.min(R.y, P.y + 1.35), d = clamp(y - m.y, -1.5 * dt, 1.1 * dt); if (Math.abs(y - m.y) > 0.25 || R.go) { m.y += d; R.go = Math.abs(y - m.y) > 0.03; } } /* half a floor above you, all the way down */ return; } R.t += dt; const V = this.via, w = V?.w, y1 = w ? w.y0 - 0.55 : r.h.gy, x1 = w ? (w.s0 + w.s1) / 2 : R.x; if (R.t < 1.2 || (w && Math.hypot(P.x - V.c[0], P.z - V.c[2]) < 1 && R.t < 5)) return;
-    const k = clamp(1 - (m.y - y1 - 0.2) / 2.5, 0, 1); m.x += (R.x + (x1 - R.x) * k - m.x) * Math.min(1, dt * 5); m.y = Math.max(y1, m.y - dt * 1.7); if (m.y > y1 + 0.01) return; m.rope = null; if (w) m.vault = r.breach.through(m, w, true); else { m.was = [m.x, m.z]; m.duck = 0; }
+    const r = this.r, P = r.me, R = m.rope; m.clip = 'crouch'; m.cs = 0; m.hold = 'low'; m.duck = 1; m.v = m.speed = m.moving = m.aimYaw = m.aimPitch = 0; m.path = null;
+    if (m.vault) { m.foe = null; m.headYaw *= 1 - Math.min(1, dt * 8); m.headPitch = 0; if (r.breach.fly(m, m.vault, dt)) { const c = m.vault.c; m.vault = null; this.via = null; m.was = [m.x, m.z]; m.lost = 1; r.noise(c[0], c[1], c[2], 4, 'step', m); r.emit('step', { who: m, x: c[0], y: c[1], z: c[2], loud: 0.7, mat: 'floor' }); this.say(m, 'alpha.in', 5, { now: 1 }); } return; }
+    R.y ??= m.y; R.z ??= m.z; const y0 = m.y; m.yaw = Math.PI; m.clip = 'ready'; m.duck = 0; this.down(m, dt, R); if (!m.rope || m.vault) return; R.v = (R.v || 0) + (Math.abs(m.y - y0) / Math.max(dt, 1e-3) - (R.v || 0)) * (1 - Math.exp(-dt * 6)); m.z = R.z + 0.3 * bound(m.y) * clamp(R.v / 1.1, 0, 1); /* in bounds, off the wall and back to it */ this.hung(m, dt);
+  }
+  // Half a floor above you all the way down; once you are in, to your window and in after you.
+  down(m, dt, R) {
+    const r = this.r, P = r.me; if (P.hang || P.vault) { m.x = R.x + Math.sin(r.time * 0.8 + 2) * 0.03; if (P.hang) { const y = Math.min(R.y, P.y + 1.35), d = clamp(y - m.y, -1.5 * dt, 1.1 * dt); if (Math.abs(y - m.y) > 0.25 || R.go) { m.y += d; R.go = Math.abs(y - m.y) > 0.03; } } return; } R.t += dt; const V = this.via, w = V?.w, y1 = w ? w.y0 - 0.55 : r.h.gy, x1 = w ? (w.s0 + w.s1) / 2 : R.x; if (R.t < 1.2 || (w && Math.hypot(P.x - V.c[0], P.z - V.c[2]) < 1 && R.t < 5)) return;
+    const k = clamp(1 - (m.y - y1 - 0.2) / 2.5, 0, 1); m.x += (R.x + (x1 - R.x) * k - m.x) * Math.min(1, dt * 5); m.y = Math.max(y1, m.y - dt * 1.7); if (m.y > y1 + 0.01) return; m.rope = null; if (w) { m.vault = r.breach.through(m, w, true); m.clip = 'crouch'; m.duck = 1; } else { m.was = [m.x, m.z]; m.headYaw = m.headPitch = 0; }
+  }
+  // What he does up there: looks at you, at the wall under him and along it. When there is shooting and he has somebody in front of him, he fires with one hand; the other stays on the rope.
+  hung(m, dt) {
+    const r = this.r, P = r.me; m.tk -= dt; if (m.tk <= 0) { m.tk = 0.1; if (r.loud) this.look(m); else m.foe = null; } if (m.foe && (!threat(m.foe) || m.foe.mode !== 'fight')) m.foe = null; let to = 0, up = -0.3; const ease = 1 - Math.exp(-dt * 7);
+    if (m.foe) { const off = wrap(Math.atan2(m.foe.x - m.x, m.foe.z - m.z) - m.yaw); if (Math.abs(off) < 1.35) { m.hold = 'aim'; m.aimR = (m.aimR ?? m.headYaw) + (off - (m.aimR ?? m.headYaw)) * (1 - Math.exp(-dt * 9)); m.aimYaw = m.aimR; m.headYaw = m.aimR; m.pitchR = (m.pitchR || 0) + ((m.tilt || 0) - (m.pitchR || 0)) * ease; m.aimPitch = clamp(m.pitchR, -0.9, 0.6); m.err = Math.max(m.err, 0.045); this.engage(m, dt); m.path = null; return; } }
+    m.aimR = null; const k = Math.floor(r.time / 2.3) % 4, s = P.x > m.x ? 1 : -1; if (k === 0 || k === 3) { to = s * 1.15; up = P.y < m.y - 0.6 ? -0.65 : -0.1; } else if (k === 2) { to = -s * 0.95; up = -0.15; } m.headYaw += (to - m.headYaw) * ease * 0.6; m.headPitch += (up - m.headPitch) * ease * 0.6;
   }
   // Moss outside and you inside: to the window you took, and in after you.
   after(m) { const V = this.via, r = this.r; if (!V || !r.outside(m) || r.outside(r.me)) return false; const w = V.w, z = w.at < 0.01 ? -r.h.EXT - 0.4 : w.at + r.h.EXT + 0.4, x = (w.s0 + w.s1) / 2; if (Math.sign(m.z - 1) !== Math.sign(z - 1) || w.f) { this.via = null; return false; } if (m.path) return true; if (Math.hypot(m.x - x, m.z - z) > 0.4) { m.path = [[m.x, m.y, m.z], [x, r.h.gy, z]]; m.pi = 1; m.pace = 2.2; return true; } if (Math.hypot(r.me.x - V.c[0], r.me.z - V.c[2]) > 0.9 || (m.waitV = (m.waitV || 0) + this.r.dt) > 5) { m.vault = r.breach.through(m, w, false); m.waitV = 0; } return true; }
