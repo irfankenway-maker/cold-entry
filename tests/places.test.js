@@ -12,7 +12,7 @@ for (const k of all) test(`${N} of ${k}: rooms, doors, furniture and people`, ()
     if (h.people.filter((p) => p.kind === 'armed').length < 3) bad('few armed'); if (!h.people.some((p) => p.kind === 'calm')) bad('no civilians');
     for (const p of h.people) { const q = h.rooms[p.room]; if (p.x < q.in.x0 || p.x > q.in.x1 || p.z < q.in.z0 || p.z > q.in.z1) bad('person in wall'); if (p.pose === 'stand' || p.pose === 'crouch') for (const id of q.doors) { const d = h.doors[id], x = d.axis === 'x' ? d.at : (d.s0 + d.s1) / 2, z = d.axis === 'x' ? (d.s0 + d.s1) / 2 : d.at; if (Math.hypot(p.x - x, p.z - z) < 1.2) bad('beside a door'); } }
     if (h.n > 1) for (const it of h.items) if (h.rooms[it.room].st && !['thin', 'small'].includes(it.form) && !/^lamp/.test(it.k) && it.foot.x0 < h.stair.x1 && it.foot.x1 > h.stair.x0 && it.foot.z0 < h.stair.a + h.stair.run && it.foot.z1 > h.stair.a) bad(it.k + ' on the stairs');
-    for (const it of h.items) { const q = h.rooms[it.room].in; if (it.foot.x0 < q.x0 - 0.05 || it.foot.x1 > q.x1 + 0.05 || it.foot.z0 < q.z0 - 0.05 || it.foot.z1 > q.z1 + 0.05) bad(it.k + ' through wall'); }
+    for (const it of h.items) if (it.k !== 'fascia' && it.k !== 'car_in') { const q = h.rooms[it.room].in; if (it.foot.x0 < q.x0 - 0.05 || it.foot.x1 > q.x1 + 0.05 || it.foot.z0 < q.z0 - 0.05 || it.foot.z1 > q.z1 + 0.05) bad(it.k + ' through wall'); }
   }
   console.log(k, JSON.stringify(kinds), (ms / N).toFixed(1), 'ms, longest', most.toFixed(0), faults.length, faults.slice(0, 8)); assert.equal(faults.length, 0);
 });

@@ -38,7 +38,7 @@ export const PUBLIC = {
   },
 };
 export const NAMES = { restaurant: ['MARLOWE', 'LUCENTE', 'COPPER PAN', 'JUNIPER', 'OLD MILL', 'SAFFRON', 'NINE TABLES', 'VERBENA'], diner: ['BLUE HERON', 'NORA', 'MILE NINE', 'SUNNY SIDE', 'LUCKY FORK', 'PAPER MOON'], gas: ['HALDEN', 'CORVANE', 'MARROWAY', 'KESTREL', 'NORTHWAY', 'PALOMA'] };
-export const signOf = (h) => { const L = NAMES[h.place] || TITLES[h.place]; return L ? L[(h.seed * 5) % L.length] : ''; };
+export const signOf = (h) => { const L = NAMES[h.place] || TITLES[h.place]; return L ? L[(h.seed * (TITLES[h.place] ? 11 : 5)) % L.length] : ''; };
 const pickOf = (r, L) => ({ ...r.pick(L) });
 // Every place has one of a few looks, so the tables, the walls and the sign belong together.
 const LOOKS = {

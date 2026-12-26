@@ -1,6 +1,7 @@
 // Decides who is in the house and what they are doing when the door opens.
 import { CATALOG } from './catalog.js';
 import { rng } from '../rng.js';
+import { isCivic } from './civic.js';
 // How likely each thing is, one after the other: guard, rest, sleep, ambush, and the rest hide. Residents: sleep, rest, and the rest hide.
 const ROLES = { normal: { armed: [0.3, 0.5, 0.62, 0.82], calm: [0.5, 0.7] }, asleep: { armed: [0.14, 0.3, 0.84, 0.92], calm: [0.88, 0.95] }, awake: { armed: [0.46, 0.56, 0.56, 0.88], calm: [0.08, 0.5] }, dark: { armed: [0.36, 0.5, 0.6, 0.84], calm: [0.5, 0.66] } };
 // Every room in the order you would come to it, by how far you walk from the front door.
@@ -15,18 +16,21 @@ export function populate(house, r, opt = {}) {
   if (opt.salt) r = rng((house.seed * 31 + opt.salt * 7919) >>> 0); // the same house again, with other people in other rooms
   // The larger the place the more of them. A good number of rooms has somebody and a good number is empty, more or fewer each time, and which ones is chance. Those who come from outside later (raid.js) are taken from these.
   const lv = opt.level ?? 1, size = house.rooms.filter((q) => q.of === undefined && !['wc', 'hall'].includes(q.type)).length, armed = Math.max(3, Math.floor((0.6 + size * r.range(0.32, 0.58)) * (1 + 0.1 * lv) + r()) + (opt.men || 0)), calm = Math.min(r.int(1, 2) + (house.n > 2 || opt.big ? 1 : 0), Math.max(1, Math.floor(armed * 0.45))) /* always clearly more armed than not */, rooms = house.rooms.filter((q) => !['wc', 'hall'].includes(q.type)), upper = house.rooms.filter((q) => q.type === 'hall' && q.f > 0);
+  // In the large public places at most two of them can have a line to the front door, or the first step inside is met from all sides.
+  const FD = house.doors[house.front], ex = (FD.s0 + FD.s1) / 2, ez = 0.5, cut = (f, x, z) => { let a = 0, b = 1; for (const [o, d, lo, hi] of [[ex, x - ex, f.x0, f.x1], [ez, z - ez, f.z0, f.z1]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) return false; continue; } const p = (lo - o) / d, q = (hi - o) / d; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } return a < b; };
+  const line2 = (x, z) => !house.walls.some((w) => { const X = w.axis === 'x', o = X ? ex : ez, d = (X ? x : z) - o; if (Math.abs(d) < 1e-6) return false; const t = (w.at - o) / d; if (t <= 0 || t >= 1) return false; const s = X ? ez + (z - ez) * t : ex + (x - ex) * t; return s > w.s0 && s < w.s1 && !w.holes.some((v) => s > v.s0 && s < v.s1 && v.door !== undefined && house.doors[v.door].kind === 'arch'); }) && !house.items.some((i) => CATALOG[i.k].h > 1.6 && !['small', 'thin'].includes(i.form) && !i.pane && cut(i.foot, x, z)); let open = 0; const crowd = isCivic(house.place);
   const put = (q, kind, role) => {
     const taken = house.people.filter((p) => p.room === q.id), items = house.items.filter((i) => i.room === q.id), solid = items.filter((i) => !['small', 'thin'].includes(i.form)), i = q.in, st = house.stair;
     const clear = (x, z, R = 0.3) => x > i.x0 + R && x < i.x1 - R && z > i.z0 + R && z < i.z1 - R && !solid.some((s) => { const dx = Math.max(s.foot.x0 - x, 0, x - s.foot.x1), dz = Math.max(s.foot.z0 - z, 0, z - s.foot.z1); return dx * dx + dz * dz < R * R; }) && !taken.some((p) => Math.hypot(p.x - x, p.z - z) < 0.8) && !(q.st && x > st.x0 - 0.3 && x < st.x1 + 0.3 && z > st.a - 0.2 && z < st.a + st.run + 0.2);
     const door = q.doors.map((id) => { const d = house.doors[id], s = (d.s0 + d.s1) / 2; return d.axis === 'x' ? [d.at, s] : [s, d.at]; }), far = (x, z) => Math.min(...door.map(([a, b]) => Math.hypot(a - x, b - z)));
     const look = (x, z) => { const [a, b] = door.reduce((m, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(m[0] - x, m[1] - z) ? p : m)); return Math.atan2(a - x, b - z); };
-    const make = (x, z, yaw, pose, y = 0, it) => { house.people.push({ id: house.people.length, kind, role, room: q.id, f: q.f, x, y: q.y + y, z, yaw, pose, item: it?.id }); return true; };
-    const seat = r.shuffle(solid.filter((s) => CATALOG[s.k].seat && !house.people.some((p) => p.item === s.id)));
+    const full = crowd && kind === 'armed' && open > 1, make = (x, z, yaw, pose, y = 0, it) => { if (crowd && kind === 'armed' && line2(x, z)) open++; house.people.push({ id: house.people.length, kind, role, room: q.id, f: q.f, x, y: q.y + y, z, yaw, pose, item: it?.id }); return true; };
+    const seat = r.shuffle(solid.filter((s) => CATALOG[s.k].seat && !house.people.some((p) => p.item === s.id) && !(full && line2(s.x, s.z))));
     if (role === 'sleep' || role === 'rest') for (const s of seat) { if (CATALOG[s.k].form === 'bed') { if (role === 'sleep' || r.chance(0.4)) { const wide = CATALOG[s.k].w > 1.3 ? r.pick([-0.36, 0.36]) : 0; return make(s.x + wide * Math.cos(s.r), s.z - wide * Math.sin(s.r), s.r, 'lie', CATALOG[s.k].seat, s); } } else if (s.k !== 'daybed') return make(s.x + Math.sin(s.r) * 0.05, s.z + Math.cos(s.r) * 0.05, s.r, 'sit', CATALOG[s.k].seat, s); }
     if (role === 'sleep' || role === 'rest') role = kind === 'calm' ? 'hide' : 'guard';
     let best = null;
     for (let t = 0; t < 60; t++) {
-      const x = r.range(i.x0 + 0.3, i.x1 - 0.3), z = r.range(i.z0 + 0.3, i.z1 - 0.3); if (!clear(x, z)) continue; const f = far(x, z); if (f < 1.25) continue; // nobody waits right beside a door where they can't be seen
+      const x = r.range(i.x0 + 0.3, i.x1 - 0.3), z = r.range(i.z0 + 0.3, i.z1 - 0.3); if (!clear(x, z)) continue; const f = far(x, z); if (f < 1.25 || (full && line2(x, z))) continue; // nobody waits right beside a door where they can't be seen
       const edge = Math.min(x - i.x0, i.x1 - x, z - i.z0, i.z1 - z), cover = solid.some((s) => CATALOG[s.k].h > 0.6 && Math.hypot(s.x - x, s.z - z) < 1.1) ? 1 : 0, s = role === 'hide' ? cover * 2 - edge + f * 0.3 : role === 'ambush' ? cover - edge + f * 0.2 : r();
       if (!best || s > best.s) best = { s, x, z };
     }
