@@ -259,5 +259,6 @@ html.hall #hud .top { } html.hall #hud .top small[data-m='none'] :is(b, span) { 
 @media (max-height: 460px) { #end.iscase .btns .btn { min-width: 0; font-size: .82rem; } #end.iscase .btns .btn.main { flex: 0 0 auto; padding: 0 .8rem; } #end.iscase .opened { font-size: .85rem; } #end.iscase .grade { font-size: 22vh; } }
 @media (min-height: 461px) { #file header { padding-top: .75rem; padding-bottom: .75rem; } #file footer { padding: .5rem 1.3rem .9rem; } #file footer .main { min-height: 3.2rem; } #file .photo { aspect-ratio: 1; } #file .photo img { object-position: 50% 12%; } #file li { padding-bottom: .5rem; } #file .cases { margin-bottom: .6rem; } }
 @media (max-height: 460px) { #file .chain .seen { margin-bottom: .45rem; } }
-#brief .case i { display: none; } @media (max-height: 460px) { #brief .case { display: flex; justify-content: space-between; gap: .6rem; white-space: nowrap; } #brief:not(.iscase) .case { display: none; } #brief .case i { display: block; font-style: normal; font-weight: 400; color: var(--soft); overflow: hidden; text-overflow: ellipsis; } }
+#brief .case i { display: none; } @media (max-height: 460px) { #brief.iscase .case { display: flex; justify-content: space-between; gap: .6rem; white-space: nowrap; } #brief .case i { display: block; font-style: normal; font-weight: 400; color: var(--soft); overflow: hidden; text-overflow: ellipsis; } }
 #file .seen { color: var(--soft); }
+@media (max-height: 460px) { #brief.iscase .intel p { font-size: .86rem; line-height: 1.2; } }

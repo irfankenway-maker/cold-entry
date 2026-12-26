@@ -51,7 +51,7 @@ export class Game {
   fits() { const s = this.seed(); return this.h.seed === s && (save.mode === 'range' || this.crewed === crewOf(this.plot())) && (this.h.time || 'night') === this.hour(s) && (this.h.wx || 'clear') === this.sky(s); }
   // Which story, and who holds the place. In the first two raids of a career it is a gang, and everybody knows it. A new story for the same place keeps the people who are in there.
   plot() {
-    const p = prof(), f = this.file; if (f) return { crew: raid(f).crew }; /* in a case the raid says who they are */ const daily = save.mode === 'daily', first = save.mode === 'career' && p.raids < 2, here = this.h?.seed === p.seed && !this.h.drill ? this.crewed : null, must = first ? 'gang' : here;
+    const p = prof(), f = this.file; if (f) return { crew: caseRaid(f).crew }; /* in a case the raid says who they are */ const daily = save.mode === 'daily', first = save.mode === 'career' && p.raids < 2, here = this.h?.seed === p.seed && !this.h.drill ? this.crewed : null, must = first ? 'gang' : here;
     if (daily) p.tale ||= planDay(p.day).tale; else if (!p.tale || OUT.has(p.tale.k) || (first && !p.tale.crew) /* a story from before there were crews */) { let t = null; for (let i = 0; i < 40 && (!t || (must && !crewsOf(t.k).includes(must))); i++) t = pickTale(p.told ||= []); p.tale = t; p.told = [t.k, ...p.told].slice(0, 40); if (must) p.tale.crew = must; if (first) p.tale.known = true; store(); }
     return p.tale;
   }
