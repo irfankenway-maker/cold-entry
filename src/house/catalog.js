@@ -20,6 +20,7 @@ export const CATALOG = {
   books: P(0.55, 0.16, 0.24, 'small'), alarm: P(0.12, 0.07, 0.16, 'small'), basket: P(0.38, 0.3, 0.12, 'small'), pillows: P(0.85, 0.5, 0.4, 'small'),
   shower: P(0.3, 0.16, 1.35, 'thin', { y: 0.85 }), rack: P(1.3, 0.8, 0.7, 'thin'), basket_l: P(0.42, 0.42, 0.5), shoes: P(0.8, 0.3, 0.72), car: P(1.86, 4.5, 1.46),
   tyres: P(0.68, 0.68, 0.95), tyres_s: P(0.68, 0.68, 0.57), drum: P(0.58, 0.58, 0.88), crate: P(0.8, 0.8, 0.8), barrier: P(1.25, 0.5, 1.32),
+  counter_r: P(8, 0.5, 1.02), screen: P(0.06, 1.3, 2.05), trap: P(8, 1.9, 2.5), baffle: P(8, 0.09, 0.42), strip: P(1.3, 0.16, 0.07, 'thin'), marks_r: P(0.1, 0.1, 0.01, 'thin'), gunrack: P(2.2, 0.4, 1.95), bench_r: P(1.9, 0.5, 0.46),
   suitcase: P(0.7, 0.2, 0.5), box: P(0.39, 0.52, 0.34), trash: P(0.5, 0.44, 0.54), ladder: P(0.55, 0.16, 2.0),
   frame_a: P(0.6, 0.03, 0.46, 'thin', { y: 1.35 }), frame_b: P(0.62, 0.09, 0.74, 'thin', { y: 1.2 }), frame_c: P(0.55, 0.03, 0.78, 'thin', { y: 1.15 }), frame_d: P(0.72, 0.04, 0.48, 'thin', { y: 1.35 }), frame_e: P(0.36, 0.03, 0.47, 'thin', { y: 1.35 }), mirror: P(0.5, 0.03, 0.76, 'thin', { y: 1.15 }),
   print_a: P(0.6, 0.03, 0.46, 'thin', { y: 1.35 }), print_b: P(0.62, 0.09, 0.74, 'thin', { y: 1.2 }), print_c: P(0.55, 0.03, 0.78, 'thin', { y: 1.15 }), print_d: P(0.72, 0.04, 0.48, 'thin', { y: 1.35 }), print_e: P(0.36, 0.03, 0.47, 'thin', { y: 1.35 }),

@@ -13,7 +13,7 @@ import { Team } from './team.js';
 import { Gear } from './gear.js';
 import { Breach } from './breach.js'; import { Clues } from './clues.js';
 import { Tricks } from './tricks.js'; import { Smoke } from './smoke.js';
-import { Stand } from './stand.js'; import { Goal } from './goals.js'; import { Range } from './range.js'; import { Weather } from './weather.js';
+import { Stand } from './stand.js'; import { Goal } from './goals.js'; import { Range } from './range.js'; import { Lanes } from './lanes.js'; import { Weather } from './weather.js';
 // You or one of yours, as opposed to someone in the house.
 export const ours = (who) => who === 'me' || !!who?.mate;
 const LATE = 2; // so long after somebody gives up, shooting them is not held against you: your finger was already on it
@@ -25,7 +25,7 @@ export class Raid {
     this.score = { shots: 0, hits: 0, hurt: 0, tied: 0, wrong: 0, calmHurt: 0, calmDead: 0, dropped: 0, lamps: 0, armed: 0, calm: 0, rooms: h.rooms.length, level: this.level };
     this.troupe = o.troupe; this.doors = new Doors(this); const F = this.doors.by[h.front]; this.front = F; if (h.mood === 'dark') this.power = false; this.out = around(h); this.breach = new Breach(this); { const B = this.out.back, way = (this.way = waysIn(h).includes(o.way) ? o.way : 'front') /* where you start: at the front, in the garden behind the house, or on a rope from the roof */, s = way === 'back' ? B.start : way === 'roof' ? B.hang : this.out.start; this.me = new Player(this, { x: s.x, y: way === 'roof' ? s.top : h.gy, z: s.z, yaw: way === 'roof' ? s.yaw - s.side * 0.85 : s.yaw }, o.kit, o.sel); if (way === 'roof') this.me.pitch = -0.32; /* the first thing you see is Moss beside you and the garden below */ if (way === 'roof') this.me.hang = { ...s, y: s.top, x0: s.x, t: 0 }; } this.minds = new Minds(this); this.wx = h.wx ? new Weather(this, h.wx, o.salt || 1) : null; for (const p of this.people) this.score[p.armed ? 'armed' : 'calm']++; this.checkAt = 1; this.lumFn = o.lum || null; this.gear = new Gear(this); this.smoke = new Smoke(this); this.team = o.team ? new Team(this) : null; this.score.mates = this.team ? 3 : 0; this.side = [this.me, ...(this.team?.list || [])]; this.late = o.late ? this.backup(o.late === 'sure') : null; this.goal = o.goal ? new Goal(this, o.goal) : null; this.clues = o.tale !== undefined && o.tale !== null && !h.marks ? new Clues(this, o.tale) : null; /* what the story left lying about (clues.js) */ this.fuse = null; this.tricks = o.tricks ? new Tricks(this, o.tricks) : null; this.murmur = h.marks ? null : new Murmur(this); this.coach = h.marks ? null : new Coach(this); this.wits = o.wits === false || h.marks ? null : new Wits(this); // what some of them do besides shooting (tricks.js)
     this.stand = o.stand ? new Stand(this, o.stand) : null; // how the last of them hold out (stand.js)
-    this.range = h.marks ? new Range(this) : null; /* the shooting house (range.js) */ if (this.range) this.late = this.goal = this.tricks = this.team = this.stand = null;
+    this.range = h.hall ? new Lanes(this, o.series) : h.marks ? new Range(this) : null; /* the shooting house (range.js) */ if (this.range) this.late = this.goal = this.tricks = this.team = this.stand = null;
     // what else there is to do (goals.js)
   }
   emit(k, o) { this.ev.push([k, o]); }
