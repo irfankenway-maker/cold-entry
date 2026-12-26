@@ -48,7 +48,7 @@ class Room {
     L.sort((a, b) => b[0] - a[0]); return L[0] || null;
   }
   drop(it) { this.zones = this.zones.filter((z) => z.it !== it); this.items.splice(this.items.indexOf(it), 1); const u = this.used.indexOf(it.foot); if (u >= 0) this.used.splice(u, 1); }
-  spot(k, x, z, rot = 0) { const c = CATALOG[k], s = Math.abs(Math.sin(rot)) > 0.5, w = s ? c.d : c.w, d = s ? c.w : c.d, f = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (!this.free(f)) return null; const it = this.add(k, x, z, rot); if (this.passable()) return it; this.drop(it); return null; }
+  spot(k, x, z, rot = 0, must = false) { const c = CATALOG[k], s = Math.abs(Math.sin(rot)) > 0.5, w = s ? c.d : c.w, d = s ? c.w : c.d, f = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (!this.free(f)) return null; const it = this.add(k, x, z, rot); if (this.passable(must)) return it; this.drop(it); return null; }
   on(it, k, dx = 0, dz = 0, top) { if (!it) return null; const c = Math.cos(it.r), s = Math.sin(it.r), o = this.add(k, it.x + dx * c + dz * s, it.z - dx * s + dz * c, it.r, (top ?? CATALOG[it.k].top ?? CATALOG[it.k].h) + (it.y - this.q.y)); return o; }
   // All doors of the room and most of its floor stay connected: nobody ever gets stuck, and the way from door to door is a comfortable one.
   passable(must, tight) { return this.joined(TIGHT, 0.93) && (tight || this.ease <= TIGHT || this.joined(must ? Math.min(this.ease, 0.34) : this.ease, must ? 0.6 : 0.8)); }
@@ -124,9 +124,14 @@ class Room {
     this.on(t, r.pick(['teaset', 'bowl', 'vase', 'bottles']), 0, 0); return out;
   }
   shelve(b) { const r = this.r, h = CATALOG[b.k].h, w = CATALOG[b.k].w; for (const f of [0.29, 0.52, 0.75]) if (r.chance(0.75)) this.on(b, r.pick(['books', 'books', 'vase', 'plant_c', 'bowl']), r.range(-0.12, 0.12) * w, 0.02, h * f); }
+  // No room for it in the middle: nearer to a side, and if need be the small one against the wall. A dining room without a table is none.
+  eat(w, d, cx, cz, long) {
+    for (const k of ['dining_table', 'round_table']) { const c = CATALOG[k], u = Math.max(0, (w - (long ? c.d : c.w)) / 2 - 0.55), v = Math.max(0, (d - (long ? c.w : c.d)) / 2 - 0.55); for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const t = this.spot(k, cx + a * u, cz + b * v, long, true); if (t) return t; } }
+    return this.wall('round_table', { must: 1 }) || this.wall('round_table', { must: 1, tight: 1 }) || this.wall('desk', { must: 1, tight: 1 });
+  }
   dining(w, d) {
-    const r = this.r, cx = (this.i.x0 + this.i.x1) / 2, cz = (this.i.z0 + this.i.z1) / 2, long = w > d ? 0 : Math.PI / 2, k = Math.min(w, d) > 2.7 && r.chance(0.6) ? 'dining_table' : 'round_table', t = this.spot(k, cx, cz, long) || this.spot(k, cx + r.range(-0.4, 0.4), cz + r.range(-0.4, 0.4), long);
-    if (t) this.seats(t, k);
+    const r = this.r, cx = (this.i.x0 + this.i.x1) / 2, cz = (this.i.z0 + this.i.z1) / 2, long = w > d ? 0 : Math.PI / 2, k = Math.min(w, d) > 2.7 && r.chance(0.6) ? 'dining_table' : 'round_table', t = this.spot(k, cx, cz, long) || this.spot(k, cx + r.range(-0.4, 0.4), cz + r.range(-0.4, 0.4), long) || this.eat(w, d, cx, cz, long);
+    if (t) this.seats(t, t.k);
     const dr = this.wall(r.pick(['dresser', 'cupboard', 'commode'])); if (dr && dr.k !== 'dresser') this.on(dr, r.pick(['vase', 'plant_b', 'boombox']), 0, 0); if (r.chance(0.5)) this.wall('plant_a', { at: 'end' });
   }
   kitchen(w, d, big) {
@@ -153,12 +158,12 @@ class Room {
     return made.length ? made : null;
   }
   bedroom(w, d, big) {
-    const r = this.r, bed = this.wall('bed_double', { at: 'mid', front: 0.6 }) || this.wall('bed_double', { at: 'end', front: 0.5 }) || this.wall('bed_single', { at: 'end' }), n = r.pick(['nightstand_a', 'nightstand_b']);
+    const r = this.r, bed = this.wall('bed_double', { at: 'mid', front: 0.6 }) || this.wall('bed_double', { at: 'end', front: 0.5 }) || this.wall('bed_single', { at: 'end' }) || this.wall('daybed', { must: 1, tight: 1 }), n = r.pick(['nightstand_a', 'nightstand_b']); if (!bed) return this.study(w, d, big); // no bed fits: somebody works here
     if (bed) for (const s of [-1, 1]) { const g = (CATALOG[bed.k].w + CATALOG[n].w) / 2 + 0.06, f = this.foot(n, bed.side, bed.s + s * g); if (this.free(f)) { const t = this.add(n, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, ROT[bed.side]); t.side = bed.side; t.s = bed.s + s * g; if (!this.passable()) this.drop(t); else if (r.chance(0.65)) this.tableLamp(t); else this.on(t, r.pick(['alarm', 'books', 'cans']), 0, 0); } }
     this.wall('wardrobe') || this.wall('wardrobe_s'); const c = this.wall(r.pick(['commode', 'cupboard', 'sideboard'])); if (c) this.on(c, c.k === 'sideboard' ? 'tv' : r.pick(['vase', 'boombox', 'plant_c', 'tv_old']), 0, 0);
     if (big) this.wall(r.pick(['armchair_c', 'armchair_a']), { at: 'end' }); if (r.chance(0.2)) this.wall(r.pick(['suitcase', 'box']), { at: 'end' }); if (r.chance(0.5)) { const v = r.pick(SIDES); this.hang('mirror', v, r.range((v[0] === 'z' ? this.i.x0 : this.i.z0) + 0.5, (v[0] === 'z' ? this.i.x1 : this.i.z1) - 0.5), 1.15); }
   }
-  bedroom_s() { const r = this.r, bed = this.wall(r.chance(0.8) ? 'bed_single' : 'daybed', { at: 'end' }); const n = r.pick(['nightstand_a', 'nightstand_b']), t = bed && this.wall(n, { sides: [bed.side], to: bed.s + (bed.s > (bed.side[0] === 'z' ? (this.i.x0 + this.i.x1) / 2 : (this.i.z0 + this.i.z1) / 2) ? -1 : 1) * (CATALOG[bed.k].w + CATALOG[n].w + 0.08) / 2 }); if (t) this.tableLamp(t); if (r.chance(0.6)) this.study(0, 0, false, true); this.wall('wardrobe_s'); if (r.chance(0.2)) this.wall('box', { at: 'end' }); return bed; }
+  bedroom_s() { const r = this.r, bed = this.wall(r.chance(0.8) ? 'bed_single' : 'daybed', { at: 'end' }) || this.wall('daybed', { must: 1, tight: 1 }); if (!bed) { this.study(this.i.x1 - this.i.x0, this.i.z1 - this.i.z0, false); return null; } const n = r.pick(['nightstand_a', 'nightstand_b']), t = bed && this.wall(n, { sides: [bed.side], to: bed.s + (bed.s > (bed.side[0] === 'z' ? (this.i.x0 + this.i.x1) / 2 : (this.i.z0 + this.i.z1) / 2) ? -1 : 1) * (CATALOG[bed.k].w + CATALOG[n].w + 0.08) / 2 }); if (t) this.tableLamp(t); if (r.chance(0.6)) this.study(0, 0, false, true); this.wall('wardrobe_s'); if (r.chance(0.2)) this.wall('box', { at: 'end' }); return bed; }
   study(w, d, big, small) {
     const r = this.r, t = this.wall('desk', { front: 0.7 }); if (t) { this.on(t, 'laptop', r.range(-0.15, 0.15), 0.02); this.tableLamp(t, -0.52, -0.05, 'lamp_desk'); const f = [Math.sin(t.r), Math.cos(t.r)]; this.spot('wood_chair', t.x + f[0] * 0.62, t.z + f[1] * 0.62, t.r + Math.PI); }
     if (!small) { for (let i = 0; i < 2; i++) { const b = this.wall(r.pick(['bookshelf', 'shelf', 'drawers'])); if (b && b.k !== 'drawers') this.shelve(b); } if (r.chance(0.3)) this.wall('box', { at: 'end' }); if (r.chance(0.5)) this.floorLamp(); if (r.chance(0.4)) this.wall('daybed'); }
