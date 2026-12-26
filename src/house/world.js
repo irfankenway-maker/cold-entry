@@ -74,5 +74,5 @@ export const WORLD = {
   },
 };
 // How each of them is made and what stands around it. trim: the fine woodwork of the townhouses instead of the plain one.
-export const LANDS = { ranch: 'us', suburb: 'us', trailer: 'us', shotgun: 'us', twoup: 'uk', semiuk: 'uk', council: 'uk', shanty: 'slum', stack: 'slum', drill: 'drill' };
-export const YARDS = { ranch: 'lawn', suburb: 'lawn', shotgun: 'lawn', trailer: 'park', twoup: 'street', semiuk: 'garden', council: 'corridor', shanty: 'lane', stack: 'lane', drill: 'drill' };
+export const LANDS = { ranch: 'us', suburb: 'us', trailer: 'us', shotgun: 'us', twoup: 'uk', semiuk: 'uk', council: 'uk', shanty: 'slum', stack: 'slum', drill: 'drill', restaurant: 'public', diner: 'public', gas: 'public' };
+export const YARDS = { ranch: 'lawn', suburb: 'lawn', shotgun: 'lawn', trailer: 'park', twoup: 'street', semiuk: 'garden', council: 'corridor', shanty: 'lane', stack: 'lane', drill: 'drill', restaurant: 'parade', diner: 'lot', gas: 'forecourt' };

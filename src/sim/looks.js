@@ -6,7 +6,7 @@ export const SKIRT = new Set(['c7', 'c10']);
 // Those you are more likely to meet in Singapore.
 const HERE = new Set(['a5', 'a9', 'a10', 'c4', 'c5', 'c6', 'c9']);
 export function troupe(h, salt = 0) {
-  const r = rng((h.seed ?? 1) * 7 + salt * 131 + 5), sg = h.sg && h.land !== 'slum', pick = (L, n) => { const P = L.map((k) => [k, HERE.has(k) ? (sg ? 3 : 0.7) : sg ? 0.6 : 1]), out = []; while (out.length < n && P.length) { let x = r.range(0, P.reduce((s, q) => s + q[1], 0)), i = 0; while (i < P.length - 1 && (x -= P[i][1]) > 0) i++; out.push(P.splice(i, 1)[0][0]); } return out; };
+  const r = rng((h.seed ?? 1) * 7 + salt * 131 + 5), sg = h.sg && h.land !== 'slum' && h.land !== 'public', pick = (L, n) => { const P = L.map((k) => [k, HERE.has(k) ? (sg ? 3 : 0.7) : sg ? 0.6 : 1]), out = []; while (out.length < n && P.length) { let x = r.range(0, P.reduce((s, q) => s + q[1], 0)), i = 0; while (i < P.length - 1 && (x -= P[i][1]) > 0) i++; out.push(P.splice(i, 1)[0][0]); } return out; };
   return { armed: pick(MEN, h.big ? 6 : 5), calm: pick(HOME, 4) };
 }
 // What the armed ones look like, for when one of them is wanted alive.

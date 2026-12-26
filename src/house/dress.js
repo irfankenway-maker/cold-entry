@@ -1,11 +1,11 @@
-import { dressDrill as drill } from './drill.js';
+import { dressDrill as drill } from './drill.js'; import { dressPublic } from './public.js';
 // What homes in America, Britain and the slums are made of: walls, floors, doors and the front. finish() gives a room the materials of a townhouse. No drawing here.
 const WALLS = [[0.78, 0.76, 0.7], [0.74, 0.7, 0.6], [0.62, 0.68, 0.66], [0.6, 0.66, 0.72], [0.8, 0.78, 0.74], [0.72, 0.62, 0.54], [0.68, 0.7, 0.62]];
 const LOUD = [[0.24, 0.52, 0.5], [0.26, 0.42, 0.58], [0.62, 0.42, 0.4], [0.42, 0.56, 0.38], [0.66, 0.56, 0.32], [0.62, 0.6, 0.54], [0.5, 0.44, 0.56]];
 const HOUSE = [[0.8, 0.79, 0.75], [0.72, 0.68, 0.52], [0.5, 0.58, 0.5], [0.46, 0.55, 0.62], [0.56, 0.55, 0.53], [0.66, 0.58, 0.48], [0.36, 0.12, 0.09], [0.24, 0.3, 0.36]], DOORS = [[0.3, 0.03, 0.03], [0.03, 0.06, 0.12], [0.04, 0.1, 0.06], [0.5, 0.48, 0.44], [0.12, 0.06, 0.03], [0.32, 0.2, 0.03]];
 const wetRoom = (q) => q.type === 'bathroom' || q.type === 'wc', cooks = (q) => q.type === 'kitchen' || q.type === 'utility', sleeps = (q) => q.type.startsWith('bedroom') || q.type === 'study';
 export function dress(h, r, finish) {
-  ({ us, uk, slum, drill })[h.land](h, r, finish);
+  ({ us, uk, slum, drill, public: dressPublic })[h.land](h, r, finish);
 }
 function us(h, r) {
   const van = h.place === 'trailer', old = h.place === 'shotgun', wall = r.pick(WALLS), main = van ? r.pick(['lino', 'carpet', 'laminate']) : old ? 'planks' : r.pick(['planks', 'laminate', 'planks', 'carpet']), ft = r.pick([[0.55, 0.5, 0.42], [0.5, 0.42, 0.34], [0.42, 0.44, 0.44]]), wood = [0.62, 0.45, 0.3];

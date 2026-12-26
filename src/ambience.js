@@ -5,7 +5,7 @@ export class Ambience {
   constructor(au) { this.au = au; this.r = null; this.on = new Map(); this.at = 0; }
   // Where they stand. A tap drips in about every third house, by the number of the house.
   static spots(h) {
-    const L = []; for (const q of h.items) if (q.k === 'fridge' || q.k === 'clock') L.push({ k: q.k, x: q.x, y: q.y + KIND[q.k].y, z: q.z }); for (const q of h.fans || []) if (q.on) L.push({ k: 'fan', x: q.x, y: q.y, z: q.z });
+    const L = []; for (const q of h.items) if (q.k === 'fridge' || q.k === 'clock') L.push({ k: q.k, x: q.x, y: q.y + KIND[q.k].y, z: q.z }); { const C = h.items.filter((q) => q.k === 'cooler'); for (const q of h.items) if (q.k === 'fridge_k' || (q.k === 'cooler' && C.indexOf(q) % 4 === 1)) L.push({ k: 'fridge', x: q.x, y: q.y + 0.7, z: q.z }); } for (const q of h.fans || []) if (q.on) L.push({ k: 'fan', x: q.x, y: q.y, z: q.z });
     const B = h.items.filter((q) => q.k === 'basin' || q.k === 'bath' || q.k === 'sink'), n = (h.seed * 2654435761) >>> 0; if (B.length && n % 3 === 0) { const q = B[(n >>> 8) % B.length]; L.push({ k: 'drip', x: q.x, y: q.y + 0.95, z: q.z }); } return L;
   }
   stop() { for (const v of this.on.values()) this.end(v); this.on.clear(); this.r = null; }
