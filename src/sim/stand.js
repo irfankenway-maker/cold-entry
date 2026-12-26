@@ -6,14 +6,14 @@ export class Stand {
   constructor(r, o = {}) { this.r = r; this.R = rng(((r.h.seed * 389 + (o.salt || 1) * 701) ^ 0x51a4) >>> 0); this.next = 1; this.room = null; this.list = []; this.boss = null; this.over = false; this.first = r.left(); this.odds = o.sure ? 1 : 0.9; this.no = this.R() > this.odds; }
   get on() { return !!this.room && !this.over; }
   // Those who can still do something.
-  men() { return this.r.people.filter((p) => p.armed && p.gun && !p.dead && !p.over && !GONE.includes(p.mode)); }
+  men() { return this.r.people.filter((p) => p.armed && p.gun && !p.dead && !p.over && !p.run && !GONE.includes(p.mode)); }
   step(dt) {
     const r = this.r; if ((this.next -= dt) > 0) return; this.next = 0.35; if (r.done || r.entered === undefined || r.me.dead || this.over || this.no) return;
     if (this.room) { this.keep(); return; } const most = r.h.big ? 5 : this.first > 6 ? 4 : 3, n = r.left(); if (r.late?.list.length || n > most + (this.extra || 0) || n < 1 || this.first < 3 || n >= this.first) return; this.call();
   }
   // Where they would hold out: a real room with few doors, away from you, that they can reach without running into you.
   call() {
-    const r = this.r, M = this.men().filter((p) => this.calm(p)); if (!M.length) return; const boss = M.find((p) => p.wanted) || M.sort((a, b) => this.dist(b) - this.dist(a))[0]; let best = null;
+    const r = this.r, M = this.men().filter((p) => this.calm(p)); if (!M.length) return; const boss = M.find((p) => p.wanted || p.lead) || M.sort((a, b) => this.dist(b) - this.dist(a))[0]; let best = null;
     for (const q of r.h.rooms) { const i = q.in, w = i.x1 - i.x0, d = i.z1 - i.z0; if (q.type === 'hall' || q.of !== undefined || w * d < 6.5 || Math.min(w, d) < 2 || q.doors.length > 3 || r.roomOf(r.me) === q.id || r.side.some((P) => !P.out && r.roomOf(P) === q.id)) continue; const c = { x: (i.x0 + i.x1) / 2, y: q.y, z: (i.z0 + i.z1) / 2 }, here = r.roomOf(boss) === q.id; if (!here && !this.away(c.x, c.y, c.z, 4)) continue; const path = here ? [] : r.nav.path(r.minds.floorAt(boss.y), boss.x, boss.z, q.f, c.x, c.z); if (!path || (!here && (path.length < 2 || path.some((s) => !this.away(s[0], s[1], s[2], 2.5))))) continue; let l = 0; for (let k = 1; k < path.length; k++) l += Math.hypot(path[k][0] - path[k - 1][0], path[k][2] - path[k - 1][2]); if (l > 26) continue; const s = Math.min(this.dist(c), 16) * 0.5 - l * 0.22 - q.doors.length * 1.6 + Math.min(w * d, 24) * 0.09 + (here ? 1 : 0) + this.R(); if (!best || s > best.s) best = { s, q, c }; }
     if (!best) return; this.room = best.q; this.c = best.c; this.boss = boss; this.at = r.time; this.sayAt = r.time + 6; this.list = [boss, ...M.filter((p) => p !== boss)]; boss.spoke = undefined; r.minds.say(boss, M.length > 1 ? 'stand' : 'solo', 1); r.noise(boss.x, boss.y + 1.5, boss.z, 12, 'shout', boss); r.emit('stand', { p: boss, room: this.room.id, lone: M.length < 2 });
     const L = this.list; this.list = []; L.forEach((p, i) => this.join(p, i * 0.6));

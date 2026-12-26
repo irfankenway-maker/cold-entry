@@ -5,7 +5,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), FREE = ['hold', 'hunt',
 export class Wits {
   constructor(r) { this.r = r; this.k = (r.L.wit ?? 0.7) * (r.tricks ? 1 : 0.5); this.R = rng(((r.h.seed * 457 + 19) ^ 0x3c6e) >>> 0); this.next = 0; this.at = 0; this.goneAt = 0; this.soon = []; }
   // Somebody who can change his plan now.
-  can(p, modes = FREE) { const r = this.r; return p.armed && p.gun && !p.dead && !p.sees && !p.asleep && !p.lie && p.clip !== 'sit' && !p.up && !p.rising && !p.lurk && !p.trick && !p.yard && !p.wanted && !p.stun && !(p.daze > r.time) && !(p.blind > 0) && modes.includes(p.mode) && !r.stand?.holds(p); }
+  can(p, modes = FREE) { const r = this.r; return p.armed && p.gun && !p.dead && !p.sees && !p.asleep && !p.lie && p.clip !== 'sit' && !p.up && !p.rising && !p.lurk && !p.trick && !p.yard && !p.wanted && !p.run && !p.stun && !(p.daze > r.time) && !(p.blind > 0) && modes.includes(p.mode) && !r.stand?.holds(p); }
   luck(x) { return this.R() < x * this.k; }
   told(k, p) { this.at = this.r.time; this.r.emit('wit', { k, p }); return true; }
   call(p, k) { const r = this.r; p.spoke = undefined; r.minds.say(p, k, 1); r.noise(p.x, p.y + 1.5, p.z, 9, 'shout', p); }
