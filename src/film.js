@@ -17,9 +17,9 @@ export class Film {
   zoom(k) { this.a.far = clamp(this.a.far * k, 0.45, 1.9); this.wake(); } swing(x, y) { this.a.turn += x; this.a.tip = clamp(this.a.tip + y, 0.6, 1.5); }
   // Which cameras there are, with their names.
   cams() { const t = this.R?.team?.list || []; return [['above', 'From above'], ['me', 'Your eyes'], ...t.map((m, i) => [i, m.name])]; }
-  open(tape, args) {
+  open(tape, args, from = 'end', t = 0) { this.from = from;
     const g = this.g; this.T = tape; this.args = args; this.on = true; this.rate = 1; this.going = true; this.want = null; this.drag = 0; this.idle = 0; this.kind = 'above'; this.end = false; g.state = 'film'; g.st.post.blur = 0; g.ui.show('film'); g.au.music.play('raid'); this.fresh(); this.rates(); const L = tape.long; { const w = sane(save.wear), [a, b] = ['s1', 's2'].map((m) => ringOf(w, m)), I = this.e.querySelectorAll('.who .mate'); I[0].style.setProperty('--c', a); I[1].style.setProperty('--c', b); I[1].hidden = a === b; } $('#film header span').textContent = `Operation ${g.tale.op}`; $('#film .ticks').innerHTML = tape.marks.filter((m) => m.k !== 'shot' && m.k !== 'bad').map((m) => `<u class="${m.k}" style="left:${((m.t / L) * 100).toFixed(2)}%"></u>`).join('');
-    $('#film .cams').innerHTML = this.cams().map(([k, n]) => `<button data-w="c${k}">${n}</button>`).join(''); this.look('above'); g.st.post.first = true; this.v.fade = 0; this.e.classList.toggle('lost', tape.marks.some((m) => m.k === 'gone')); this.hush(); this.busy = 0; this.cost = 0;
+    $('#film .cams').innerHTML = this.cams().map(([k, n]) => `<button data-w="c${k}">${n}</button>`).join(''); this.look('above'); g.st.post.first = true; this.v.fade = 0; this.e.classList.toggle('lost', tape.marks.some((m) => m.k === 'gone')); this.hush(); this.busy = 0; this.cost = 0; if (t > 0.5) this.want = t;
   }
   // The same house and the same people, before anything happened.
   fresh() { const g = this.g; g.people(this.args); this.R = g.R; this.D = new Deck(this.T, g.R, (k, o) => this.happen(k, o)); Object.defineProperty(g.R.me.focus, 'hand', { value: 1 }); this.v.deadT = 0; this.v.start(g.R); this.yaw = g.R.me.yaw; this.pit = g.R.me.pitch; }
@@ -45,7 +45,7 @@ export class Film {
     this.wake(); if (w === 'shut') { this.shut(); return; } if (w === 'play') { if (this.end) { this.seek(0); this.going = true; } else this.going = !this.going; } else if (w === 'back') this.want = Math.max(0, (this.want ?? this.D.t) - 10); else if (w === 'fore') this.want = Math.min(this.T.long, (this.want ?? this.D.t) + 10); else if (w[0] === 'r') { this.rate = RATES[+w[1]]; this.rates(); } else if (w[0] === 'c') { const k = w.slice(1); this.look(/^\d$/.test(k) ? +k : k); } this.g.on('tick');
   }
   wake() { this.idle = 0; }
-  shut() { if (!this.on) return; this.on = false; this.hush(); const g = this.g; this.a.go('me'); if (this.D.t < this.T.long - 0.5) this.seek(this.T.long); g.stand(); g.ui.show('end'); g.au.music.play(this.T.won ? 'won' : null); g.on('tick'); }
+  shut() { if (!this.on) return; this.on = false; this.hush(); const g = this.g; this.a.go('me'); if (this.D.t < this.T.long - 0.5) this.seek(this.T.long); g.stand(); g.ui.stack = ['end']; if (this.from === 'debrief') g.ui.push('debrief'); else g.ui.draw(); g.au.music.play(this.T.won ? 'won' : null); g.on('tick'); }
   hands() {
     const h = pad.hit; if (!pad.on) return; if (h.some((q) => q)) this.wake(); if (h[B.A]) this.do('play'); if (h[B.LEFT] || h[B.LB]) this.do('back'); if (h[B.RIGHT] || h[B.RB]) this.do('fore'); if (h[B.UP]) this.quick(1); if (h[B.DOWN]) this.quick(-1); if (h[B.Y]) this.turnTo(1); if (h[B.X]) this.turnTo(-1); if (h[B.B] || h[B.MENU]) this.do('shut');
   }
