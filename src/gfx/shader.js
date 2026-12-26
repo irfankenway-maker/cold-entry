@@ -131,7 +131,9 @@ uniform vec3 uSH[4];
 in vec3 vRest;
 #endif
 #ifdef KIT
-in vec3 vRn; uniform mediump sampler2DArray uPat; uniform vec4 uKit[6], uKitF, uKitG;
+in vec3 vRn; uniform mediump sampler2DArray uPat; uniform vec4 uKit[6], uKitF, uKitG, uBand;
+// The thin strip that glows round the top of the arm, never thinner than the screen can show. x: the strip, y: its shine on the cloth beside it.
+vec2 strip() { float x = abs(vRest.x) - abs(uBand.w), f = length(vec2(dFdx(vRest.x), dFdy(vRest.x))), w = max(.0065, f * .85), a = abs(x); if (uBand.w < 0.) a = min(a, abs(x - .034)); return vec2(1. - smoothstep(w * .8, w * 1.2 + f * .3, a), exp(-a * a * 900.)) * step(1e-4, abs(uBand.w)) * step(vRest.z > 0. ? -.02 : -.062, vRest.y - uKitG.z) * (vUv.x > .5 && vUv.y > .5 ? 0. : 1.); }
 // The camouflage at this point of the cloth, worked out in space so it runs on over every seam. o: another piece of the pattern, so a pouch shows on a shirt.
 vec3 camo(float o) { vec3 n = abs(vRn), p = vRest / .62 + o * vec3(.37, .21, .43); n *= n; n *= n; n *= n; n /= n.x + n.y + n.z; vec2 s = step(0., vRn.xz) * vec2(.31, .47); vec3 c = texture(uPat, vec3(p.z + s.x, -p.y, 0.)).rgb * n.x + texture(uPat, vec3(p.x, p.z, 0.)).rgb * n.y + texture(uPat, vec3(p.x + s.y, -p.y, 0.)).rgb * n.z; return mix(vec3(dot(c, vec3(.3, .55, .15))), c, .86) * .78; } // a little duller and darker than the swatch, or it glares in the sun
 #ifndef HELD
@@ -271,6 +273,9 @@ void main() {
   col += df * vec3(.30, .09, .05) * sh * .13;
 #endif
   col += sp;
+#ifdef KIT
+  float gb = 0.; { vec2 s = strip(); gb = s.x; float k = mix(.55, 2.6, uDay); col = mix(col + uBand.rgb * s.y * k * .07, uBand.rgb * k + k * .06, s.x); }
+#endif
 #ifdef LIT
   col += LIT == 1 ? c.rgb * (max(c.g - c.r - .008, 0.) * 2.6) + max(c.g - c.r - .008, 0.) * vec3(.05, .2, .16) : vec3(1., .62, .26) * smoothstep(.3, .5, c.r) * smoothstep(.04, .12, c.r - c.b) * step(c.b, .52) * .16; // the code on a screen, the dial of a radio
 #endif
@@ -289,6 +294,8 @@ void main() {
 #endif
 #ifdef HELD
   o = vec4(col, 2.); // extra.js knows by this what you hold
+#elif defined(KIT)
+  o = vec4(col, 1. + gb * 3.); // goggles let the colour of a strip through, see post.js
 #elif defined(PICTURE)
   o = vec4(col, 1.);
 #else
