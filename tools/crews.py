@@ -12,9 +12,9 @@ HANDSET = 'highpass=f=330,lowpass=f=3300,acompressor=threshold=-24dB:ratio=5:mak
 # many: how many different ones each man gets. Loud ones are shouted, the others said close by; a handset is a voice into a radio.
 LINES = {
   'gang': {
-    'idle': (5, 1.08, 'close', ['Bro, who keeps calling you?', 'No, listen, listen. So I said to him, not my car.', 'Turn it up, turn it up!', 'You owe me twenty. No, forty.', 'Who ate my chips? Seriously, who was it?', 'Ha! He did not say that!', 'Man, I am so bored.', 'Stop waving that thing around, bro.', 'So I just drove off, right? Just drove off!', 'Yo, is there any food left?', 'Bro. Bro. Look at this one.', 'Nobody is coming, man. Relax.']),
-    'wait': (3, 1.15, 'close', ['Oh man. Oh man. Oh man.', 'Shut up! They can hear you!', 'What do we do? What do we do?', 'I am not going to jail, bro.', 'Did they go? Tell me they went.', 'I want to go home, man.']),
-    'who': (2, 1.12, 'close', ['Yo! Who is that?', 'Hey, is somebody there?', 'Bro, was that you?', 'Shh! You hear that?']),
+    'idle': (5, 1.08, 'close', ['Who keeps calling you? Who is that?', 'Danny went out for five minutes. That was last night.', 'Turn it up, turn it up!', 'You owe me, you know that. You all owe me.', 'He said he would pay on Friday. He is not going to pay.', 'You tell him, next time I come to his house.', 'I have not slept in three days, man.', 'Stop waving that thing around!', 'So I just drove off. I left him there, all right? I left him.', 'Look out of the window again. Just look.', 'Do not touch that one. That one is loaded.', 'Nobody is coming, man. Relax.']),
+    'wait': (3, 1.15, 'close', ['Oh man. Oh man. Oh man.', 'Shut up! They can hear you!', 'What do we do? What do we do?', 'I am not going back to jail.', 'Did they go? Tell me they went.', 'I want to go home, man.']),
+    'who': (2, 1.12, 'close', ['Yo! Who is that?', 'Hey, is somebody there?', 'Was that you? Say something!', 'Shh! You hear that?']),
     'alarm': (3, 1.25, 'shout', ['Yo! Yo! They are inside!', 'Police! Everybody up!', 'Somebody is in here! Somebody is in here!', 'Oh no, no, no! They came in!']),
     'contact': (3, 1.25, 'shout', ['There! Shoot him! Shoot him!', 'Get back! Get back!', 'Oh no! He is right there!', 'Come on, then! Come on!']),
     'bolt': (4, 1.25, 'shout', ['Run! Run! Run!', 'I am out! I am out of here!', 'Go! Go! Move!', 'Leave it! Just go!', 'Wait for me! Wait!', 'No way! No way! Go!']),
@@ -38,7 +38,8 @@ LINES = {
     'who': (2, 1.0, 'close', ['Movement.', 'I heard something. Stand by.', 'Quiet. Listen.']),
     'alarm': (2, 1.1, 'radio', ['Contact, inside the building.', 'They are in. Positions.', 'Intruders. Go to positions.']),
     'contact': (2, 1.12, 'shout', ['Contact!', 'Contact, on the door!', 'Eyes on! Engaging!']),
-    'flank': (3, 1.08, 'radio', ['Go round. I will hold them.', 'I have them here. Come in behind.', 'Take the long way. Go.', 'Moving round. Keep them busy.', 'Close the back. Now.']),
+    'flank': (3, 1.08, 'radio', ['Go round. I will hold them.', 'I have them here. Come in behind.', 'Take the long way. Go.', 'All right, take the back way in.', 'Close the back. Now.']),
+    'round': (2, 1.08, 'radio', ['Moving round.', 'Going the long way.', 'I am moving. Stay off the radio.']),
     'split': (2, 1.05, 'close', ['Left is mine. You take right.', 'Two sides. Spread.', 'Cross over. I cover.']),
     'back': (1, 1.1, 'shout', ['Falling back! Cover!', 'Man down. Regroup on me.']),
     'block': (1, 1.08, 'close', ['Wedge that door.', 'Seal it. Quickly.']),
@@ -55,13 +56,15 @@ def crack(i):  # boards torn off: wood splits, the nails groan out, and the piec
     while at < .3: n = int(at * SR); s = f(N(len(t)), [600 + 300 * R.random(), 2600], 'band') * np.exp(-t / R.uniform(.003, .012)) * R.uniform(.5, 1.5); y[n:] += s[:len(t) - n]; at += R.uniform(.012, .05)
     for a, g in ((.52, .8), (.64, .55), (.83, .35)): n = int((a + R.uniform(-.03, .03)) * SR); s = ring([(210, 1, .05), (345, .8, .035), (560, .4, .02)], d) + f(N(len(t)), 900, 'low') * np.exp(-t / .01); y[n:] += s[:len(t) - n] * g
     return norm(y)
+def click(i):  # one press: somebody answers
+    y = clicks(i)[:int(.2 * SR)].copy(); m = int(.03 * SR); y[-m:] *= np.linspace(1, 0, m); return y
 def clicks(i):  # a radio key pressed twice: press, a breath of hiss, let go
     d = .5; t = T(d); y = np.zeros(len(t)); m = int(.105 * SR)
     for a in (.01, .22):
         n = int(a * SR); y[n:n + m] += f(N(m), [500, 2600], 'band') * .35
         for b, g in ((a, 1.5), (a + .105, 1.1)): s = ring([(620, .8, .008), (1150, .6, .006), (1900, .3, .004)], .06) * g; n = int(b * SR); y[n:n + len(s)] += s
     return norm(y, .8, 1.4)
-SOUNDS = {'gang': {}, 'dug': {'nail': [nail(i) for i in range(5)], 'planks': [crack(i) for i in range(2)]}, 'pros': {'clicks': [clicks(i) for i in range(2)]}}
+SOUNDS = {'gang': {}, 'dug': {'nail': [nail(i) for i in range(5)], 'planks': [crack(i) for i in range(2)]}, 'pros': {'clicks': [clicks(i) for i in range(2)], 'click': [click(i) for i in range(2)]}}
 def ogg(a, sr, chain, rate): return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', *(['-af', chain] if chain else []), '-ar', '48000', '-c:a', 'libopus', '-b:a', rate, '-f', 'ogg', '-'], input=a.astype('<f4').tobytes(), stdout=subprocess.PIPE, check=True).stdout
 if __name__ == '__main__':
     d, out = sys.argv[1:3]; only = [a for a in sys.argv[3:] if a != 'new']; from kokoro_onnx import Kokoro; k = Kokoro(f'{d}/kokoro-v1.0.int8.onnx', f'{d}/voices-v1.0.bin')
