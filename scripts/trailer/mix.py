@@ -87,18 +87,23 @@ for i in range(11): play(f'clock:{i}', 100.25 + i, .22, .5, 1, 'm', .4)
 play('a9.shield:0', S('e02', .25), .85, .15, 1, 'l', .35); play('c3.held:1', 107.15, .5, -.1, 1, 'l', .3); play('lungin:2', S('e04', .5), .6); play('lungout:2', S('e04', 1.25), .25)
 for i, t in enumerate((.1, 1.0, 2.0)): play('heart', S('e05', t), .9 - i * .15, 0, .8 - i * .06)
 play('bigshot:2', S('e06', .04), 1.5, 0, .85, 'xl', 1.0); play('rifle:0', S('e06', .04), 1.0, 0, 1, 'xl', .5); play('brass:1', S('e06', .75), .4, .3, .9, 'l', .5); play('fall:0', S('e06', .55), .45, .2, 1, 'l', .3)
-c = snd('s2.side.l:1'); e = np.abs(c).max(1); e = np.convolve(e, np.ones(960) / 960, 'same'); mid = len(c) // 4 + int(np.argmin(e[len(c) // 4:len(c) * 3 // 5])); x = c[mid:].copy(); x[:300] *= np.linspace(0, 1, 300)[:, None]; put(mix, x, S('e07', .25), 0.8); put(mix, wet(x, 'l', .25), S('e07', .25), .8)
-play('boom:0', 116.02, .8, 0, .6, 'xl', .8); play('thunder:0', 117.2, .35, 0, .8)
+c = snd('s2.side.l:1'); e = np.abs(c).max(1); e = np.convolve(e, np.ones(960) / 960, 'same'); mid = len(c) // 4 + int(np.argmin(e[len(c) // 4:len(c) * 3 // 5])); x = c[mid:].copy(); x[:300] *= np.linspace(0, 1, 300)[:, None]; put(mix, x, S('e07', -.2), 0.8); put(mix, wet(x, 'l', .25), S('e07', -.2), .8)
+play('boom:0', 116.02, .8, 0, .6, 'xl', .8); play('thunder:0', 118.9, .2, 0, .8)
 # --- the storyteller: [from, to] of every line in the take, and where it goes
-V = dec(path=voice); LINE = [(0, 4.15), (5.15, 8.5), (9.4, 13.3), (14.15, 17.65), (18.5, 19.35), (19.4, 25.45), (26.2, 29.2), (30.2, 34.5), (35.3, 39.1), (39.1, 42.85), (43.8, 48.55), (49.8, 51.7), (52.6, 54.4), (55.55, 59.8)]
-AT = [2, 7, 11.6, 16.1, 21.2, 25.4, 48, 64.3, 74, 85, 92.4, 101.2, 105.2, 113.9]
-for (a, b), t in zip(LINE, AT): x = V[int(a * SR):int(b * SR)].copy(); x[:480] *= np.linspace(0, 1, 480)[:, None]; x[-480:] *= np.linspace(1, 0, 480)[:, None]; put(say, x, t)
-B = dec(path=bed); D = '/tmp/mix'; N = 120 * SR; subprocess.run(['mkdir', '-p', D])
+V = dec(path=voice); LINE = [(0, 4.15), (5.15, 8.5), (9.4, 13.3), (14.15, 17.65), (18.5, 19.35), (19.4, 25.45), (26.2, 29.2), (30.2, 34.5), (35.3, 39.1), (39.1, 42.85), (43.8, 48.55), (49.8, 51.7), (52.6, 54.4), (55.55, 58.05), (58.05, 59.8)]
+AT = [2, 7, 11.6, 16.1, 21.2, 25.4, 48, 64.3, 74, 85, 92.4, 101.2, 105.2, 113.45, 117.3]
+for (a, b), t in zip(LINE, AT): x = V[int(a * SR):int(b * SR)].copy(); q = np.sort(np.convolve((filt(x, 250, 4500) ** 2).mean(1), np.ones(2400) / 2400, 'same'))[-len(x) // 3:]; x *= 0.16 / np.sqrt(q.mean()); x[:480] *= np.linspace(0, 1, 480)[:, None]; x[-480:] *= np.linspace(1, 0, 480)[:, None]; put(say, x, t)
+B = dec(path=bed).copy()
+# Where music or hits are dense, everything else steps back a little more for him: line -> dB.
+for i, k in {1: 2, 3: 2, 5: 9, 6: 2, 7: 8, 10: 7, 14: 13}.items():
+    a, b = AT[i] - 0.35, AT[i] + LINE[i][1] - LINE[i][0] + 0.3; t = np.arange(len(B)) / SR; g = np.interp(t, [a, a + 0.35, b, b + 0.5], [0, 1, 1, 0]); g = (10 ** (-k * g / 20)).astype(np.float32)[:, None]
+    B *= g; m = min(len(g), len(mix)); mix[:m] *= g[:m]; amb[:m] *= g[:m]
+D = '/tmp/mix'; N = 120 * SR; subprocess.run(['mkdir', '-p', D])
 for n_, x in (('m', B[:N]), ('v', say[:N]), ('x', mix[:N]), ('a', amb[:N])): x.astype(np.float32).tofile(f'{D}/{n_}.raw')
-F = "[0]volume=0.8[m];[1]highpass=f=60,bass=g=3:f=110,equalizer=f=300:t=q:w=1:g=-2,treble=g=1.5:f=4500,acompressor=threshold=-22dB:ratio=3.5:attack=8:release=160:makeup=6,aecho=0.9:0.25:43|71:0.10|0.07,asplit=3[v][k][k2];[2]volume=1.7,acompressor=threshold=-14dB:ratio=2.5:attack=2:release=120:makeup=1.6,asplit[x][kx];[m][kx]sidechaincompress=threshold=0.12:ratio=3.5:attack=5:release=180[m1];[m1][k]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=450[m2];[3][x]amix=2:normalize=0[xa];[xa][k2]sidechaincompress=threshold=0.04:ratio=3:attack=30:release=350[x2];[m2][x2][v]amix=3:normalize=0,anull[o]"
+F = "[0]volume=0.8[m];[1]highpass=f=60,bass=g=3:f=110,equalizer=f=300:t=q:w=1:g=-2,treble=g=1.5:f=4500,acompressor=threshold=-20dB:ratio=3:attack=6:release=140:makeup=7,aecho=0.9:0.25:43|71:0.10|0.07,asplit=3[v][k][k2];[2]volume=1.7,acompressor=threshold=-14dB:ratio=2.5:attack=2:release=120:makeup=1.6,asplit[x][kx];[m][kx]sidechaincompress=threshold=0.12:ratio=3.5:attack=5:release=180[m1];[m1][k]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=600[m2];[3][x]amix=2:normalize=0[xa];[xa][k2]sidechaincompress=threshold=0.02:ratio=4:attack=40:release=400[x2];[m2][x2][v]amix=3:normalize=0,anull[o]"
 a = ['ffmpeg', '-v', 'error', '-y']
 for n_ in 'mvxa': a += ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f'{D}/{n_}.raw']
 subprocess.run(a + ['-filter_complex', F, '-map', '[o]', '-c:a', 'pcm_f32le', f'{D}/pre.wav'], check=True)
 # One gain for the whole film, so quiet stays quiet, and a limiter for the biggest hits.
 r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f'{D}/pre.wav', '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(r[r.rindex('I:') + 2:].split()[0]); print('loudness', I)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{D}/pre.wav', '-af', f'volume={-14.5 - I}dB,alimiter=limit=0.82:attack=3:release=90:level=0:latency=1', '-ar', '48000', '-c:a', 'pcm_s16le', out], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{D}/pre.wav', '-af', f'volume={-14.5 - I}dB,aresample=192000,alimiter=limit=0.82:attack=3:release=90:level=0:latency=1', '-ar', '48000', '-c:a', 'pcm_s16le', out], check=True)
