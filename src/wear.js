@@ -1,5 +1,5 @@
 // The page where you dress the squad: one camouflage for all four, and helmets, masks, vests and the rest for each man. The men themselves stand behind it (src/gfx/studio.js).
-import { save, store } from './save.js'; import { pad, stick, B } from './pad.js';
+import { save, store } from './save.js'; import { pad, stick } from './pad.js';
 import { PB, glyph } from './glyphs.js'; import { CAMOS } from './camos.js'; import { swatch } from './gfx/camo.js';
 import { SLOTS, GLOW, SHARED, CREW, TINT, START, sane, hand, chance } from './gear.js';
 import { locked } from './career.js';
@@ -15,7 +15,7 @@ export class Wear {
   worn() { return sane(save.wear, this.rank); }
   // What the game should draw behind the page, and where there is room for it.
   show(dt) {
-    if (pad.on) { this.dx -= stick(2)[0] * dt * 3.4; for (const [b, s] of [[B.LB, -1], [B.RB, 1]]) if (pad.hit[b]) { const i = TABS.findIndex(([k]) => k === this.man); this.click({ dataset: { man: TABS[(i + s + TABS.length) % TABS.length][0] } }); } } const t = this.dx; this.dx = 0; if (!this.box || this.w !== innerWidth || this.h !== innerHeight) { this.w = innerWidth; this.h = innerHeight; const p = $('#wear .pick').getBoundingClientRect(), a = $('#wear header').getBoundingClientRect().bottom, b = $('#wear .see').getBoundingClientRect().top; this.box = { x: p.left / innerWidth - 1, y: 1 - (a + b) / innerHeight, w: (p.left / innerWidth) * 0.97, h: ((b - a) / innerHeight) * 0.98 }; }
+    if (pad.on) { this.dx -= stick(2)[0] * dt * 3.4; } const t = this.dx; this.dx = 0; if (!this.box || this.w !== innerWidth || this.h !== innerHeight) { this.w = innerWidth; this.h = innerHeight; const p = $('#wear .pick').getBoundingClientRect(), a = $('#wear header').getBoundingClientRect().bottom, b = $('#wear .see').getBoundingClientRect().top; this.box = { x: p.left / innerWidth - 1, y: 1 - (a + b) / innerHeight, w: (p.left / innerWidth) * 0.97, h: ((b - a) / innerHeight) * 0.98 }; }
     return { man: this.man, slot: this.man === 'all' ? null : this.slot, up: this.up, spin: t, ...this.box };
   }
   // Changes something, keeps it and puts it on them.
