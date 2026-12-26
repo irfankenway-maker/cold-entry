@@ -39,7 +39,7 @@ export function fitout(T) {
     wc(m) {
       const { r } = m, S = ['x0', 'x1', 'z0', 'z1'].map((s) => [s, along(m, s)]).sort((a, b) => b[1].hi - b[1].lo - a[1].hi + a[1].lo); let n = 0;
       for (const [s, A] of S) { for (let u = A.lo; u + 0.98 <= A.hi + 0.01 && n < 3;) { const c = u + 0.5; if (near(m, s, c, 0.98, 1.5)) { u += 0.15; continue; } const L = [['toilet', ...A.at(c, 0.36), A.face]]; if (u + 1.04 < A.hi) L.push(['stall', ...A.at(u + 1.0, 0.7), A.face]); if (!n && u > A.lo + 0.1) L.push(['stall', ...A.at(u, 0.7), A.face]); const O = set(m, L); if (O) { n++; u += 1.04; } else u += 0.15; } if (n) break; }
-      const old = () => { ROOM.wc(m); for (const o of m.items) if (o.k === 'mirror') o.k = 'mirror_p'; }; if (!n) return old(); let b = 0; for (let k = 0; k < Math.min(n, 2); k++) { const o = m.wall('handbasin', { front: 0.2 }) || (b ? null : m.wall('handbasin')); if (o) { b++; m.hang('mirror_p', o.side, o.s, 1.15); } } if (!b) { for (const o of m.items.filter((v) => v.k === 'toilet' || v.k === 'stall')) m.drop(o); m.items.length = 0; return old(); } if (r.chance(0.8)) m.wall('bin_p', { at: 'end' });
+      const old = () => { ROOM.wc(m); for (const o of m.items) if (o.k === 'mirror') o.k = 'mirror_p'; }; if (!n) return old(); let b = 0; for (let k = 0; k < Math.min(n, 2); k++) { const o = m.wall('handbasin', { front: 0.2 }) || (b ? null : m.wall('handbasin')); if (o) { b++; const A = along(m, o.side); m.hang('mirror_p', o.side, Math.max(A.lo + 0.27, Math.min(A.hi - 0.27, o.s)), 1.15); } } if (!b) { for (const o of m.items.filter((v) => v.k === 'toilet' || v.k === 'stall')) m.drop(o); m.items.length = 0; return old(); } if (r.chance(0.8)) m.wall('bin_p', { at: 'end' });
     },
     // ---- School
     classroom(m, w, d) {
