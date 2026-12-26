@@ -40,7 +40,7 @@ export class Lanes extends Range {
   get paper() { if (this.phase !== 'relax') return null; const i = this.lane(); return this.list.find((b) => b.lane === i) || null; }
   hands(I) {
     const b = this.paper, r = this.r; if (b && !r.done) { if (I.useTap) { b.holes.length = 0; b.sum = 0; b.last = 0; r.emit('board', { b, kind: 'fresh' }); } if (I.flash) { b.want = STEPS[(STEPS.indexOf(b.want) + 1) % STEPS.length]; r.emit('board', { b, kind: 'move' }); } }
-    return { ...super.hands(I), use: false, useTap: false, kick: false, power: false, swap: this.id === 'load' ? false : I.swap };
+    return { ...super.hands(I), use: false, useTap: false, kick: false, power: false, swap: this.id === 'load' ? false : I.swap, reload: I.reload && !(this.id === 'load' && this.phase === 'ready') }; // the reload is the lesson there, so not before the buzzer
   }
   up() { return this.fin ? [] : this.list.filter((b) => b.foe); }
   rooms() { return []; }
@@ -80,7 +80,7 @@ export class Lanes extends Range {
   eyes(dt, real) { this.wave(dt, real, () => { const b = this.list[this.q.pop()]; this.show(b, 2.6); return b; }); }
   judge(dt, real) { this.wave(dt, real, () => this.q.pop().map((i) => { const b = this.list[i]; this.show(b, 2.7); return b; })); }
   run(dt, real) { this.wave(dt, real, () => { const b = this.list[this.q.pop()]; this.show(b, 1e9); return b; }); }
-  steel(dt, real) { this.sec += real; if (this.list.every((b) => b.down)) this.finish(); }
+  steel(dt, real) { this.sec += real; if (this.list.every((b) => b.down)) { this.finish(); return; } if (this.r.me.guns.some((w) => w.round || w.mag > 0 || (w.G.shells ? w.spare > 0 : w.mags.some((m) => m > 0))) && !this.none) return; if (!this.none) { this.none = 1; this.r.emit('range', { kind: 'dry' }); } if ((this.none += dt) > 2.4) { this.miss = this.list.filter((b) => !b.down).length; this.finish(); } } // nothing left to shoot with ends it
   load(dt, real) { this.steel(dt, real); }
   // Sixty seconds, quicker and quicker. Real seconds here too: focus is no way to get more of them.
   minute(dt, real) {
@@ -100,7 +100,7 @@ export class Lanes extends Range {
   }
   // Nobody shoots before the buzzer. If you do, everything waits again.
   shot(o, d, G, ball = 0) { const r = this.r; if (this.phase === 'ready' && ball === 0 && this.told) { this.early++; this.t = 0.8; this.wait = 2.4 + this.dice() * 1.8; r.emit('range', { kind: 'early' }); } return super.shot(o, d, G, ball); }
-  solid(P) { P.z = Math.min(P.z, L0 - 0.68); }
+  solid(P) { P.z = Math.min(P.z, L0 - 0.68); if (this.id !== 'relax') P.z = Math.max(P.z, L0 - 1.35); } // the timed ones are shot from the middle lane, where nothing hides anything
   // How well the sheet in front of you is shot: rounds, points, and how far apart the last five are.
   card() { const b = this.paper; if (!b) return null; const L = b.holes.slice(-5); let g = 0; for (const p of L) for (const q of L) g = Math.max(g, Math.hypot(p[0] - q[0], p[1] - q[1])); return { d: b.want, n: b.holes.length, sum: b.sum, last: b.last, group: L.length > 1 ? Math.round(g * 1000) / 10 : 0 }; }
   result() { const S = this.r.score, f = (t) => Math.floor(t * 10 + 1e-6) / 10, total = this.s.more ? this.points : Math.round((f(this.time) + this.extra) * 10) / 10; return { time: f(this.time), extra: this.extra, total, gold: this.gold, more: !!this.s.more, medal: medalFor(this.s, total), shots: S.shots, hits: S.hits, calm: S.calmHurt, armed: this.n, miss: this.miss, row: this.best, hall: 1 }; }
