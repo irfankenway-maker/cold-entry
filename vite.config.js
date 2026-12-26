@@ -19,4 +19,4 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
  e.respondWith(caches.match(r,{ignoreVary:true}).then(m=>m||fetch(r)));});` });
   },
 });
-export default defineConfig(({ command }) => ({ define: { __VERSION__: JSON.stringify(VERSION), __FILES__: JSON.stringify(command === 'build' ? NAMES : {}) }, build: { target: 'esnext', chunkSizeWarningLimit: 1200 }, worker: { format: 'es' }, plugins: [sw()] }));
+export default defineConfig(({ command }) => ({ define: { __VERSION__: JSON.stringify(VERSION), __FILES__: JSON.stringify(command === 'build' ? NAMES : {}) }, build: { target: 'esnext', cssMinify: false, chunkSizeWarningLimit: 1200 }, worker: { format: 'es' }, plugins: [sw()] }));
