@@ -12,7 +12,7 @@ export class Tricks {
   }
   // ---- hiding: out of sight of every door, in the dark if he can reach the switch
   hide() {
-    const r = this.r, n = r.nav, L = r.people.filter((p) => p.armed && !p.asleep && !p.wanted && !p.run && p.pose !== 'lie' && p.pose !== 'sit' && r.h.rooms[p.room].type !== 'hall'), want = 1 + (r.h.big && this.R() < 0.6 ? 1 : 0); L.sort((a, b) => ('ha'.indexOf(b.role[0]) - 'ha'.indexOf(a.role[0])) + this.R() * 0.5);
+    const r = this.r, n = r.nav, L = r.people.filter((p) => p.armed && !p.asleep && !p.wanted && p.pose !== 'lie' && p.pose !== 'sit' && r.h.rooms[p.room].type !== 'hall'), want = 1 + (r.h.big && this.R() < 0.6 ? 1 : 0); L.sort((a, b) => ('ha'.indexOf(b.role[0]) - 'ha'.indexOf(a.role[0])) + this.R() * 0.5);
     for (const p of L) { if (this.lurk.length >= want) break; const q = r.h.rooms[p.room], s = this.nook(q, p); if (!s) continue; Object.assign(p, { x: s.x, z: s.z, y: q.y, yaw: s.yaw, want: s.yaw, lurk: true, role: 'hide', pose: 'crouch', duck: 1, clip: 'crouch', cs: 0, hold: 'low', breathAt: 1 + this.R() * 3 }); p.home = { x: s.x, z: s.z, yaw: s.yaw }; this.lurk.push(p); } void n;
   }
   // The place in a room that is seen from the fewest spots in its doorways.
@@ -104,7 +104,7 @@ export class Tricks {
     if (p.patience <= 0 && p.sees) { if (!p.hot) { p.hot = 1; p.shootAt = Math.max(r.time + 0.6 * r.L.react, p.warned + 1.25); } p.err += (0.05 * r.L.aim - p.err) * (1 - Math.exp(-dt / 1.6)); if (r.time > p.shootAt && p.lean > 0.85 && Math.abs(wrap(tx - p.yaw - p.aimYaw)) < 0.25) { M.shoot(p); p.fired = r.time; p.shootAt = r.time + (1.15 + r.rand() * 0.5) * r.L.react; } } else if (p.patience > 1.5 && p.hot) p.hot = 0; return ['creep', 'aim', mv ? 0.55 : 0.001];
   }
   // Somebody else in the building hears him and comes to help, a few seconds after the talking starts.
-  help(p) { const r = this.r; if (r.level === 'easy' || this.R() > 0.65) return; const L = r.people.filter((q) => q !== p && q.armed && !q.dead && !q.asleep && !q.lurk && !q.yard && !q.wanted && !q.run && !q.sees && ['hold', 'hunt', 'wary', 'idle', 'flee'].includes(q.mode) && flat(q, p) + Math.abs(q.y - p.y) * 2 < 16).sort((a, b) => flat(a, p) - flat(b, p)); if (L[0]) this.soon.push({ t: r.time + 3.5, f: () => { const q = L[0]; if (q.dead || q.sees || !p.cap || p.dead) return; r.minds.say(q, 'alarm', 1); r.minds.seek(q); } }); }
+  help(p) { const r = this.r; if (r.level === 'easy' || this.R() > 0.65) return; const L = r.people.filter((q) => q !== p && q.armed && !q.dead && !q.asleep && !q.lurk && !q.yard && !q.wanted && !q.sees && ['hold', 'hunt', 'wary', 'idle', 'flee'].includes(q.mode) && flat(q, p) + Math.abs(q.y - p.y) * 2 < 16).sort((a, b) => flat(a, p) - flat(b, p)); if (L[0]) this.soon.push({ t: r.time + 3.5, f: () => { const q = L[0]; if (q.dead || q.sees || !p.cap || p.dead) return; r.minds.say(q, 'alarm', 1); r.minds.seek(q); } }); }
   // You talk to him. It takes a calm voice: time to answer between two calls, your gun off him, and a few steps between you. Some never give up.
   talk(p, faced) {
     const r = this.r, me = r.me, gap = r.time - (p.askT ?? -9), rush = gap < 2.4, gun = me.ads > 0.4 && faced, close = flat(me, p) < CLOSE; p.askT = r.time; p.asks++; if (rush) { p.rush = r.time; p.patience -= 1.4; } else { p.patience = Math.min(p.full, p.patience + (gun ? 0.4 : 1.5)); if (!gun) p.trust += (0.22 + (1 - p.nerve) * 0.22 + (close ? 0 : 0.1) + (r.score.dropped > 1 ? 0.06 : 0)) * Math.min(1.3, r.L.yield); }

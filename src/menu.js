@@ -2,8 +2,8 @@
 import { pad, B, isDown } from './pad.js';
 import { Steer, next } from './nav.js';
 const $ = (s, r = document) => r.querySelector(s), now = () => performance.now(), CLIP = '.body, .guns, .opts, .cloths, .slots, .tale', calm = matchMedia('(prefers-reduced-motion: reduce)');
-const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header', PICK = '.seg, .lv, .tabs, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-fv', 'data-lv', 'data-map', 'data-case', 'data-solo', 'data-go', 'data-man', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
-const TURN = '.names [data-sh], #brief .tabs [data-grp], #wear [data-man], #file [data-case]'; // tabs: L1 and R1 turn them, and so does walking along them
+const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header, #debrief > *', PICK = '.seg, .lv, .tabs, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-fv', 'data-lv', 'data-map', 'data-man', 'data-mo', 'data-fl', 'data-d', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
+const TURN = '.names [data-sh], #brief .tabs [data-grp], #wear [data-man], #debrief [data-fl]'; // tabs: L1 and R1 turn them, and so does walking along them
 const line = (e) => e.closest('#settings .seg[data-k], #binds .seg[data-k]'); // a setting is one thing: left and right change it at once
 const seen = (e) => !!e?.isConnected && !!e.offsetParent;
 // How to find a button again after its page was drawn anew.
@@ -13,9 +13,9 @@ export class Menu {
   get page() { return document.getElementById(this.ui.top); }
   get awake() { return this.ui.dev === 'pad' && !['hud', 'film', 'cine', 'busy', 'load', 'thumbs'].includes(this.ui.top) && !!this.ui.top; }
   // Everything you can stand on. Of a setting only what is chosen, because left and right change it.
-  list() { return [...this.page.querySelectorAll('button:not(:disabled), input')].filter((e) => { if (!e.offsetParent) return false; const s = line(e); return !s || e.classList.contains('on') || (e === s.firstElementChild && !$('.on', s)); }); }
+  list() { return [...this.page.querySelectorAll('button:not(:disabled), input')].filter((e) => { if (!e.offsetParent || e.tabIndex < 0) return false; const s = line(e); return !s || e.classList.contains('on') || (e === s.firstElementChild && !$('.on', s)); }); }
   // Where a page begins.
-  start() { const P = this.page, L = this.list(), one = (s) => L.find((e) => e.matches(s)); return one('.main') || one(':is([data-map], [data-camo], [data-slot]).on') || L.find((e) => e.closest('.sheet.on, .jobs')) || one('.names .on') || (P && L.find((e) => !e.classList.contains('no'))) || null; }
+  start() { const P = this.page, L = this.list(), one = (s) => L.find((e) => e.matches(s)); return one('#debrief .body .on') || one('.main') || one(':is([data-map], [data-camo], [data-slot]).on') || L.find((e) => e.closest('.sheet.on, .jobs')) || one('.names .on') || (P && L.find((e) => !e.classList.contains('no'))) || null; }
   // Another page has come up. how: 1 deeper, -1 back, 0 something else.
   turn(from, how) {
     if (from === 'busy' ? false : from) this.keep(from); const t = this.ui.top, k = this.kept[t]; if (t === 'busy') this.asked = from === 'busy' ? this.asked : from; const again = how < 0 || (this.asked === t && t !== 'busy'), P = this.page; this.slide.clear(); this.was.clear();
@@ -26,7 +26,7 @@ export class Menu {
   keep(id) { const P = document.getElementById(id), f = this.ui.foc; if (P) this.kept[id] = { name: f && P.contains(f) ? nameOf(f) : this.kept[id]?.name, tops: [...P.querySelectorAll('.body')].map((e) => [e, e.scrollTop]) }; }
   find(name) { const e = name && this.page?.querySelector(name); if (!e) return null; if (seen(e)) { const s = line(e); return s ? $('.on', s) || e : e; } return null; }
   focus(e, o = {}) {
-    const u = this.ui; if (!e) return; if (u.foc !== e) { u.foc?.classList.remove('foc'); u.foc = e; } e.classList.add('foc'); this.name = nameOf(e); const q = e.getBoundingClientRect(); if (!o.col) this.X = (q.left + q.right) / 2; const part = e.closest(PART); if (part) this.was.set(part, e);
+    const u = this.ui; if (!e) return; if (u.foc !== e) { u.foc?.classList.remove('foc'); u.foc = e; } e.classList.add('foc'); this.name = nameOf(e); if (u.top === 'debrief') u.debrief.over(e); const q = e.getBoundingClientRect(); if (!o.col) this.X = (q.left + q.right) / 2; const part = e.closest(PART); if (part) this.was.set(part, e);
     this.round = (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 4) + 5; this.reveal(e, o.jump); this.run();
   }
   // Scrolls so that the choice and a bit of what comes after it can be seen.
@@ -60,11 +60,12 @@ export class Menu {
   step() {
     if (!this.awake) { if (this.p) this.dark(); return; } const u = this.ui, h = pad.hit, P = this.page; if (!seen(u.foc) || !P.contains(u.foc)) this.focus(this.find(this.name) || this.start()); if (!u.foc) return;
     if (!this.going && this.p) { const g = this.goal(u.foc); if (!g ? this.ring.classList.contains('on') : g.some((v, i) => Math.abs(v - this.p[i]) > 0.5) || !this.ring.classList.contains('on')) this.run(); }
-    const s = pad.axes[3], t = now(), dt = Math.min(50, t - (this.at || t)), body = $('.body', P); this.at = t; if (Math.abs(s) > 0.25 && body) { const y = body.scrollTop; body.scrollTop += s * dt * 1.1; this.slide.delete(body); if (body.contains(u.foc)) this.ride(0, body.scrollTop - y); }
+    const s = pad.axes[3], t = now(), dt = Math.min(50, t - (this.at || t)), body = $('.body', P); this.at = t; if (Math.abs(s) > 0.25 && body && u.top !== 'debrief') { /* there it turns the model */ const y = body.scrollTop; body.scrollTop += s * dt * 1.1; this.slide.delete(body); if (body.contains(u.foc)) this.ride(0, body.scrollTop - y); }
     const ax = (i) => (isDown(16 + i) || isDown(17 + i) ? pad.axes[i ? 0 : 1] : 0), d = this.steer.read({ x: isDown(B.RIGHT) - isDown(B.LEFT), y: isDown(B.DOWN) - isDown(B.UP) }, { x: h[B.LEFT] || h[B.RIGHT], y: h[B.UP] || h[B.DOWN] }, { x: ax(2), y: ax(0) }, t);
+    if (u.top === 'end' && h[B.Y] && seen($('.drill', P))) { this.press($('.drill', P)); return; }
     if (h[B.LB] || h[B.RB]) { this.tab(h[B.RB] ? 1 : -1); return; }
-    { const e = h[B.MENU] && ['title', 'brief'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(h[B.X] ? '[data-a=maps]' : '[data-a=other]:not([hidden]), [data-a=file]:not([hidden])', P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
-    if (h[B.A]) { if (this.lost(body)) this.catch(body, 1); else this.press(u.foc); } else if (d) this.go(d, dt, body); if (h[B.B] || (h[B.MENU] && u.top === 'pause')) { if (u.stack.length > 1 || u.top === 'pause') { if (u.top === 'brief') u.brief.left(); if (u.top === 'wear') u.wear.left(); if (u.top === 'file') { u.tone = 'back'; u.act('back'); u.tone = null; return; } u.tap('back'); u.back(); } }
+    { const e = h[B.MENU] && ['title', 'brief'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(`[data-a=${h[B.X] ? 'maps' : 'other'}]`, P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
+    if (h[B.A]) { if (this.lost(body)) this.catch(body, 1); else this.press(u.foc); } else if (d) this.go(d, dt, body); if (h[B.B] || (h[B.MENU] && u.top === 'pause')) { if (u.stack.length > 1 || u.top === 'pause') { if (u.top === 'brief') u.brief.left(); if (u.top === 'wear') u.wear.left(); u.tap('back'); u.back(); } }
   }
   // L1 and R1: the next tab, or the next kind of place.
   tab(s) {

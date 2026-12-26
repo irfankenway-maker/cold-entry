@@ -64,5 +64,3 @@ export function tale(h, { k = 0, n = 1, mood = 'normal' } = {}) {
 }
 // A story you have not had for a while. seen: the last ones, newest first.
 export function pickTale(seen = [], rand = Math.random) { const all = TALES.map((_, i) => i).filter((i) => !OUT.has(i)), old = new Set(seen.filter((i) => all.includes(i)).slice(0, Math.floor(all.length * 0.7))), L = all.filter((i) => !old.has(i)); return { k: L[Math.floor(rand() * L.length)], n: 1 + Math.floor(rand() * 1e6) }; }
-// For the cases (cases.js): a name for the operation, and the line about what goes on in there.
-export const codename = (r) => `${r.pick(ONE)} ${r.pick(TWO)}`, tone = (mood, r) => r.pick(MOOD[mood] || MOOD.normal);
