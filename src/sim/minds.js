@@ -66,7 +66,7 @@ export class Minds {
   }
   hunt(p) { if (this.r.stand?.holds(p)) { p.mode = 'hold'; p.path = null; p.t = 0; return; } const k = p.known; if (!k) { this.post(p); return; } p.mode = 'hunt'; p.duck = 0; p.t = 0; this.go(p, this.floorAt(k.y), k.x, k.z, 'creep'); if (!p.path) this.post(p); }
   // The floor under him; outside it is lower.
-  under(p) { return p.z < 0.14 ? p.y : this.floorAt(p.y) * this.r.h.FH; }
+  under(p) { return p.z < 0.14 || p.z > this.r.h.D + 0.1 ? p.y : this.floorAt(p.y) * this.r.h.FH; }
   // One of the last: goes to where you are, room by room, quietly once he is near.
   seek(p) {
     const r = this.r, P = r.me; if (r.stand?.holds(p) || p.stun > 0 || p.daze > r.time || r.time < (p.seekAt || 0) || ['fight', 'tied', 'dead'].includes(p.mode)) return; p.seekAt = r.time + 3 + r.rand() * 2; p.known = { x: P.x + (r.rand() - 0.5) * 1.6, y: P.y, z: clamp(P.z + (r.rand() - 0.5) * 1.6, 0.7, r.h.D - 0.7), t: r.time, sure: 0.4 };
