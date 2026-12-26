@@ -17,12 +17,12 @@ def string(note, d, damp=.35, bright=2600, pick=.17, hold=1.0):
     ring = np.exp(-6.9 / (f * 5.5 * hold * (110 / f) ** .35)); loop = np.convolve([1 - a, a], [damp / 2, 1 - damp, damp / 2]) * ring
     y = lfilter([1], np.concatenate([[1], np.zeros(n - 1), -loop]), x); y = flt(y, 45, 'high'); y /= np.abs(y).max() + 1e-9
     return y * np.minimum(1, t / .0015) * np.clip((d - t) / .12, 0, 1)
-def guitar(note, d, vel=1, hold=1.0): return flt(string(note, d, .45, 1300 + 1500 * vel, .2, hold), 3200) * vel  # clean, neck pickup
+def guitar(note, d, vel=1, hold=1.0): return flt(string(note, d, .6, 1200 + 1100 * vel, .2, hold), 2000) * vel  # clean, neck pickup
 def lead(note, d, bend=0, drive=2.2):
     """An electric guitar that sings through a warm, half broken-up amplifier and a slow tremolo."""
     y = string(note, d + .5, .3, 2400, .28, 2.6); t = T(d + .5)[:len(y)]
     if bend or d > .8: w = -bend * np.exp(-t / .07) + .10 * np.sin(2 * np.pi * 5.1 * t) * np.clip((t - .45) / .6, 0, 1); src = np.cumsum(2 ** (w / 12)); y = np.interp(src, np.arange(len(y)), y)  # a slide up into the note, then a little vibrato
-    y = np.tanh(y * drive * (1 + 1.2 * (1 - np.exp(-t / .5)))) / np.tanh(drive); y = flt(flt(y, 2300), 110, 'high')
+    y = np.tanh(y * drive * (1 + 1.2 * (1 - np.exp(-t / .5)))) / np.tanh(drive); y = flt(flt(y, 1900), 110, 'high')
     return y * (.84 + .16 * np.sin(2 * np.pi * 4.6 * t)) * np.where(t > d, np.exp(-(t - d) / .09), 1) * np.clip((d + .5 - t) / .05, 0, 1)
 def upright(note, d, vel=1):  # a double bass, plucked with a finger
     t = T(d); f = hz(note); y = string(note, d, .7, 900, .3, .55); return np.tanh((flt(y, 900) * 1.1 + .55 * np.sin(2 * np.pi * f * t) * np.exp(-t / .55)) * 1.2) * vel * np.minimum(1, t / .004) * np.clip((d - t) / .06, 0, 1)
@@ -49,24 +49,24 @@ hum = lambda k=.012: M.R.uniform(0, k)  # nobody plays exactly on the beat
 PIANO = lambda n, d: felt(n, max(2.6, d), .75)
 
 # ---- the themes
-def rain():  # Rain on the Block: somebody alone at a piano, and a cello that answers. G minor, very slow.
-    s = Score(24, 63); C = {'Gm': ['G2', 'D3', 'Bb3', 'D4'], 'Eb': ['Eb2', 'Bb2', 'G3', 'Bb3'], 'Bb': ['Bb2', 'F3', 'Bb3', 'D4'], 'F': ['F2', 'C3', 'A3', 'C4'], 'Cm': ['C3', 'G3', 'Eb4', 'G3'], 'Ds': ['D2', 'A2', 'G3', 'A3'], 'D': ['D2', 'A2', 'F#3', 'A3']}
-    P = 'Gm Eb Bb F Gm Eb Cm D Eb F Gm Bb Eb Cm Ds D Gm Eb Bb F Gm Eb Cm D'.split(); rainfall(s, .011)
+def rain():  # Rain on the Block: somebody alone at a piano, and a cello that answers. G minor, very slow, the bass walks down by half steps.
+    s = Score(24, 63); C = {'Gm': ['G2', 'D3', 'Bb3', 'D4'], 'Eb': ['Eb2', 'Bb2', 'G3', 'Bb3'], 'Bb': ['Bb2', 'F3', 'Bb3', 'D4'], 'F': ['F2', 'C3', 'A3', 'C4'], 'Cm': ['C3', 'G3', 'Eb4', 'G3'], 'DF': ['F#2', 'D3', 'A3', 'D4'], 'Dm': ['F2', 'D3', 'A3', 'D4'], 'CE': ['E2', 'C3', 'G3', 'C4'], 'GD': ['D2', 'D3', 'G3', 'Bb3'], 'Ds': ['D2', 'A2', 'G3', 'A3'], 'D': ['D2', 'A2', 'F#3', 'A3']}
+    P = 'Gm DF Dm CE Eb GD Cm D Eb F Gm Bb Eb Cm Ds D Gm DF Dm CE Eb GD Cm D'.split(); rainfall(s, .011)
     for b, c in enumerate(P):
         L = C[c]; mid = 8 <= b < 16
-        for i, k in enumerate((0, 1, 2, 3, 2, 3, 1, 2) if mid or b >= 16 else (0, 1, 2, 3, 2)): s.put(felt(L[k], 3.6, .7 if i == 0 else .42), b, i / 2 + hum(), g=(.34 if i == 0 else .17) * (1.1 if mid else 1), pan=-.3 + .1 * k, wet=.6)
+        for i, k in enumerate((0, 1, 2, 3, 2, 3, 1, 2) if mid or b >= 16 else (0, 1, 2, 3, 2)): s.put(felt(L[k], min(3.6, s.bar - i / 2 * s.b + .3), .7 if i == 0 else .42), b, i / 2 + hum(), g=(.34 if i == 0 else .17) * (1.1 if mid else 1), pan=-.3 + .1 * k, wet=.6)
         if b >= 4: s.put(bow(L[0], s.bar, 340, .8, 1.2, .001, 5, .4), b, g=.10 if b < 8 else .17, wet=.4)
         if b >= 8:
             for n in L[1:3]: s.put(bow(n, s.bar, 700, 1.0, 1.3, .002, 6, .9), b, g=.065 if mid else .05, wet=.7)
-    tune = [(0, 1, 'D4', 1), (0, 2, 'G4', 1), (0, 3, 'Bb4', 1), (1, 0, 'Bb4', 2), (1, 2, 'G4', 2), (2, 1, 'F4', 1), (2, 2, 'Bb4', 1), (2, 3, 'C5', 1), (3, 0, 'A4', 3), (3, 3, 'F4', 1), (4, 1, 'D4', 1), (4, 2, 'G4', 1), (4, 3, 'Bb4', 1), (5, 0, 'D5', 2), (5, 2, 'Bb4', 2), (6, 0, 'C5', 1.5), (6, 1.5, 'Bb4', .5), (6, 2, 'G4', 2), (7, 0, 'A4', 2), (7, 2, 'F#4', 2)]
+    tune = [(0, 1, 'D5', 1), (0, 2, 'Bb4', 1), (0, 3, 'G4', 1), (1, 0, 'A4', 3), (1, 3, 'D4', 1), (2, 1, 'A4', 1), (2, 2, 'F4', 1), (2, 3, 'D4', 1), (3, 0, 'G4', 3), (3, 3, 'C4', 1), (4, 1, 'Bb4', 1), (4, 2, 'G4', 1), (4, 3, 'Eb4', 1), (5, 0, 'D4', 2), (5, 2, 'G4', 2), (6, 0, 'Eb4', 1.5), (6, 1.5, 'G4', .5), (6, 2, 'C5', 2), (7, 0, 'A4', 2), (7, 2, 'F#4', 2)]
     line(s, tune, lambda n, d: felt(n, max(3, d), 1), .44, .7, .12); line(s, [(b + 16, q, n, l) for b, q, n, l in tune], lambda n, d: felt(n, max(3, d), .85), .42, .8, .12)
     for b, q, n in ((9, 3, 'F4'), (11, 2, 'F4'), (11, 3, 'D4'), (13, 2, 'Eb4'), (13, 3, 'G4'), (15, 1, 'A4'), (15, 2, 'D5'), (15, 3, 'C5')): s.put(felt(n, 3, .5), b, q + hum(), g=.2, pan=.2, wet=1)
     cello = lambda n, d: bow(n, d * .99, 1500, .16, .5, .0055, 4, .25)
     line(s, [(8, 0, 'G3', 3), (8, 3, 'Bb3', 1), (9, 0, 'A3', 2), (9, 2, 'C4', 2), (10, 0, 'D4', 3), (10, 3, 'C4', 1), (11, 0, 'Bb3', 2), (11, 2, 'F3', 2), (12, 0, 'G3', 1.5), (12, 1.5, 'Bb3', .5), (12, 2, 'Eb4', 2), (13, 0, 'D4', 1), (13, 1, 'C4', 1), (13, 2, 'G3', 2), (14, 0, 'G3', 2), (14, 2, 'A3', 2), (15, 0, 'F#3', 4)], cello, .46, .6, -.15)
-    line(s, [(16, 0, 'D3', 4), (17, 0, 'Eb3', 4), (18, 0, 'D3', 4), (19, 0, 'C3', 4), (20, 0, 'D3', 3), (20, 3, 'F3', 1), (21, 0, 'G3', 4), (22, 0, 'Eb3', 4), (23, 0, 'D3', 4)], cello, .2, .7, -.15)
+    line(s, [(16, 0, 'D3', 4), (17, 0, 'D3', 4), (18, 0, 'D3', 4), (19, 0, 'E3', 4), (20, 0, 'Eb3', 4), (21, 0, 'D3', 4), (22, 0, 'C3', 4), (23, 0, 'D3', 4)], cello, .2, .7, -.15)
     return s.mix(3.4, 2600)
 def nightshift():  # Night Shift: machines, a city at three in the morning. E minor.
-    s = Score(40, 108); C = [('E2', ['E3', 'B3', 'G3', 'E4', 'F#4', 'E4', 'B3', 'G3']), ('C2', ['E3', 'C4', 'G3', 'E4', 'G4', 'E4', 'C4', 'G3']), ('G1', ['D3', 'B3', 'G3', 'D4', 'F#4', 'D4', 'B3', 'G3']), ('D2', ['D3', 'A3', 'F#3', 'D4', 'E4', 'D4', 'A3', 'F#3']), ('E2', ['E3', 'B3', 'G3', 'E4', 'F#4', 'E4', 'B3', 'G3']), ('C2', ['E3', 'C4', 'G3', 'E4', 'G4', 'E4', 'C4', 'G3']), ('A1', ['E3', 'C4', 'A3', 'E4', 'G4', 'E4', 'C4', 'A3']), ('B1', ['D#3', 'B3', 'F#3', 'D#4', 'F#4', 'D#4', 'B3', 'F#3'])]
+    s = Score(40, 108); Em, Bm, Cc, Am, Bb = ('E2', ['E3', 'B3', 'G3', 'E4', 'G4', 'E4', 'B3', 'G3']), ('B1', ['D3', 'B3', 'F#3', 'D4', 'F#4', 'D4', 'B3', 'F#3']), ('C2', ['E3', 'C4', 'G3', 'E4', 'G4', 'E4', 'C4', 'G3']), ('A1', ['E3', 'C4', 'A3', 'E4', 'G4', 'E4', 'C4', 'A3']), ('B1', ['D#3', 'B3', 'F#3', 'D#4', 'F#4', 'D#4', 'B3', 'F#3']); C = [Em, Bm, Cc, Am, Em, Bm, Am, Bb]
     for b in range(40):
         i8 = b // 2 % 8 if b < 32 else (0, 1, 6, 7)[(b - 32) // 2]; root, A = C[i8]; r = root if hz(root) > 60 else up(root); x = min(1, b / 24) if b < 32 else .35 - .02 * (b - 32); beat = 8 <= b < 32
         for i in range(16):
@@ -81,31 +81,32 @@ def nightshift():  # Night Shift: machines, a city at three in the morning. E mi
             s.put(snap(), b, 1, g=.20, wet=.55); s.put(snap(), b, 3, g=.24, wet=.55)
             for i in range(8): s.put(tick(.05, .9), b, i / 2 + (.02 if i % 2 else 0), g=.05 if i % 2 else .028, pan=.3, wet=.15)
         if b in (7, 15): s.put(rise(2 * s.b, 200, 2000), b, 2, g=.13, wet=.5)
-    T8 = [(0, 0, 'B3', 3), (0, 3, 'E4', 1), (1, 0, 'F#4', 1.5), (1, 1.5, 'G4', 2.5), (2, 0, 'G4', 3), (2, 3, 'E4', 1), (3, 0, 'C4', 4), (4, 0, 'B3', 3), (4, 3, 'D4', 1), (5, 0, 'G4', 1.5), (5, 1.5, 'F#4', 2.5), (6, 0, 'F#4', 3), (6, 3, 'E4', 1), (7, 0, 'D4', 4), (8, 0, 'E4', 3), (8, 3, 'G4', 1), (9, 0, 'B4', 4), (10, 0, 'G4', 3), (10, 3, 'F#4', 1), (11, 0, 'E4', 4), (12, 0, 'E4', 2), (12, 2, 'C4', 2), (13, 0, 'A3', 4), (14, 0, 'B3', 4), (15, 0, 'D#4', 2), (15, 2, 'F#4', 2)]
+    T8 = [(0, 0, 'G4', 3), (0, 3, 'F#4', 1), (1, 0, 'E4', 1.5), (1, 1.5, 'B3', 2.5), (2, 0, 'D4', 3), (2, 3, 'E4', 1), (3, 0, 'F#4', 4), (4, 0, 'E4', 3), (4, 3, 'G4', 1), (5, 0, 'G4', 1.5), (5, 1.5, 'E4', 2.5), (6, 0, 'C4', 3), (6, 3, 'B3', 1), (7, 0, 'A3', 4), (8, 0, 'G4', 3), (8, 3, 'A4', 1), (9, 0, 'B4', 4), (10, 0, 'B4', 2), (10, 2, 'F#4', 2), (11, 0, 'D4', 4), (12, 0, 'E4', 2), (12, 2, 'C4', 2), (13, 0, 'A3', 4), (14, 0, 'D#4', 2), (14, 2, 'F#4', 2), (15, 0, 'B3', 4)]
     voice = lambda n, d: synth(n, d * .97, (2000, 1300), .05, .35, 3, 7) + .5 * synth(up(n, -1), d * .97, 700, .05, .35, 1)
     line(s, [(b + 16, q, n, l) for b, q, n, l in T8], voice, .36, .5); line(s, [(b + 16, q + .75, n, l) for b, q, n, l in T8 if l >= 2.5], voice, .07, .9, .6)
-    line(s, [(8, 0, 'B3', 8), (10, 0, 'G3', 8), (12, 0, 'B3', 8), (14, 0, 'A3', 8), (32, 0, 'B3', 8), (34, 0, 'C4', 8), (36, 0, 'A3', 8), (38, 0, 'F#3', 7)], lambda n, d: synth(n, d * .9, (500, 1000), 1, 1.2, 3, 8), .2, .8)
+    line(s, [x for x in T8 if x[0] < 8] + [(b + 32, q, n, l) for b, q, n, l in T8 if b < 4] + [(b + 24, q, n, l) for b, q, n, l in T8 if b >= 12], voice, .24, .8)  # alone at the start and at the end
+    line(s, [(8, 0, 'B3', 8), (10, 0, 'F#3', 8), (12, 0, 'G3', 8), (14, 0, 'A3', 7)], lambda n, d: synth(n, d * .9, (500, 1000), 1, 1.2, 3, 8), .2, .8)
     return s.mix(2.8, 2800)
-def sleep():  # So They Can Sleep: one electric guitar, wide open and tired, in three. A minor.
-    s = Score(40, 84, 3); C = {'Am': ['A2', 'E3', 'A3', 'C4', 'E4', 'C4'], 'F': ['F2', 'C3', 'A3', 'C4', 'F4', 'C4'], 'C': ['C3', 'G3', 'C4', 'E4', 'G4', 'E4'], 'G': ['G2', 'D3', 'B3', 'D4', 'G4', 'D4'], 'Dm': ['D3', 'A3', 'D4', 'F4', 'A4', 'F4'], 'E': ['E2', 'B2', 'G#3', 'B3', 'E4', 'B3']}
-    P = ('Am F C G Am F Dm E '.split() * 2) + 'F G Am C F Dm E E'.split() + 'Am F C G Am F Dm E Am F Am F Dm Dm E E'.split()
+def sleep():  # So They Can Sleep: one electric guitar, wide open and tired, in three. The only one in a major key: C.
+    s = Score(40, 84, 3); C = {'C': ['C3', 'E3', 'G3', 'C4', 'G3', 'E3'], 'Em': ['E2', 'B2', 'E3', 'G3', 'B3', 'G3'], 'Am': ['A2', 'E3', 'A3', 'C4', 'A3', 'E3'], 'F': ['F2', 'C3', 'F3', 'A3', 'C4', 'A3'], 'G': ['G2', 'D3', 'G3', 'B3', 'D4', 'B3'], 'Dm': ['D3', 'F3', 'A3', 'D4', 'A3', 'F3']}
+    LOW = {'C': ('C2', 'G2'), 'Em': ('E2', 'B2'), 'Am': ('A2', 'E2'), 'F': ('F2', 'C2'), 'G': ('G2', 'D2'), 'Dm': ('D2', 'A2')}; A = 'C Em Am F C Em F G '; P = (A + A + 'Am G F C Dm F G G ' + A + A).split()
     for b, c in enumerate(P):
-        full = 8 <= b < 32
-        for i, n in enumerate(C[c]): s.put(guitar(n, 2.6, (.95, .5, .62, .7, .8, .55)[i], .9), b, i / 2 + hum(.018), g=(.30 if i == 0 else .24) * (1.2 if full else 2), pan=-.35 if full else -.15, wet=.4)
-        if full: r = C[c][0]; r = up(r, -1) if hz(r) > 105 else r; s.put(upright(r, 2.2 * s.b, .9), b, hum(), g=.36, wet=.1); s.put(upright(C[c][1] if hz(C[c][1]) < 170 else up(C[c][1], -1), .9 * s.b, .6), b, 2 + hum(), g=.26, wet=.1)
+        full = 8 <= b < 32; k = 1 if full else 1.55 if b < 8 else 1.55 - .07 * (b - 32)
+        for i, n in enumerate(C[c]): s.put(guitar(n, min(2.6, s.bar - i / 2 * s.b + .15), (.95, .5, .62, .7, .8, .55)[i], .9), b, i / 2 + hum(.018), g=(.30 if i == 0 else .23) * k, pan=-.35 if full else -.15, wet=.4)
         if full:
+            r, f = LOW[c]; s.put(upright(r, 1.9 * s.b, .9), b, hum(), g=.36, wet=.1); s.put(upright(f, .9 * s.b, .6), b, 2 + hum(), g=.26, wet=.1)
             s.put(brush(.5, 1), b, 0, g=.06, pan=.25, wet=.3); s.put(brush(), b, 1, g=.07, pan=.3, wet=.35); s.put(brush(), b, 2, g=.09, pan=.2, wet=.35); s.put(brush(.2), b, 2.67, g=.04, pan=.3, wet=.3)
             if b % 2 == 0: s.put(kick(.55, 44), b, 0, g=.26, wet=.15)
-        if b >= 16: 
-            for n in C[c][1:4]: s.put(bow(n, s.bar, 900 if 16 <= b < 32 else 600, .7, 1.1, .002, 6, .9), b, g=(.07 if b < 24 else .085) if b < 32 else .05, wet=.7)
-    V = [(8, 0, 'E4', 2), (8, 2, 'C4', 1), (9, 0, 'A3', 3), (10, 0, 'G3', 1), (10, 1, 'C4', 1), (10, 2, 'E4', 1), (11, 0, 'D4', 3), (12, 0, 'E4', 2), (12, 2, 'G4', 1), (13, 0, 'A4', 2), (13, 2, 'F4', 1), (14, 0, 'F4', 1.5), (14, 1.5, 'E4', .5), (14, 2, 'D4', 1), (15, 0, 'E4', 3),
-         (16, 0, 'C5', 2), (16, 2, 'A4', 1), (17, 0, 'B4', 2), (17, 2, 'G4', 1), (18, 0, 'A4', 3), (19, 0, 'G4', 1.5), (19, 1.5, 'E4', 1.5), (20, 0, 'A4', 2), (20, 2, 'C5', 1), (21, 0, 'D5', 1.5), (21, 1.5, 'C5', .5), (21, 2, 'A4', 1), (22, 0, 'B4', 3), (23, 0, 'G#4', 3),
-         (24, 0, 'E4', 2), (24, 2, 'C4', 1), (25, 0, 'A3', 3), (26, 0, 'G3', 1), (26, 1, 'C4', 1), (26, 2, 'E4', 1), (27, 0, 'D4', 3), (28, 0, 'E4', 1), (28, 1, 'A4', 2), (29, 0, 'C5', 2), (29, 2, 'A4', 1), (30, 0, 'F4', 1.5), (30, 1.5, 'E4', .5), (30, 2, 'D4', 1), (31, 0, 'B3', 3), (33, 0, 'A3', 3), (35, 1, 'C4', 1), (35, 2, 'A3', 1), (37, 0, 'F3', 3), (39, 0, 'G#3', 3)]
-    for b, q, n, l in V:
-        y = lead(n, l * s.b * .98, .9 if l >= 2 else 0); s.put(y, b, q + hum(), g=.22, pan=.2, wet=.55); s.put(flt(y, 1500), b, q + 1, g=.05, pan=-.5, wet=.8)
+        if b >= 16:
+            for n in C[c][1:4]: s.put(bow(n, s.bar, 900 if b < 32 else 600, .7, 1.1, .002, 6, .9), b, g=(.07 if b < 24 else .085) if b < 32 else .05, wet=.7)
+    V = [(8, 0, 'E4', 1), (8, 1, 'G4', 2), (9, 0, 'G4', 1.5), (9, 1.5, 'E4', .5), (9, 2, 'B3', 1), (10, 0, 'C4', 1), (10, 1, 'E4', 1), (10, 2, 'A4', 1), (11, 0, 'A4', 2), (11, 2, 'F4', 1), (12, 0, 'E4', 1), (12, 1, 'G4', 2), (13, 0, 'B4', 2), (13, 2, 'G4', 1), (14, 0, 'A4', 1.5), (14, 1.5, 'G4', .5), (14, 2, 'F4', 1), (15, 0, 'D4', 3)]
+    B = [(16, 0, 'C5', 2), (16, 2, 'A4', 1), (17, 0, 'B4', 2), (17, 2, 'G4', 1), (18, 0, 'A4', 3), (19, 0, 'G4', 1.5), (19, 1.5, 'E4', 1.5), (20, 0, 'F4', 1), (20, 1, 'A4', 2), (21, 0, 'C5', 2), (21, 2, 'A4', 1), (22, 0, 'B4', 2), (22, 2, 'D5', 1), (23, 0, 'B4', 3)]
+    soft = [(2, 0, 'C4', 1), (2, 1, 'E4', 1), (2, 2, 'A4', 1), (3, 0, 'A4', 3), (4, 0, 'E4', 1), (4, 1, 'G4', 2), (5, 0, 'G4', 3), (6, 0, 'A4', 1.5), (6, 1.5, 'G4', .5), (6, 2, 'F4', 1), (7, 0, 'D4', 3), (33, 0, 'G3', 3), (34, 1, 'E4', 1), (34, 2, 'C4', 1), (35, 0, 'A3', 3), (37, 0, 'B3', 3), (38, 1, 'A3', 1), (38, 2, 'C4', 1), (39, 0, 'B3', 3)]
+    for L, g in ((V + B + [(b + 16, q, n, l) for b, q, n, l in V], .29), (soft, .17)):
+        for b, q, n, l in L: y = lead(n, l * s.b * .98, .9 if l >= 2 else 0); s.put(y, b, q + hum(), g=g, pan=.2, wet=.55); s.put(flt(y, 1500), b, q + 1, g=g * .2, pan=-.5, wet=.8)
     return s.mix(3, 2600)
 def hymn():  # A War We Can't Win: brass and strings, slow and proud, for the ones who go in anyway. C minor.
-    s = Score(20, 58); C = {'Cm': ['C2', 'G2', 'Eb3', 'G3', 'C4'], 'Ab': ['Ab1', 'Eb2', 'C3', 'Ab3', 'C4'], 'Eb': ['Eb2', 'Bb2', 'G3', 'Bb3'], 'Bb': ['Bb1', 'F2', 'D3', 'Bb3'], 'Fm': ['F2', 'C3', 'Ab3', 'C4'], 'G': ['G1', 'D2', 'B2', 'G3', 'B3'], 'CG': ['G1', 'G2', 'Eb3', 'G3', 'C4'], 'Dd': ['D2', 'Ab2', 'F3', 'Ab3', 'C4']}
+    s = Score(20, 58); C = {'Cm': ['C2', 'G2', 'Eb3', 'G3', 'C4'], 'Ab': ['Ab1', 'Ab2', 'Eb3', 'Ab3', 'C4'], 'Eb': ['Eb2', 'Bb2', 'G3', 'Bb3'], 'Bb': ['Bb1', 'Bb2', 'F3', 'Bb3', 'D4'], 'Fm': ['F2', 'C3', 'Ab3', 'C4'], 'G': ['G1', 'G2', 'D3', 'G3', 'B3'], 'CG': ['G1', 'G2', 'Eb3', 'G3', 'C4'], 'Dd': ['D2', 'Ab2', 'F3', 'Ab3', 'C4']}
     P = 'Cm Ab Eb Bb Cm Ab Fm G Ab Bb Cm Eb Fm CG Dd G Cm Ab Fm G'.split()
     for b, c in enumerate(P):
         part = min(4, b // 4) if b < 16 else 4; big = part in (2, 3); L = C[c]; r = L[0]
@@ -127,11 +128,11 @@ def hymn():  # A War We Can't Win: brass and strings, slow and proud, for the on
     line(s, [(16, 0, 'G3', 2), (16, 2, 'C4', 1), (16, 3, 'D4', 1), (17, 0, 'Eb4', 4), (18, 0, 'C4', 2), (18, 2, 'Ab3', 2), (19, 0, 'G3', 4)], lambda n, d: far(n, d * .95, 2.4, .15), .28, .9)
     return s.mix(3.6, 3000)
 def gearup():  # Gear Up: vests on, magazines in. Low strings, a dirty bass and a tune that will not lie down. F sharp minor.
-    s = Score(48, 126); C = [('F#2', 'C#3', 'A3'), ('D2', 'D3', 'A3'), ('A2', 'C#3', 'E3'), ('E2', 'B2', 'G#3'), ('F#2', 'C#3', 'A3'), ('D2', 'D3', 'F#3'), ('B1', 'D3', 'F#3'), ('C#2', 'G#2', 'F3')]; RUN = [0, 0, 2, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 2, 1, 0]
+    s = Score(52, 126); C = [('F#2', 'C#3', 'A3'), ('G2', 'D3', 'B3'), ('F#2', 'C#3', 'A3'), ('E2', 'B2', 'G#3'), ('B1', 'D3', 'F#3'), ('D2', 'A2', 'F#3'), ('G2', 'D3', 'B3'), ('C#2', 'G#2', 'F3')]; RUN = [0, 0, 2, 0, 1, 0, 2, 0, 0, 0, 2, 0, 1, 2, 1, 0]
     bass = lambda n, d: flt(np.tanh(string(n, d, .4, 1800, .15, 1.2) * 4), 1300)
-    for b in range(48):
-        c = C[b // 2 % 8]; r = c[0] if hz(c[0]) > 60 else up(c[0]); part = (0, 1, 2, 2, 3, 4)[b // 8]; q3 = [up(r) if hz(up(r)) < 150 else r, c[1] if hz(c[1]) > 100 else up(c[1]), c[2]]  # 0 strings alone, 1 the band, 2 the tune, 3 it holds its breath, 4 everything
-        for i in range(16): a = i % 4 == 0; s.put(bounce(q3[RUN[i]], s.b / 4 * .7, (1000, 900, 950, 950, 1100)[part] * (1.2 if a else .85)), b, i / 4, g=(.27 if a else .16) * (2.9, 1.6, .95, 2, .9)[part], pan=-.25, wet=.3)
+    for b in range(52):
+        c = C[b // 2 % 8 if b < 48 else 7]; r = c[0] if hz(c[0]) > 60 else up(c[0]); part = (0, 1, 2, 2, 3, 4, 5)[b // 8]; q3 = [up(r) if hz(up(r)) < 150 else r, c[1] if hz(c[1]) > 100 else up(c[1]), c[2]]  # 0 strings alone, 1 the band, 2 the tune, 3 it holds its breath, 4 everything, 5 dies away
+        for i in range(16): a = i % 4 == 0; s.put(bounce(q3[RUN[i]], s.b / 4 * .7, (1200, 900, 900, 950, 1100, 1100)[part] * (1.2 if a else .85)), b, i / 4, g=(.27 if a else .16) * (3.4, 1.6, .75, 2, .85, 2.4 - .15 * (b - 48))[part], pan=-.25, wet=.3)
         if part in (1, 2, 4):
             for q, l in ((0, .5), (.5, .25), (.75, .5), (1.5, .5), (2, .5), (2.75, .5), (3.5, .5)): s.put(bass(r, l * s.b + .05), b, q, g=.24, wet=.05)
             for q in ((0, 1.5, 2.5) if b % 2 == 0 else (0, .75, 2.5, 3.25)): s.put(kick(1), b, q, g=.42, wet=.08)
@@ -141,17 +142,18 @@ def gearup():  # Gear Up: vests on, magazines in. Low strings, a dirty bass and 
                 for i, f in enumerate((110, 110, 92, 78)): s.put(tom(f, .5, .8), b, 3 + i / 4, g=.24, pan=.4 - .25 * i, wet=.35)
         else: s.put(boom(1.4, 46, .7), b, 0, g=.42, wet=.4)
         if b % 2 == 0:
-            for n in (c[1], c[2]): s.put(bow(n if hz(n) > 130 else up(n), 2 * s.bar, (700, 800, 1100, 1200, 1400)[part], .5, .8, .003, 6, .9), b, g=(.10, .07, .09, .18, .10)[part], wet=.5)
+            for n in (c[1], c[2]): s.put(bow(n if hz(n) > 130 else up(n), 2 * s.bar, (1000, 800, 1100, 1200, 1400, 1000)[part], .5, .8, .003, 6, .9), b, g=(.19, .07, .09, .18, .10, .17)[part], wet=.5)
         if part in (2, 4) and b % 2 == 0: s.put(horn(up(r) if hz(r) < 80 else r, 1.4 * s.b, 5, .03, .5), b, 0, g=.13, wet=.5)
         if b in (15, 39): s.put(rise(3 * s.b, 220, 2400), b, 1, g=.16, wet=.4)
-    V = [(0, 0, 'C#4', 3), (0, 3, 'A3', 1), (1, 0, 'B3', 2), (1, 2, 'C#4', 2), (2, 0, 'D4', 3), (2, 3, 'C#4', 1), (3, 0, 'A3', 4), (4, 0, 'E4', 3), (4, 3, 'D4', 1), (5, 0, 'C#4', 2), (5, 2, 'A3', 2), (6, 0, 'B3', 6), (7, 2, 'G#3', 2), (8, 0, 'C#4', 3), (8, 3, 'F#4', 1), (9, 0, 'E4', 2), (9, 2, 'C#4', 2), (10, 0, 'F#4', 3), (10, 3, 'E4', 1), (11, 0, 'D4', 4), (12, 0, 'D4', 2), (12, 2, 'C#4', 2), (13, 0, 'B3', 2), (13, 2, 'D4', 2), (14, 0, 'C#4', 4), (15, 0, 'F4', 4)]
-    line(s, [(b + 16, *x) for b, *x in V], lambda n, d: horn(n, d * .93, 5, .05, .3), .24, .5); line(s, [(b + 16, *x) for b, *x in V], lambda n, d: bow(n, d * .96, 1900, .1, .35, .005, 5, .6), .14, .5)
-    line(s, [(32, 0, 'A3', 8), (34, 0, 'F#3', 8), (36, 0, 'C#4', 8), (38, 0, 'B3', 7)], lambda n, d: bow(n, d * .98, 1500, .6, .8, .005, 6, .6, .4), .36, .7)
+    V = [(0, 0, 'F#4', 1.5), (0, 1.5, 'C#4', 1.5), (0, 3, 'A3', 1), (1, 0, 'C#4', 4), (2, 0, 'G4', 1.5), (2, 1.5, 'D4', 1.5), (2, 3, 'B3', 1), (3, 0, 'D4', 4), (4, 0, 'C#4', 2), (4, 2, 'F#4', 2), (5, 0, 'A4', 2), (5, 2, 'F#4', 2), (6, 0, 'E4', 3), (6, 3, 'F#4', 1), (7, 0, 'G#4', 2), (7, 2, 'E4', 2), (8, 0, 'D4', 3), (8, 3, 'F#4', 1), (9, 0, 'B3', 4), (10, 0, 'F#4', 3), (10, 3, 'E4', 1), (11, 0, 'D4', 2), (11, 2, 'A3', 2), (12, 0, 'B3', 2), (12, 2, 'D4', 2), (13, 0, 'G4', 4), (14, 0, 'F4', 2), (14, 2, 'G#4', 2), (15, 0, 'C#4', 4)]
+    line(s, [x for x in V if x[0] < 8], lambda n, d: far(n, d * .93, 3.4, .06), .30, .7)
+    line(s, [(b + 16, *x) for b, *x in V], lambda n, d: horn(n, d * .93, 5, .05, .3), .31, .5); line(s, [(b + 16, *x) for b, *x in V], lambda n, d: bow(n, d * .96, 1900, .1, .35, .005, 5, .6), .19, .5)
+    line(s, [(32, 0, 'A3', 8), (34, 0, 'B3', 8), (36, 0, 'C#4', 8), (38, 0, 'B3', 7), (48, 0, 'G#3', 8), (50, 0, 'F3', 7)], lambda n, d: bow(n, d * .98, 1500, .6, .8, .005, 6, .6, .4), .36, .7)
     line(s, [(b + 32, *x) for b, *x in V if b >= 8], lambda n, d: horn(n, d * .93, 6.5, .05, .3), .27, .5); line(s, [(b + 32, *x) for b, *x in V if b >= 8], lambda n, d: bow(n, d * .96, 2400, .1, .35, .005, 7, .9), .18, .5); line(s, [(b + 32, q, up(n, -1), l) for b, q, n, l in V if b >= 8], lambda n, d: horn(n, d * .93, 5, .05, .3), .14, .5)
     return s.mix(2.2, 2800)
 def lastround():  # Last Orders: an empty bar near the station after the shift. Electric piano, double bass, brushes, a muted trumpet. F minor.
-    s = Score(24, 66); C = {'Fm': ('F2', 'C3', ['Eb3', 'Ab3', 'C4', 'G4']), 'Db': ('Db2', 'Ab2', ['F3', 'Ab3', 'C4', 'Eb4']), 'Bb': ('Bb1', 'F2', ['Db3', 'F3', 'Ab3', 'C4']), 'C7': ('C2', 'G2', ['E3', 'Bb3', 'Db4', 'G4']), 'Ab': ('Ab1', 'Eb2', ['C3', 'G3', 'C4', 'Eb4']), 'Gd': ('G1', 'Db2', ['F3', 'Bb3', 'Db4', 'F4'])}
-    P = 'Fm Db Bb C7 Fm Db Gd C7 Fm Db Bb C7 Fm Db Gd C7 Ab Db Bb C7 Fm Db Gd C7'.split(); rainfall(s, .006); sw = 2 / 3
+    s = Score(24, 66); C = {'Bb': ('Bb1', 'F2', ['Db3', 'F3', 'Ab3', 'C4']), 'Eb': ('Eb2', 'Bb2', ['G3', 'Bb3', 'Db4', 'F4']), 'Ab': ('Ab1', 'Eb2', ['C3', 'Eb3', 'G3', 'C4']), 'Db': ('Db2', 'Ab2', ['F3', 'Ab3', 'C4', 'Eb4']), 'Gd': ('G1', 'Db2', ['F3', 'Bb3', 'Db4']), 'C7': ('C2', 'G2', ['E3', 'Bb3', 'C4']), 'Fm': ('F2', 'C3', ['Eb3', 'Ab3', 'C4'])}
+    P = 'Bb Eb Ab Db Gd C7 Fm Fm '.split() * 3; rainfall(s, .006); sw = 2 / 3  # round the circle, and home at the end
     for b, c in enumerate(P):
         r, f, V = C[c]; r = r if hz(r) > 50 else up(r); f = f if hz(f) > 60 else up(f)
         for i, n in enumerate(V): s.put(tines(n, s.bar * .9, .62), b, i * .035 + hum(), g=.21 if b >= 4 else .30, pan=-.15, wet=.4)
@@ -161,16 +163,16 @@ def lastround():  # Last Orders: an empty bar near the station after the shift. 
             for q, l in ((0, 1), (2, 1)): s.put(brush(s.b * .95, 1), b, q, g=.07, pan=.25, wet=.2)
             for q, g in ((1, .11), (1 + sw, .05), (3, .12), (3 + sw, .05)): s.put(brush(), b, q + hum(), g=g, pan=.2, wet=.25)
             if b % 2 == 0: s.put(kick(.4, 46), b, 0, g=.2, wet=.1)
-    V = [(4, 1, 'C4', 1), (4, 2, 'F4', sw), (4, 2 + sw, 'G4', 1 + 1 / 3), (5, 0, 'Ab4', 2.5), (5, 3, 'F4', 1), (6, 0, 'F4', 1 + sw), (6, 1 + sw, 'Eb4', 1 / 3), (6, 2, 'Db4', 2), (7, 0, 'E4', 3), (8, 1, 'C4', 1), (8, 2, 'F4', sw), (8, 2 + sw, 'Ab4', 1 + 1 / 3), (9, 0, 'C5', 2), (9, 2, 'Ab4', 1), (9, 3, 'F4', 1), (10, 0, 'Db4', 1), (10, 1, 'F4', 1), (10, 2, 'Ab4', 2), (11, 0, 'G4', 3.4),
-         (16, 0, 'Eb4', 1.5), (16, 2, 'G4', 1), (16, 3, 'Ab4', 1), (17, 0, 'C5', 2.6), (17, 3, 'Ab4', 1), (18, 0, 'Bb4', 1), (18, 1, 'Ab4', 1), (18, 2, 'F4', 2), (19, 0, 'G4', 1.6), (19, 2, 'E4', 1.6), (20, 1, 'C4', 1), (20, 2, 'F4', sw), (20, 2 + sw, 'G4', 1 + 1 / 3), (21, 0, 'Ab4', 2), (21, 2, 'F4', 2), (22, 0, 'F4', 2), (22, 2, 'Db4', 1.7), (23, 0, 'C4', 3.4)]
+    V = [(0, 1, 'F4', 1.5), (0, 2 + sw, 'Eb4', 1 / 3), (0, 3, 'Db4', 1), (1, 0, 'G4', 2.5), (1, 3, 'F4', 1), (2, 0, 'Eb4', 1.5), (2, 2, 'C4', 1), (2, 3, 'Eb4', 1), (3, 0, 'Ab4', 3), (4, 1, 'G4', 1), (4, 2, 'F4', 1), (4, 3, 'Db4', 1), (5, 0, 'E4', 1.8), (5, 2, 'G4', 1.6), (6, 0, 'Ab4', 1.6), (6, 2, 'G4', sw), (6, 2 + sw, 'F4', 1.2), (7, 0, 'C4', 3),
+         (16, 0, 'Bb4', 1.6), (16, 2, 'Ab4', 1), (16, 3, 'F4', 1), (17, 0, 'G4', 3), (18, 0, 'C5', 2), (18, 2, 'Bb4', sw), (18, 2 + sw, 'G4', 1.2), (19, 0, 'F4', 3), (20, 1, 'Db4', 1), (20, 2, 'F4', 1), (20, 3, 'Bb4', 1), (21, 0, 'G4', 1.8), (21, 2, 'E4', 1.6), (22, 0, 'F4', 1.6), (22, 2, 'Ab4', sw), (22, 2 + sw, 'G4', 1 / 3), (22, 3, 'F4', 1), (23, 0, 'C4', 3.4)]
     line(s, V, lambda n, d: mute(n, d * .93, .95), .27, .55, .12)
-    for b, q, n in ((12, 0, 'C4'), (12, 1, 'F4'), (12, 1 + sw, 'G4'), (12, 2, 'Ab4'), (13, 0, 'C5'), (13, 1 + sw, 'Ab4'), (13, 2, 'F4'), (14, 0, 'Bb4'), (14, 1, 'Ab4'), (14, 1 + sw, 'F4'), (14, 2, 'Db4'), (15, 0, 'E4'), (15, 1, 'G4'), (15, 2, 'Bb4'), (15, 3, 'G4'), (2, 2, 'F4'), (3, 0, 'E4'), (3, 2, 'G4')): s.put(tines(n, 1.9, .85), b, q + hum(), g=.27, pan=.1, wet=.5)
+    for b, q, n in ((8, 0, 'F4'), (8, 1, 'Ab4'), (8, 2, 'Db5'), (9, 0, 'Bb4'), (9, 1 + sw, 'G4'), (9, 2 + sw, 'F4'), (10, 0, 'Eb4'), (10, 1, 'Ab4'), (10, 2, 'C5'), (11, 0, 'Ab4'), (11, 2, 'F4'), (12, 1, 'Bb4'), (12, 2, 'G4'), (13, 0, 'E4'), (13, 1, 'G4'), (13, 2, 'Bb4'), (14, 0, 'Ab4'), (14, 1 + sw, 'F4'), (14, 2 + sw, 'C4'), (15, 0, 'F4'), (15, 2, 'C4')): s.put(tines(n, 1.9, .85), b, q + hum(), g=.27, pan=.1, wet=.5)
     for b in range(16, 24):
         for n in C[P[b]][2][:3]: s.put(bow(n, s.bar, 750, .8, 1.2, .002, 6, .9), b, g=.055, wet=.6)
     return s.mix(2.4, 2600)
 
 # name: what composes it, how much of the upper part it gets
-ALL = {'rain': (rain, .6), 'nightshift': (nightshift, 1.3), 'sleep': (sleep, .5), 'hymn': (hymn, 1), 'gearup': (gearup, .9), 'lastround': (lastround, .4)}
+ALL = {'rain': (rain, .6), 'nightshift': (nightshift, 1.3), 'sleep': (sleep, .25), 'hymn': (hymn, 1), 'gearup': (gearup, .9), 'lastround': (lastround, .4)}
 def make(k): M.R = np.random.default_rng(sum(map(ord, k))); return ALL[k][0]()
 def finish(y, air, lu=-17):  # the same loudness and tone as the first theme
     y = flt(np.concatenate([y[-SR:], y]), 34, 'high'); y = (y - .3 * flt(y, 95, o=1) + air * flt(y, 420, 'high', 1))[SR:]; y *= 10 ** ((lu - loud(y)) / 20); return np.where(abs(y) > .7, np.sign(y) * (.7 + .28 * np.tanh((abs(y) - .7) / .28)), y)
