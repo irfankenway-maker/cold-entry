@@ -274,7 +274,7 @@ void main() {
 #endif
   col += sp;
 #ifdef KIT
-  float gb = 0.; { vec2 s = strip(); gb = s.x; float k = mix(.2, 1.05, uDay); col = mix(col + uBand.rgb * s.y * k * .05, uBand.rgb * k + k * .06, s.x); }
+  float gb = 0.; { vec2 s = strip(); gb = s.x; float k = mix(.13, .8, uDay); col = mix(col + uBand.rgb * s.y * k * .05, uBand.rgb * k + k * .06, s.x); }
 #endif
 #ifdef LIT
   col += LIT == 1 ? c.rgb * (max(c.g - c.r - .008, 0.) * 2.6) + max(c.g - c.r - .008, 0.) * vec3(.05, .2, .16) : vec3(1., .62, .26) * smoothstep(.3, .5, c.r) * smoothstep(.04, .12, c.r - c.b) * step(c.b, .52) * .16; // the code on a screen, the dial of a radio

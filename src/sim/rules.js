@@ -1,6 +1,6 @@
 // Numbers that decide how hard a raid is, and the rating at the end. No drawing in this folder: tests run it without a screen.
 export const LEVELS = {
-  easy: { name: 'Recruit', hurt: 0.5, notice: 0.6, react: 1.5, aim: 1.5, tau: 1.6, heal: 100, extra: 0, more: 1, mate: 0.4, yield: 1.5, hunt: 0.6, wit: 0.35, mult: 0.7, note: 'They are slower and you can take a few hits.' },
+  easy: { name: 'Recruit', hurt: 0.43, notice: 0.55, react: 1.65, aim: 1.65, tau: 1.6, heal: 100, extra: 0, more: 1, mate: 0.4, yield: 1.5, hunt: 0.6, wit: 0.35, mult: 0.7, note: 'They are slower and you can take a few hits.' },
   normal: { name: 'Operator', hurt: 1, notice: 1, react: 1, aim: 1, tau: 1.15, heal: 55, extra: 1, more: 1, mate: 0.6, yield: 1, hunt: 1, wit: 0.7, mult: 1, note: 'One or two hits drop anyone, you included.' },
   hard: { name: 'Veteran', hurt: 1.25, notice: 1.25, react: 0.82, aim: 0.82, tau: 0.9, heal: 0, extra: 2, more: 1, mate: 0.75, yield: 0.85, hunt: 1.25, wit: 0.95, mult: 1.3, note: 'More of them, quicker to fire, and wounds stay.' },
   real: { name: 'Real', hurt: 2.6, notice: 1.4, react: 0.72, aim: 0.75, tau: 0.8, heal: 0, extra: 2, more: 1, mate: 1, yield: 0.8, hunt: 1.4, wit: 1.1, mult: 1.6, note: 'One hit can end it. No dot on the screen, no ammo count.' },

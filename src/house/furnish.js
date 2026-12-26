@@ -132,6 +132,7 @@ class Room {
   kitchen(w, d, big) {
     const r = this.r, sides = SIDES.filter((s) => this.len(s) > 2.5).sort((a, b) => this.score(b) - this.score(a)); let run = null;
     for (const least of this.plain ? [2.3, 1.55] : [2.3]) for (const s of sides) if ((run = run || this.units(s, least))) break;
+    if (!run && this.keep.some((k) => Math.max(k.x1 - k.x0, k.z1 - k.z0) > 3)) { /* open on two sides over nearly its whole width: the row of units may reach a little into the wide opening */ this.keep = this.keep.map((k) => { const z = k.side[0] === 'z', a = z ? 'x0' : 'z0', b = z ? 'x1' : 'z1'; return k[b] - k[a] > 3 ? { ...k, [a]: k[a] + 0.72, [b]: k[b] - 0.72 } : k; }); for (const s of [...SIDES].sort((a, b) => this.len(a) - this.len(b))) if ((run = run || this.units(s, 1.55))) break; }
     if (!run) for (const k of ['stove', 'sink', 'counter', 'fridge']) this.wall(k);
     if (big && !this.h.big) { const O = this.open(1.15, 1.95, 0.6), t = O && this.spot('round_table', O[1], O[2], O[3]); if (t) this.seats(t, 'round_table', 'wood_chair', 2); }
     if (r.chance(0.4)) this.wall('trash', { at: 'end' });
