@@ -1,5 +1,5 @@
 // Why you are going in: a different background for every raid, with some intel about the place. No drawing. Everything about the building is read from the building itself, so it is always true. Nothing here may tell how many armed men there are.
-import { rng } from './rng.js';
+import { rng } from './rng.js'; import { KEYS, crewIntel } from './sim/crews.js';
 import { PLACES, isFlat } from './house/places.js';
 import { LANDS } from './house/world.js';
 const ONE = ['Cold', 'Quiet', 'Iron', 'Paper', 'Silver', 'Broken', 'Hollow', 'Amber', 'Black', 'Long', 'Winter', 'Salt', 'Copper', 'Glass', 'Blind', 'Second', 'Northern', 'Grey', 'Burnt', 'Slow', 'Bitter', 'Velvet', 'Stone', 'Late', 'Crooked', 'Pale', 'Sharp', 'Drowned', 'Narrow', 'Rusted', 'Scarlet', 'Sleeping', 'Thin', 'Final', 'Open', 'Borrowed'];
@@ -44,6 +44,11 @@ export const TALES = [
 ];
 // Every raid is about clearing the place: no hostage to bring out, no bomb, no wanted man (the owner's wish of 25 December 2026). These are about somebody to bring out, so nobody gets them any more; they stay in the list because saves point at stories by number.
 export const OUT = new Set([1, 4, 13, 22, 26, 28]);
+// Who can be behind a story; where nothing is said, it can be any of them.
+const WHO = { 3: ['gang', 'pros'], 5: ['dug', 'pros'], 8: ['gang', 'dug'], 11: ['dug', 'pros'], 15: ['gang', 'pros'], 17: ['pros'], 18: ['dug', 'pros'], 20: ['pros'], 21: ['gang', 'dug'], 23: ['dug', 'pros'], 25: ['gang', 'dug'], 27: ['dug', 'pros'], 29: ['pros'], 30: ['gang', 'dug'] }, MEN = new Set(['The sellers', 'The guards', 'The friends', 'The thieves', 'Their guns', 'They know us', 'The men', 'Discipline', 'The players', 'How they fight']);
+export const crewsOf = (k) => WHO[k] || KEYS;
+// The same number always gives the same crew; a story can also bring its own.
+export const crewOf = ({ k = 0, n = 1, crew } = {}) => crew || crewsOf(k)[Math.floor(rng(n * 6007 + k * 97 + 11)() * crewsOf(k).length)];
 const BLAST = ['It went off before anybody could reach it. Windows broke three streets away.', 'The clock ran out. The street had been cleared, and that is the only good thing anybody can say about it.'], GONE = ['We wanted them alive. The dead do not answer questions, and there were so many to ask.', 'It is over, but every name they knew has gone with them.'], KILLED = ['We went in to bring somebody home. They died in that chair, and it was one of our bullets.', 'The family opened the door before we could knock. They saw it on our faces.'];
 const MOOD = { normal: ['Nobody in there expects you.', 'They feel safe in there. Good.', 'Go in quietly.'], asleep: ['Most of them are asleep.', 'They were up late. Let them sleep.'], dark: ['The power is off in there.', 'There is no power, and they only have torches.'], awake: ['Somebody warned them. They are up.', 'They know that somebody is coming, but not when.'] };
 const cap = (s) => s[0].toUpperCase() + s.slice(1), NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
@@ -57,10 +62,11 @@ export function layout(h) {
   const beds = h.rooms.filter((q) => q.type.startsWith('bedroom') && q.of == null), up = beds.filter((q) => q.f > 0).length; if (beds.length) out.push(`${cap(NUM[beds.length] || String(beds.length))} bedroom${beds.length > 1 ? 's' : ''}${h.n > 1 && up ? (up === beds.length ? ', all of them upstairs' : `, ${NUM[up]} of them upstairs`) : ''}.`); return out;
 }
 // k: which story, n: any number, the same number always tells the same story. h: the house as it stands. mood: what goes on in there.
-export function tale(h, { k = 0, n = 1, mood = 'normal' } = {}) {
+export function tale(h, { k = 0, n = 1, mood = 'normal', crew, known } = {}) {
+  const own = crewOf({ k, n, crew }), sure = known ?? n % 4 !== 1; // now and then nobody could find out who they are
   const S = TALES[((k % TALES.length) + TALES.length) % TALES.length], r = rng(n * 7919 + k * 131 + 5), P = h.place, land = landOf(P), it = noun(P), boss = r.pick(BOSS), town = r.pick(TOWN[land]), d = r.int(3, 9), when = !h.time || h.time === 'night' ? 'tonight' : h.time === 'morning' ? 'this morning' : h.time === 'noon' ? 'today' : 'this evening', W = { boss, town, n: NUM[d], when, here: `this ${it}`, the: `the ${it}` };
   const put = (s) => s.replace(/\{(\w+)\}/g, (_, q) => (W[q] ?? (q === 'N' ? cap(W.n) : cap(W[q.toLowerCase()])))).replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()), end = (L) => put(L[Math.floor(r() * L.length)]), op = `${r.pick(ONE)} ${r.pick(TWO)}`, side = Math.floor(r() * 2), same = (L) => put(L[Math.min(side, L.length - 1)]), a = same(S.a), b = same(S.b), last = end(MOOD[mood] || MOOD.normal), plan = layout(h), w = same(S.w), l = same(S.l), x = same(S.h);
-  return { k: TALES.indexOf(S), side, t: S.t, op, text: [`${a} ${b}`, last], job: put(S.j), goal: null, missed: GONE[n % 2], blast: BLAST[n % 2], killed: KILLED[n % 2], intel: [['Inside', plan.length > 1 ? `${plan[0]} ${plan[plan.length - 1]}` : plan[0]], ...S.i.map(([q, v]) => [q, put(v)])], won: w, lost: l, hurt: x };
+  return { k: TALES.indexOf(S), crew: own, side, t: S.t, op, text: [`${a} ${b}`, last], job: put(S.j), goal: null, missed: GONE[n % 2], blast: BLAST[n % 2], killed: KILLED[n % 2], intel: [['Inside', plan.length > 1 ? `${plan[0]} ${plan[plan.length - 1]}` : plan[0]], crewIntel(own, n, sure), ...S.i.filter(([q]) => !MEN.has(q)).map(([q, v]) => [q, put(v)])], won: w, lost: l, hurt: x };
 }
 // A story you have not had for a while. seen: the last ones, newest first.
 export function pickTale(seen = [], rand = Math.random) { const all = TALES.map((_, i) => i).filter((i) => !OUT.has(i)), old = new Set(seen.filter((i) => all.includes(i)).slice(0, Math.floor(all.length * 0.7))), L = all.filter((i) => !old.has(i)); return { k: L[Math.floor(rand() * L.length)], n: 1 + Math.floor(rand() * 1e6) }; }
