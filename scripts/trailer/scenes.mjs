@@ -59,7 +59,7 @@ export default [
     ["d-gun-auto12","await table(kit('auto12'),{p:[R.front.x-5,1.5,-7],yaw:.6,gain:2.4})",""]
   ] },
   { name: "street3-d", set: "{seed:7,time:'night',sky:'rain',late:false,change:lit}", shots: [
-    ["b02","only(T(1),T(2));put(T(1),R.front.x+1.6,-.7,-1.4,{y:R.me.y,hold:'low'});put(T(2),R.front.x+2.5,-.8,-1.4,{y:R.me.y,hold:'low'});T('me').away=true;await settle(1)","{p:[R.front.x+.72,R.me.y+1.66,-1.02],at:[R.front.x+1.6,R.me.y+1.64,-.7],fov:26,ex:1.2}"],
+    ["b02","dim(.2);only(T(1),T(2));put(T(1),R.front.x+1.6,-.7,-1.4,{y:R.me.y,hold:'low'});put(T(2),R.front.x+2.5,-.8,-1.4,{y:R.me.y,hold:'low'});T('me').away=true;await settle(1)","{p:[R.front.x+.72,R.me.y+1.66,-1.02],at:[R.front.x+1.6,R.me.y+1.64,-.7],fov:26,ex:1.2}"],
     ["c01","only(A(0));const D=R.front;D.d.off=true;D.off=true;put(A(0),R.front.x+.1,3.4,3.14,{y:0});me(R.front.x,.35,0,{y:0,nvg:false});V.eye.go('me');await settle(.5);FX.boom(D.x,1.1,.3,[0,0,1],.9);await settle(.3);fire(null)","{pov:'me',fov:66,keep:1,ex:1.5}"],
     ["e08","only();me(0,-30,0);T('me').away=true;await settle(1)","{p:[h.W/2+13,1.2,-7.5],at:[h.W/2-6,4.2,-1],fov:40,ex:.8}"]
   ] },
@@ -111,14 +111,14 @@ export default [
   ] },
   { name: "town6-i", set: "{seed:7,time:'night',sky:'rain',late:false,change:(h)=>{for(const l of h.lamps)if(l.y<2.8)l.on=true}}", shots: [
     ["b05","put(T(0),R.front.x+.9,-.55,-1.2,{y:R.me.y});put(T(1),R.front.x+1.6,-.7,-1.4,{y:R.me.y});put(T(2),R.front.x+2.3,-.8,-1.5,{y:R.me.y,hold:'low'});only(...R.team.list,A(0));put(A(0),R.front.x,3.2,3.1,{y:0});me(R.front.x-.75,-.6,.9);await settle(.5)","(()=>{V.eye.go('above');V.eye.far=.62;V.eye.plain=1;V.eye.nudge=[0,0,-2.2];V.eye.turn=0;for(let i=0;i<120;i++)V.eye.place(.05,st.cam);V.eye.place(.01,st.cam);return{pov:'above',ex:1.9}})()"],
-    ["b06","V.eye.go('cine');only(T(0));put(T(0),R.front.x+.9,-.55,-1.2,{y:R.me.y,hold:'aim'});T('me').away=true;await settle(1)","(()=>{const b=V.bodies.get(T(0)),m=b.muzzle,H=b.at('RightHand');return{p:[H.x-.25,H.y+.02,H.z-.62],at:[H.x-.12,H.y+.03,H.z],fov:30,ex:1.2}})()"]
+    ["b06","dim(.2);V.eye.go('cine');only(T(0));put(T(0),R.front.x+.9,-.55,-1.2,{y:R.me.y,hold:'aim'});T('me').away=true;await settle(1)","(()=>{const b=V.bodies.get(T(0)),m=b.muzzle,H=b.at('RightHand');return{p:[H.x-.25,H.y+.02,H.z-.62],at:[H.x-.12,H.y+.03,H.z],fov:30,ex:1.2}})()"]
   ] },
   // The last room: a restaurant after closing time, one lamp, nine metres between them.
   { name: "last-i", chain: 1, set: "{seed:2600005,time:'night',sky:'rain',late:false,up:true,tricks:['shield'],change:(h)=>{h.items.forEach((q)=>{if(Math.hypot(q.x-8.9,q.z-4.4)<1&&q.x>8.2)q.y=-9});h.lamps.forEach((l,i)=>(l.on=i===5||i===6))}}", shots: [
     ["e01","const D=R.doors.list.filter(d=>Math.abs(d.z-8)<.2&&d.x<1.5)[0];D.d.open=1.45;st.turn(D.id,1.45);await relight();only(T(0));put(T(0),.75,11.4,3.14,{y:0});T('me').away=true;await settle(.8);return [D.x,D.z]","{p:[.62,1.45,13.6],at:[.75,1.3,8],fov:40,ex:1.3}"],
     ["e02","W.A=()=>R.people.find(p=>p.look==='a10');const p=A(0),q=N(0);only(p,q);p.gun='pistol';V.event('sidearm',{p});const Y=-1.33;put(p,9.45,4.7,Y,{y:0,mode:'shield',cap:q,lean:.6,hold:'aim',clip:'stand'});put(q,9.16,4.77,Y,{y:0,hold:'held',clip:'stand',mode:'held',holder:p});R.tricks.place(Object.assign(p,{mid:{x:9.3,z:4.73}}));T('me').away=true;await settle(1.2);return q.look","{p:[5.2,1.35,6.0],at:[9.2,1.3,4.75],fov:36,ex:1.6}"],
     ["e03","","{p:[7.7,1.55,5.35],at:[9.25,1.5,4.75],fov:30,ex:1.6}"],
-    ["e04","put(T(0),.85,6.9,1.82,{y:0,hold:'aim'});await settle(.8)","{p:[2.25,1.62,6.95],at:[.95,1.6,6.85],fov:28,ex:2}"],
+    ["e04","dim(.2);put(T(0),.85,6.9,1.82,{y:0,hold:'aim'});await settle(.8)","{p:[2.25,1.62,6.95],at:[.95,1.6,6.85],fov:28,ex:2}"],
     ["e06","await settle(.3);fire(T(0),9)","{p:[5.1,1.6,.55],at:[5.2,1.3,6],fov:50,ex:1.7}"],
     ["e05","T(0).away=true;R.me.ads=1;R.me.focus.e=1;me(.85,6.9,1.8,{y:0,nvg:false});await settle(.5);const p=A(0),H=V.bodies.get(p).at('Head'),e=R.me.head(),d=[H.x-e[0],H.y+.07-e[1],H.z-e[2]];me(.85,6.9,Math.atan2(d[0],d[2]),{y:0,nvg:false});R.me.pitch=Math.atan2(d[1],Math.hypot(d[0],d[2]));V.eye.go('me');await settle(.6)","{pov:'me',fov:20,ex:1.7}"],
     ["e07","const q=N(0);R.me.ads=0;R.me.focus.e=0;V.eye.go('cine');T('me').away=true;only(q,T(0));q.holder=null;put(q,9.2,4.8,-1.4,{y:0,hold:'none',clip:'cower',mode:'cower'});put(T(0),6.4,5.0,1.65,{y:0,hold:'low'});await settle(.8)","{p:[10.3,1.25,3.6],at:[7.6,1.05,5.2],fov:42,ex:1.6}"]
