@@ -205,7 +205,7 @@ export class Team {
   // On a rope, or on his way through a window.
   air(m, dt) {
     const r = this.r, P = r.me, R = m.rope; m.clip = 'crouch'; m.cs = 0; m.hold = 'low'; m.duck = 1; m.v = m.speed = m.moving = m.aimYaw = m.aimPitch = 0; m.path = null;
-    if (m.vault) { m.foe = null; m.headYaw *= 1 - Math.min(1, dt * 8); m.headPitch = 0; const V = m.vault, end = r.breach.fly(m, V, dt); if (V.t >= V.cut && !V.gone) { V.gone = 1; r.breach.pane(V.w.id, V.dir, true, m); } if (end) { const c = m.vault.c; m.vault = null; this.via = null; m.was = [m.x, m.z]; m.lost = 1; r.noise(c[0], c[1], c[2], 4, 'step', m); r.emit('step', { who: m, x: c[0], y: c[1], z: c[2], loud: 0.7, mat: 'floor' }); this.say(m, 'alpha.in', 5, { now: 1 }); } return; }
+    if (m.vault) { m.foe = null; m.headYaw *= 1 - Math.min(1, dt * 8); m.headPitch = 0; const V = m.vault, end = r.breach.fly(m, V, dt); if (V.t >= V.cut && !V.gone) { V.gone = 1; r.breach.pane(V.w.id, V.dir, true, m); } if (end) { const c = m.vault.c; m.vault = null; this.via = null; m.was = [m.x, m.z]; m.lost = 1; r.noise(c[0], c[1], c[2], 4, 'step', m); r.emit('step', { who: m, x: c[0], y: c[1], z: c[2], loud: 0.7, mat: 'floor' }); if (m === this.wing || !this.split) this.say(m, 'alpha.in', 5, { now: 1 }); /* "right behind you" */ } return; }
     R.y ??= m.y; R.z ??= m.z; const y0 = m.y; m.yaw = Math.PI; m.clip = 'ready'; m.duck = 0; this.down(m, dt, R); if (!m.rope || m.vault) return; R.v = (R.v || 0) + (Math.abs(m.y - y0) / Math.max(dt, 1e-3) - (R.v || 0)) * (1 - Math.exp(-dt * 6)); m.z = R.z + 0.3 * bound(m.y) * clamp(R.v / 1.1, 0, 1); /* in bounds, off the wall and back to it */ this.hung(m, dt);
   }
   // Half a floor above you all the way down; once you are in, to your window and in after you.
