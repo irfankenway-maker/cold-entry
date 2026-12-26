@@ -30,7 +30,7 @@ export class Tricks {
   // ---- deciding who does what, a few times a second
   step(dt) {
     const r = this.r; for (const p of this.lurk) if (p.lurk) this.breathe(p); if (this.soon.length) { const L = this.soon.filter((q) => q.t <= r.time); if (L.length) { this.soon = this.soon.filter((q) => q.t > r.time); for (const q of L) q.f(); } } if ((this.next -= dt) > 0) return; this.next = 0.4; if (r.done || r.entered === undefined || r.me.dead) return; const t = r.time - r.entered, up = r.people.filter((p) => p.armed && !p.dead && !p.lurk && !p.yard && !p.sees && !p.stun && !(p.daze > r.time) && !p.asleep && !p.lie && p.clip !== 'sit' && !p.up && !p.wanted && !p.trick && ['hold', 'hunt', 'wary', 'flee'].includes(p.mode));
-    if (!up.length) return; if (this.on.block && t > 1.5) for (const p of up) if (this.wedge(p)) { this.on.block = false; return; } if (this.on.shield && t > 2) for (const p of up) if (this.seize(p)) { this.on.shield = false; return; }
+    if (!up.length) return; if (this.on.block && t > 1.5) for (const p of up) if (this.wedge(p)) { this.on.block = r.band?.more() || false; return; } if (this.on.shield && t > 2) for (const p of up) if (this.seize(p)) { this.on.shield = false; return; }
     if (this.on.dark && t > 5 && r.power) { const L = up.map((p) => ({ p, d: flat(p, r.fuse) + Math.abs(p.y - r.fuse.y + 1.4) * 3 })).filter((q) => q.d < 24).sort((a, b) => a.d - b.d); this.turn = (this.turn || 0) + 1; /* two of the nearest five at a time: planning five ways at once is a hitch */ for (let i = 0; i < Math.min(2, L.length); i++) if (this.dash(L[(this.turn * 2 + i - 2) % Math.min(5, L.length)].p)) { this.on.dark = false; return; } }
   }
   // Nobody of yours in sight of this place, or right beside it.
@@ -64,7 +64,7 @@ export class Tricks {
     const r = this.r, M = r.minds;
     if (p.mode === 'block') {
       const { D } = p.job, w = M.walk(p, dt); if (D.off || D.broken || p.t > 9) { this.drop(p); return ['ready', 'aim', 1]; } if (w) return ['ready', 'low', 1]; M.face(p, Math.atan2(D.x - p.x, D.z - p.z), dt, 6); const J = p.job; if (D.d.open > 0.02) { if (D.want !== 0) r.doors.shut(D, 3.2, p); J.t = 0; return ['ready', 'none', 1]; }
-      J.t += dt; if (!J.told && J.t > 0.15) { J.told = 1; r.emit('scrape', { D, p }); r.noise(D.x, D.y + 0.3, D.z, 7, 'scrape', p); } if (J.t > 1.35) { p.nerve = Math.max(p.nerve, 0.7); this.put(D, KICKS[r.level] || 2); this.drop(p, 'post'); } return ['crouch', 'none', 0];
+      J.t += dt; if (!J.told && J.t > 0.15) { J.told = 1; r.emit('scrape', { D, p }); r.noise(D.x, D.y + 0.3, D.z, 7, 'scrape', p); } const dug = r.band?.k === 'dug'; /* boards and a hammer take longer than a chair, and you hear every blow */ if (dug && J.t > 1.3 + 0.42 * (J.blows || 0) && (J.blows || 0) < 5) { J.blows = (J.blows || 0) + 1; r.emit('nail', { D, p, n: J.blows }); r.noise(D.x, D.y + 1, D.z, 9, 'scrape', p); } if (J.t > (dug ? 3.5 : 1.35)) { p.nerve = Math.max(p.nerve, 0.7); this.put(D, this.kicks + (dug ? 1 : 0), dug); this.drop(p, 'post'); } return ['crouch', 'none', 0];
     }
     if (p.mode === 'fuse') { const w = M.walk(p, dt), F = r.fuse; if (w) return ['ready', 'low', 1]; if (!r.power || p.t > 14 || flat(p, F) > 1.4) { this.drop(p); return ['ready', 'low', 1]; } M.face(p, F.yaw + Math.PI, dt, 6); const J = p.job; J.t += dt; F.open = 1; if (J.t > 0.9) { this.by = p; r.cut(p); this.drop(p, 'post'); } return ['ready', J.t < 0.9 ? 'none' : 'low', 1]; }
     if (p.mode === 'grab') {
@@ -80,7 +80,8 @@ export class Tricks {
     const r = this.r, P = who === 'me' || !who ? r.me : who; if (D.fired || r.level === 'easy') return; const L = r.people.filter((p) => p.armed && p.gun && !p.dead && !p.asleep && !p.lie && !p.lurk && !p.sees && !p.stun && !(p.daze > r.time) && ['hold', 'hunt', 'wary'].includes(p.mode) && Math.abs(p.y - D.y) < 1 && r.doors.side(D, p.x, p.z) > 0 && flat(p, D) < 6 && r.clear(p.x, p.y + 1.4, p.z, D.x + D.ox * 0.25, D.y + 1.2, D.z + D.oz * 0.25)).sort((a, b) => flat(a, D) - flat(b, D)), p = L[0]; if (!p) return; D.fired = 1;
     p.path = null; p.known = { x: P.x, y: P.y, z: P.z, t: r.time, sure: 0.6 }; p.foe = P; p.mode = 'fight'; p.t = 0; p.blind = p.gun === 'rifle' ? 5 : 3; p.shootAt = r.time + 1.9; p.err = 0.09; p.spoke = r.time; p.high = [D.x, D.y + 1.86, D.z]; r.emit('say', { p, k: 'through' });
   }
-  put(D, n) { D.block = { n, full: n }; D.want = null; D.v = 0; D.d.open = 0; this.r.emit('wedged', { D }); }
+  get kicks() { return KICKS[this.r.level] || 2; }
+  put(D, n, nails) { D.block = nails ? { n, full: n, nails: 1 } : { n, full: n }; D.want = null; D.v = 0; D.d.open = 0; this.r.emit('wedged', { D, nails }); }
   // ---- a man behind a resident
   take(p, q) {
     const r = this.r, n = r.nav, f = r.minds.floorAt(q.y), c = n.snap(f, q.x, q.z, 8), [x, z] = c < 0 ? [q.x, q.z] : n.xz(c), k = p.known || r.me; Object.assign(p, { mode: 'shield', trick: 'shield', cap: q, t: 0, path: null, duck: 0, burst: 0, patience: WAIT[r.level] || 10, full: WAIT[r.level] || 10, mid: { x, z }, asks: 0, trust: 0, hard: this.R() < (HARD[r.level] ?? 0.22), hot: 0, warned: 0, lean: 0, out: false, leanAt: 0, err: 0.1 * r.L.aim }); Object.assign(q, { holder: p, mode: 'held', path: null, t: 0, up: 0, rising: null, duck: 0, y: p.y }); p.yaw = Math.atan2(k.x - x, k.z - z); if (p.gun !== 'pistol') { p.gun = 'pistol'; r.emit('sidearm', { p }); }

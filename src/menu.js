@@ -2,7 +2,7 @@
 import { pad, B, isDown } from './pad.js';
 import { Steer, next } from './nav.js';
 const $ = (s, r = document) => r.querySelector(s), now = () => performance.now(), CLIP = '.body, .guns, .opts, .cloths, .slots, .tale', calm = matchMedia('(prefers-reduced-motion: reduce)');
-const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header, #debrief > *', PICK = '.seg, .lv, .tabs, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-fv', 'data-lv', 'data-map', 'data-case', 'data-solo', 'data-go', 'data-man', 'data-mo', 'data-fl', 'data-d', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
+const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header, #debrief > *', PICK = '.seg, .lv, .tabs, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-foe', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-fv', 'data-lv', 'data-map', 'data-case', 'data-solo', 'data-go', 'data-man', 'data-mo', 'data-fl', 'data-d', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
 const TURN = '.names [data-sh], #brief .tabs [data-grp], #wear [data-man], #file [data-case], #debrief [data-fl]'; // tabs: L1 and R1 turn them, and so does walking along them
 const line = (e) => e.closest('#settings .seg[data-k], #binds .seg[data-k]'); // a setting is one thing: left and right change it at once
 const seen = (e) => !!e?.isConnected && !!e.offsetParent;
@@ -76,7 +76,7 @@ export class Menu {
   lost(body) { return !!body?.contains(this.ui.foc) && !this.goal(this.ui.foc); }
   catch(body, y) { const b = body.getBoundingClientRect(), V = this.list().filter((e) => { const q = e.getBoundingClientRect(); return body.contains(e) && q.top >= b.top - 1 && q.bottom <= b.bottom + 1; }); if (!V.length) return false; this.focus(y < 0 ? V[V.length - 1] : V[0]); this.ui.tap('move'); return true; }
   go(d, dt, body) {
-    const u = this.ui, f = u.foc, { x, y } = d, bare = body && !body.querySelector('button, input');
+    const u = this.ui, f = u.foc, { x, y } = d, bare = body && ![...body.querySelectorAll('button, input')].some(seen);
     if (y && bare && body.scrollHeight > body.clientHeight + 2 && (y > 0 ? body.scrollTop + body.clientHeight < body.scrollHeight - 2 : body.scrollTop > 2)) { const at = this.slide.get(body)?.to ?? body.scrollTop, to = Math.max(0, Math.min(body.scrollHeight - body.clientHeight, at + y * body.clientHeight * (d.fresh ? 0.4 : 0.16))); if (d.fresh) u.tap('move'); if (calm.matches) body.scrollTop = to; else { this.slide.set(body, { key: 'scrollTop', to, at: body.scrollTop }); this.run(); } return; }
     if (x && f.type === 'range') { const v = Math.round(Math.max(+f.min, Math.min(+f.max, +f.value + x * Math.max(+f.step, (f.max - f.min) / 20))) * 1000) / 1000; if (v === +f.value) { if (d.fresh) this.bump(x, 0); return; } u.setTo(f.dataset.k, v); u.tap('slide', (v - f.min) / (f.max - f.min)); return; }
     const s = x && line(f); if (s) { if (!d.fresh) return; const L = [...s.children], e = L[L.indexOf(f) + x]; if (!e) { this.bump(x, 0); return; } this.focus(e, { col: 1 }); e.click(); return; }

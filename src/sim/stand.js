@@ -9,7 +9,7 @@ export class Stand {
   men() { return this.r.people.filter((p) => p.armed && p.gun && !p.dead && !p.over && !p.run && !GONE.includes(p.mode)); }
   step(dt) {
     const r = this.r; if ((this.next -= dt) > 0) return; this.next = 0.35; if (r.done || r.entered === undefined || r.me.dead || this.over || this.no) return;
-    if (this.room) { this.keep(); return; } const most = r.h.big ? 5 : this.first > 6 ? 4 : 3, n = r.left(); if (r.late?.list.length || n > most || n < 1 || this.first < 3 || n >= this.first) return; this.call();
+    if (this.room) { this.keep(); return; } const most = r.h.big ? 5 : this.first > 6 ? 4 : 3, n = r.left(); if (r.late?.list.length || n > most + (this.extra || 0) || n < 1 || this.first < 3 || n >= this.first) return; this.call();
   }
   // Where they would hold out: a real room with few doors, away from you, that they can reach without running into you.
   call() {
