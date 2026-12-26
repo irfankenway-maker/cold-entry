@@ -31,7 +31,7 @@ export class Brief {
   left() { this.ui.on('hang'); if (save.mode === 'career') { prof().seen = this.rank; store(); } }
   // The story and what is known. The letters get a little smaller when the page is too low for all of it.
   tell(T) {
-    const e = $('#brief .tale'), own = save.mode !== 'career', key = T.op + T.text.join() + own; if (this.wrote !== key) { this.wrote = key; $('h3', e).textContent = `Operation ${T.op}`; $('.told div', e).innerHTML = T.text.map((p) => `<p>${p}</p>`).join('') + (own ? `<p class="do">${T.job}</p>` : ''); // in the career the job stands on the left already
+    const e = $('#brief .tale'), own = save.mode !== 'career', key = T.op + T.text.join() + own + T.crew; if (this.wrote !== key) { this.wrote = key; $('h3', e).textContent = `Operation ${T.op}`; $('.told div', e).innerHTML = T.text.map((p) => `<p>${p}</p>`).join('') + (own ? `<p class="do">${T.job}</p>` : ''); // in the career the job stands on the left already
       $('dl', e).innerHTML = T.intel.map(([k, v, by]) => `<div><dt>${k}</dt><dd>${v}${by ? ` <small>${by}</small>` : ''}</dd></div>`).join(''); }
     this.T = T; const c = CALLS[callOf(T)]; $('.call', e).hidden = !c; if (!this.on) $('.call span', e).textContent = c?.k || ''; this.fit();
   }
