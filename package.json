@@ -1,7 +1,7 @@
 {
   "name": "cold-entry",
   "private": true,
-  "version": "0.44.0",
+  "version": "0.45.0",
   "description": "Night raids through a different townhouse every time.",
   "type": "module",
   "scripts": {

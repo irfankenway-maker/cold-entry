@@ -2,7 +2,7 @@
 import { pad, B, isDown } from './pad.js';
 import { Steer, next } from './nav.js';
 const $ = (s, r = document) => r.querySelector(s), now = () => performance.now(), CLIP = '.body, .guns, .opts, .cloths, .slots, .tale', calm = matchMedia('(prefers-reduced-motion: reduce)');
-const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header, #debrief > *', PICK = '.seg, .lv, .tabs, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-foe', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-fv', 'data-lv', 'data-map', 'data-case', 'data-solo', 'data-go', 'data-man', 'data-mo', 'data-fl', 'data-d', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
+const PART = '.job, .kit, .col, .side, .pick, .see, #wear > header, #plan > header, #plan aside, #debrief > *', PICK = '.seg, .lv, .tabs, .ins, .two, .names, .mode, .guns, .opts, .slots, .courses, .wall, .cards', KEYS = ['data-a', 'data-foe', 'data-m', 'data-hall', 'data-crs', 'data-sh', 'data-job', 'data-grp', 'data-tab', 'data-slot', 'data-opt', 'data-pair', 'data-in', 'data-how', 'data-fl', 'data-case', 'data-solo', 'data-go', 'data-fv', 'data-lv', 'data-map', 'data-man', 'data-mo', 'data-d', 'data-camo', 'data-sv', 'data-do', 'data-v', 'data-k'];
 const TURN = '.names [data-sh], #brief .tabs [data-grp], #wear [data-man], #file [data-case], #debrief [data-fl]'; // tabs: L1 and R1 turn them, and so does walking along them
 const line = (e) => e.closest('#settings .seg[data-k], #binds .seg[data-k]'); // a setting is one thing: left and right change it at once
 const seen = (e) => !!e?.isConnected && !!e.offsetParent;
@@ -13,7 +13,7 @@ export class Menu {
   get page() { return document.getElementById(this.ui.top); }
   get awake() { return this.ui.dev === 'pad' && !['hud', 'film', 'cine', 'busy', 'load', 'thumbs'].includes(this.ui.top) && !!this.ui.top; }
   // Everything you can stand on. Of a setting only what is chosen, because left and right change it.
-  list() { return [...this.page.querySelectorAll('button:not(:disabled), input')].filter((e) => { if (!e.offsetParent || e.tabIndex < 0) return false; const s = line(e); return !s || e.classList.contains('on') || (e === s.firstElementChild && !$('.on', s)); }); }
+  list() { return [...this.page.querySelectorAll('button:not(:disabled):not([tabindex="-1"]), input')].filter((e) => { if (!e.offsetParent || e.tabIndex < 0) return false; const s = line(e); return !s || e.classList.contains('on') || (e === s.firstElementChild && !$('.on', s)); }); }
   // Where a page begins.
   start() { const P = this.page, L = this.list(), one = (s) => L.find((e) => e.matches(s)); return one('#debrief .body .on') || one('.main') || one(':is([data-map], [data-camo], [data-slot]).on') || L.find((e) => e.closest('.sheet.on, .jobs')) || one('.names .on') || (P && L.find((e) => !e.classList.contains('no'))) || null; }
   // Another page has come up. how: 1 deeper, -1 back, 0 something else.
@@ -53,7 +53,9 @@ export class Menu {
   }
   ride(x, y) { const p = this.p; if (p) { p[0] -= x; p[2] -= x; p[1] -= y; p[3] -= y; } }
   // The box round the choice, cut off where its list ends. While a list still scrolls it is where the choice will come to rest, so the frame waits there and the list runs up to it. Null when it was scrolled away.
-  goal(f) { let q = f.getBoundingClientRect(); for (const [b, s] of this.slide) if (b.contains(f)) { const d = s.to - b[s.key], v = s.key === 'scrollTop'; q = new DOMRect(q.left - (v ? 0 : d), q.top - (v ? d : 0), q.width, q.height); } const g = [q.left - 5, q.top - 5, q.right + 5, q.bottom + 5]; for (let b = f.closest(CLIP); b; b = b.parentElement?.closest(CLIP)) { if (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) continue; const a = b.getBoundingClientRect(), my = (q.top + q.bottom) / 2, mx = (q.left + q.right) / 2; if (my < a.top || my > a.bottom || mx < a.left - 1 || mx > a.right + 1) return null; g[1] = Math.max(g[1], a.top - 5); g[3] = Math.min(g[3], a.bottom + 5); g[0] = Math.max(g[0], a.left - 5); g[2] = Math.min(g[2], a.right + 5); } return g; }
+  // Where a button will be once its list has stopped gliding: a quick press must not take the list for being somewhere else.
+  rest(f) { let q = f.getBoundingClientRect(); for (const [b, s] of this.slide) if (b.contains(f)) { const d = s.to - b[s.key], v = s.key === 'scrollTop'; q = new DOMRect(q.left - (v ? 0 : d), q.top - (v ? d : 0), q.width, q.height); } return q; }
+  goal(f) { const q = this.rest(f), g = [q.left - 5, q.top - 5, q.right + 5, q.bottom + 5]; for (let b = f.closest(CLIP); b; b = b.parentElement?.closest(CLIP)) { if (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) continue; const a = b.getBoundingClientRect(), my = (q.top + q.bottom) / 2, mx = (q.left + q.right) / 2; if (my < a.top || my > a.bottom || mx < a.left - 1 || mx > a.right + 1) return null; g[1] = Math.max(g[1], a.top - 5); g[3] = Math.min(g[3], a.bottom + 5); g[0] = Math.max(g[0], a.left - 5); g[2] = Math.min(g[2], a.right + 5); } return g; }
   bump(x, y) { this.jolt = { x, y, t: 0 }; this.ui.tap('stop'); this.run(); }
   press(e) { this.push = { t: 0 }; this.run(); e.click(); /* some rows are written anew by the press, so the one that gives way is whoever stands there now */ const b = e.isConnected ? e : this.ui.foc; if (b) { b.classList.remove('tapped'); void b.offsetWidth; b.classList.add('tapped'); setTimeout(() => b.classList.remove('tapped'), 200); } if (this.ui.foc && !seen(this.ui.foc)) this.focus(this.find(this.name) || this.start()); }
   // Once a frame.
@@ -64,7 +66,7 @@ export class Menu {
     const ax = (i) => (isDown(16 + i) || isDown(17 + i) ? pad.axes[i ? 0 : 1] : 0), d = this.steer.read({ x: isDown(B.RIGHT) - isDown(B.LEFT), y: isDown(B.DOWN) - isDown(B.UP) }, { x: h[B.LEFT] || h[B.RIGHT], y: h[B.UP] || h[B.DOWN] }, { x: ax(2), y: ax(0) }, t);
     if (u.top === 'end' && h[B.Y] && seen($('.drill', P))) { this.press($('.drill', P)); return; }
     if (h[B.LB] || h[B.RB]) { this.tab(h[B.RB] ? 1 : -1); return; }
-    { const e = h[B.MENU] && ['title', 'brief'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(h[B.X] ? '[data-a=maps]' : '[data-a=other]:not([hidden]), [data-a=file]:not([hidden])', P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
+    { const e = h[B.MENU] && ['title', 'brief', 'plan'].includes(u.top) ? $('.main', P) : u.top === 'brief' && (h[B.X] || h[B.Y]) ? $(h[B.X] ? '[data-a=maps]' : '[data-a=other]:not([hidden]), [data-a=file]:not([hidden])', P) : null; if (seen(e)) { this.focus(e); this.press(e); return; } }
     if (h[B.A]) { if (this.lost(body)) this.catch(body, 1); else this.press(u.foc); } else if (d) this.go(d, dt, body); if (h[B.B] || (h[B.MENU] && u.top === 'pause')) { if (u.stack.length > 1 || u.top === 'pause') { if (u.top === 'brief') u.brief.left(); if (u.top === 'wear') u.wear.left(); if (u.top === 'file') { u.tone = 'back'; u.act('back'); u.tone = null; return; } u.tap('back'); u.back(); } }
   }
   // L1 and R1: the next tab, or the next kind of place.
@@ -81,7 +83,7 @@ export class Menu {
     if (x && f.type === 'range') { const v = Math.round(Math.max(+f.min, Math.min(+f.max, +f.value + x * Math.max(+f.step, (f.max - f.min) / 20))) * 1000) / 1000; if (v === +f.value) { if (d.fresh) this.bump(x, 0); return; } u.setTo(f.dataset.k, v); u.tap('slide', (v - f.min) / (f.max - f.min)); return; }
     const s = x && line(f); if (s) { if (!d.fresh) return; const L = [...s.children], e = L[L.indexOf(f) + x]; if (!e) { this.bump(x, 0); return; } this.focus(e, { col: 1 }); e.click(); return; }
     if (x && f.matches(TURN)) { const L = [...this.page.querySelectorAll(TURN)], e = L[L.indexOf(f) + x]; if (e && seen(e)) { if (!d.fresh) return; u.side = x; e.click(); u.side = 0; this.focus(e); return; } }
-    const L = this.list().map((e) => { const of = e.closest(PICK); return { e, q: e.getBoundingClientRect(), in: e.closest(PART), of: of?.matches('.cards') && !e.dataset.map ? null : of, on: e.classList.contains('on'), main: e.classList.contains('main') }; });
+    const L = this.list().map((e) => { const of = e.closest(PICK); return { e, q: this.rest(e), in: e.closest(PART), of: of?.matches('.cards') && !e.dataset.map ? null : of, on: e.classList.contains('on'), main: e.classList.contains('main') }; });
     { const own = f.closest(CLIP), boxes = new Map(); for (const i of L) { const c = i.e.closest(CLIP); if (!c || c === own || c.contains(f)) continue; if (!boxes.has(c)) boxes.set(c, c.getBoundingClientRect()); const b = boxes.get(c), my = (i.q.top + i.q.bottom) / 2, mx = (i.q.left + i.q.right) / 2; i.hid = my < b.top || my > b.bottom || mx < b.left || mx > b.right; } } let a = L.find((q) => q.e === f); if (!a) return;
     if (this.lost(body) && this.catch(body, y)) return;
     // Choose map: the wide choice at the end of a heading is only on the way for whoever comes along on that side.
