@@ -1,5 +1,5 @@
 # Composes the menu's songs. Each has its own speed, key, tune and instruments, and loops without a seam.
-# Which one plays when is in src/music.js. Each is a file of its own, so a phone only fetches the one it plays.
+# Which one plays when is in src/songs.js. Each is a file of its own, fetched when its turn comes near.
 # usage: python menus.py OUT_DIR [WAV_DIR] [names]   (needs numpy, scipy and ffmpeg)
 import sys, os, json, subprocess
 import numpy as np
