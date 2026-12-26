@@ -4,7 +4,7 @@ import { plan } from './house/plan.js';
 import { nextSeed } from './career.js';
 import { prof, store } from './save.js'; import { PB } from './glyphs.js';
 const $ = (q) => document.querySelector(q), n1 = (v) => Math.round(v * 10) / 10;
-export const HTML = `<section class="scr pan" id="maps"><div class="box"><header><h2>Choose map</h2><button class="btn x" data-a="back">${PB(1)}Back</button></header><div class="body"></div></div></section>`;
+export const HTML = `<section class="scr pan" id="maps"><div class="box"><header><h2>Choose map</h2><span class="hop">${PB(4)}${PB(5)}<span>Next kind</span></span><button class="btn x" data-a="back">${PB(1)}Back</button></header><div class="body"></div></div></section>`;
 // All floors next to each other, walls as lines with the doors left open.
 function sketch(k) {
   const h = plan(nextSeed(99, k)), gap = 1.6; let s = ''; for (let f = 0; f < h.n; f++) { const x = f * (h.W + gap), q = h.rooms.filter((r) => r.f === f), line = (d, o = 0) => (d.axis === 'x' ? `M${n1(x + d.at)} ${n1(h.D - d.s0 - o)}V${n1(h.D - d.s1 + o)}` : `M${n1(x + d.s0 + o)} ${n1(h.D - d.at)}H${n1(x + d.s1 - o)}`); s += `<path class="w" d="${q.map((r) => `M${n1(x + r.x0)} ${n1(h.D - r.z1)}H${n1(x + r.x1)}V${n1(h.D - r.z0)}H${n1(x + r.x0)}Z`).join('')}"/><path class="o" d="${h.doors.filter((d) => h.rooms[d.a]?.f === f || h.rooms[d.b]?.f === f).map((d) => line(d)).join('')}"/>`; }
