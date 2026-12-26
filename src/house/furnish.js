@@ -15,7 +15,7 @@ class Room {
   free(f, h = 1) { const i = this.i; return f.x0 >= i.x0 - 1e-6 && f.x1 <= i.x1 + 1e-6 && f.z0 >= i.z0 - 1e-6 && f.z1 <= i.z1 + 1e-6 && !this.used.some((u) => hit(f, u)) && !this.keep.some((u) => hit(f, u)); }
   add(k, x, z, rot, y = 0, o = {}) {
     const c = CATALOG[k], side = Math.abs(Math.sin(rot)) > 0.5, w = side ? c.d : c.w, d = side ? c.w : c.d, base = this.q.y + y;
-    const boxes = boxesOf(k).map(([a, b, e, f, g, hh]) => { const p = [[a, e], [f, hh]].map(([px, pz]) => [px * Math.cos(rot) + pz * Math.sin(rot), -px * Math.sin(rot) + pz * Math.cos(rot)]); return [x + Math.min(p[0][0], p[1][0]), base + b, z + Math.min(p[0][1], p[1][1]), x + Math.max(p[0][0], p[1][0]), base + g, z + Math.max(p[0][1], p[1][1])]; });
+    const boxes = boxesOf(k).map(([a, b, e, f, g, hh, mt]) => { const p = [[a, e], [f, hh]].map(([px, pz]) => [px * Math.cos(rot) + pz * Math.sin(rot), -px * Math.sin(rot) + pz * Math.cos(rot)]); return [x + Math.min(p[0][0], p[1][0]), base + b, z + Math.min(p[0][1], p[1][1]), x + Math.max(p[0][0], p[1][0]), base + g, z + Math.max(p[0][1], p[1][1]), ...(mt ? [mt] : [])]; });
     const it = { id: 0, k, x, y: base, z, r: rot, room: this.q.id, boxes, form: c.form, foot: { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }, ...o };
     if (!['small', 'thin', 'soft'].includes(c.form)) this.used.push(it.foot); this.items.push(it); return it;
   }

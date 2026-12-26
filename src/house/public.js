@@ -1,4 +1,5 @@
 // Public places: a restaurant in a row of shops, a diner beside its car park and a petrol station. How their rooms lie, what they are made of, and their shop windows. All on one floor, with a higher ceiling and longer lines of sight than any home. No drawing here.
+import { TITLES, dressCivic, isCivic } from './civic.js';
 export const TALL = 3.0; // how high the ceiling is
 const PASS = 1.5;
 // Cuts a length into pieces of at least `least`, in the proportions given, a little different every time.
@@ -37,7 +38,7 @@ export const PUBLIC = {
   },
 };
 export const NAMES = { restaurant: ['MARLOWE', 'LUCENTE', 'COPPER PAN', 'JUNIPER', 'OLD MILL', 'SAFFRON', 'NINE TABLES', 'VERBENA'], diner: ['BLUE HERON', 'NORA', 'MILE NINE', 'SUNNY SIDE', 'LUCKY FORK', 'PAPER MOON'], gas: ['HALDEN', 'CORVANE', 'MARROWAY', 'KESTREL', 'NORTHWAY', 'PALOMA'] };
-export const signOf = (h) => { const L = NAMES[h.place]; return L ? L[(h.seed * 5) % L.length] : ''; };
+export const signOf = (h) => { const L = NAMES[h.place] || TITLES[h.place]; return L ? L[(h.seed * 5) % L.length] : ''; };
 const pickOf = (r, L) => ({ ...r.pick(L) });
 // Every place has one of a few looks, so the tables, the walls and the sign belong together.
 const LOOKS = {
@@ -59,6 +60,7 @@ const LOOKS = {
   ],
 };
 export function dressPublic(h, r) {
+  if (isCivic(h.place)) { dressCivic(h, r); return; }
   const K = pickOf(r, LOOKS[h.place]), gas = h.place === 'gas', eat = h.place === 'restaurant'; h.style = K; h.look = { ...h.look, leaf: 'dark', frame: eat ? K.out : r.pick([[0.52, 0.53, 0.54], [0.05, 0.05, 0.052]]), grille: 0, stair: 'steel', cool: gas, ceil: true };
   h.facade = { brick: eat ? r.pick(['brick_a', 'brick_b', 'brick_c', 'stucco']) : gas ? 'stucco' : r.pick(['panel', 'stucco']), paint: eat ? [0.72, 0.69, 0.62] : K.out, band: K.band || K.out, trim: [0.5, 0.49, 0.46], roof: [0.4, 0.4, 0.4], door: eat ? K.out : [0.12, 0.125, 0.13], gate: 0 }; h.hallMat = { wall: 'plaster', tint: K.low ? K.lt : [0.66, 0.66, 0.62], floor: eat ? K.floor : 'lino', ftint: [0.5, 0.48, 0.44] };
   const wet = r.pick(['tile_a', 'tile_b', 'terrazzo']), soft = [0.7, 0.69, 0.65], ft = [0.5, 0.48, 0.44], M = (wall, tint, floor, f = ft) => ({ wall, tint, floor, ftint: f });

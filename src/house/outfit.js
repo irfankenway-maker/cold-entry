@@ -1,7 +1,7 @@
 // What stands in the rooms of a public place, and their lamps: rows of tables, booths, a bar, shelves in lanes, a kitchen of steel. m is a Room (furnish.js). No drawing here.
 import { CATALOG } from './catalog.js';
 const PI = Math.PI, H = PI / 2;
-import { gates } from './public.js';
+import { gates } from './public.js'; import { isCivic } from './civic.js'; import { fitout } from './fitout.js';
 // One set of things that belong together: all of it fits and people still get past, or none of it stands there.
 function set(m, L) { const out = []; for (const [k, x, z, rot, must = 1] of L) { const c = CATALOG[k], s = Math.abs(Math.sin(rot)) > 0.5, w = s ? c.d : c.w, d = s ? c.w : c.d, f = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (!m.free(f)) { if (!must) continue; for (const o of out) m.drop(o); return null; } out.push(m.add(k, x, z, rot)); } if (m.passable()) return out; for (const o of out) m.drop(o); return null; }
 // Places along a wall: s runs along it, d is how far from it. Turns things so that they look into the room.
@@ -73,16 +73,17 @@ const ROOM = {
 };
 // Lamps in rows. All of a room's lamps are on one switch.
 function lights(m, w, d) {
-  const { q, r, h } = m, t = q.type, K = h.style, soft = t === 'dining' && h.place !== 'gas', k = soft ? 'pendant' : 'panel', far = soft ? 3.5 : t === 'shop' || t === 'garage' ? 3.6 : 3.9, nx = Math.max(1, Math.round(w / far)), nz = Math.max(1, Math.round(d / far)), on = r() < (t === 'dining' || t === 'shop' ? 0.55 : t === 'cold' ? 0.6 : 0.3), color = soft ? K.lamp : t === 'cold' ? [0.8, 0.92, 1] : t === 'wc' || t === 'kitchen' ? [1, 0.95, 0.86] : t === 'garage' ? [1, 0.93, 0.8] : t === 'shop' ? K.lamp : [1, 0.88, 0.7], drop = soft ? 0.78 : 0.05;
-  const over = soft ? m.items.filter((o) => /^(table|dining_table)/.test(o.k)) : []; for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) { let x = m.i.x0 + (w * (a + 0.5)) / nx, z = m.i.z0 + (d * (b + 0.5)) / nz; if (over.length) { const T = over.map((o) => [o, Math.hypot(o.x - x, o.z - z)]).sort((p, s) => p[1] - s[1])[0]; if (T[1] < 1.25) { over.splice(over.indexOf(T[0]), 1); x = T[0].x; z = T[0].z; } } const o = m.add(k, x, z, w > d ? 0 : H, q.h - drop); m.lamp(k, x, q.y + q.h - (soft ? drop - 0.1 : 0.09), z, { main: true, item: o, rad: soft ? 0.12 : 0.2, power: soft ? 0.85 : t === 'garage' || t === 'shop' ? 1.35 : 1.15, color, on }); }
+  const { q, r, h } = m, t = q.type, K = h.style, soft = t === 'dining' && h.place !== 'gas', k = soft ? 'pendant' : 'panel', far = soft ? 3.5 : t === 'shop' || t === 'garage' ? 3.6 : 3.9, nx = Math.max(1, Math.round(w / far)), nz = Math.max(1, Math.round(d / far)), on = r() < (t === 'dining' || t === 'shop' ? 0.55 : t === 'cold' ? 0.6 : 0.3), color = soft ? K.lamp : t === 'cold' ? [0.8, 0.92, 1] : t === 'wc' || t === 'kitchen' ? [1, 0.95, 0.86] : t === 'garage' ? [1, 0.93, 0.8] : t === 'shop' ? K.lamp : [1, 0.88, 0.7], drop = soft ? 0.78 : q.train ? q.h - 2.29 : 0.05;
+  const over = soft ? m.items.filter((o) => /^(table|dining_table)/.test(o.k)) : []; for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) { let x = m.i.x0 + (w * (a + 0.5)) / nx, z = m.i.z0 + (d * (b + 0.5)) / nz; if (over.length) { const T = over.map((o) => [o, Math.hypot(o.x - x, o.z - z)]).sort((p, s) => p[1] - s[1])[0]; if (T[1] < 1.25) { over.splice(over.indexOf(T[0]), 1); x = T[0].x; z = T[0].z; } } const o = m.add(k, x, z, w > d ? 0 : H, q.h - drop); m.lamp(k, x, q.y + q.h - (soft ? drop - 0.1 : drop + 0.04), z, { main: true, item: o, rad: soft ? 0.12 : 0.2, power: soft ? 0.85 : t === 'garage' || t === 'shop' ? 1.35 : 1.15, color, on }); }
 }
 // What glows by itself: the coolers in a shop, a neon name, a jukebox. They stay on when the ceiling lamps are off, and light their corner.
 function glows(m) {
   const { q, h } = m, C = m.items.filter((o) => o.k === 'cooler'), put = (o, y, power, color, far) => m.lamp('glow', o.x + Math.sin(o.r) * far, q.y + y, o.z + Math.cos(o.r) * far, { glow: 1, on: true, rad: 0.12, power, color }); if (C.length) for (const o of C.length > 5 ? [C[1], C[C.length - 2]] : [C[C.length >> 1]]) put(o, 2.3, 0.55, [0.72, 0.88, 1], 0.62);
   for (const o of m.items) if (o.k === 'neon') put(o, 2.62, 0.4, h.style.neon, 0.3); else if (o.k === 'jukebox') put(o, 1.75, 0.35, [1, 0.62, 0.3], 0.5); else if (o.k === 'menu' && h.place !== 'restaurant' && o === m.items.find((v) => v.k === 'menu')) put(o, 2.86, 0.3, [1, 0.86, 0.62], 0.35);
 }
+let CIV = null;
 export function outfit(m) {
-  const { q, i, r, h } = m, w = i.x1 - i.x0, d = i.z1 - i.z0, t = q.type; ROOM[t]?.(m, w, d);
+  const { q, i, r, h } = m, w = i.x1 - i.x0, d = i.z1 - i.z0, t = q.type, civic = isCivic(h.place); if (civic) { CIV ||= fitout({ set, along, near, counter, tables, lane, wallTo, ROOM }); (CIV[t] || ROOM[t])?.(m, w, d); lights(m, w, d); glows(m); for (const it of m.items) { it.id = h.items.length; h.items.push(it); } return; } ROOM[t]?.(m, w, d);
   if (t === 'dining' || t === 'office') for (let n = 0, k = r.int(1, t === 'dining' ? 4 : 2); n < k; n++) m.picture(); if (t === 'dining' && q.of === undefined || t === 'shop') { const K = wallTo(m, t === 'shop' ? 'cold' : 'kitchen'); if (K) { const c = (K.a + K.b) / 2; const lo = Math.max(K.a, K.side[0] === 'z' ? i.x0 : i.z0) + 0.85, hi = Math.min(K.b, K.side[0] === 'z' ? i.x1 : i.z1) - 0.85, u = Math.max(lo, Math.min(hi, c)); for (const s of hi < lo ? [] : t === 'shop' ? [u] : hi - lo < 1.7 ? [u] : [Math.max(lo, Math.min(hi - 1.7, u - 1)), Math.min(hi, Math.max(lo + 1.7, u + 1))]) m.hang(t === 'shop' ? 'neon' : 'menu', K.side, s, 2.16); } }
   if (t === 'shop') for (let n = 0, k = 0; n < 24 && k < 5; n++) { const v = r.pick(['x0', 'x1', 'z0', 'z1']), A = along(m, v); if (A.hi - A.lo > 1 && m.hang('advert', v, r.range(A.lo + 0.45, A.hi - 0.45), 1.05)) k++; }
   lights(m, w, d); glows(m); for (const it of m.items) { it.id = h.items.length; h.items.push(it); }

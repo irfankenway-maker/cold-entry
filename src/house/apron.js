@@ -5,7 +5,7 @@ const moon = (h) => ({ k: 'moon', x: h.W / 2 + 14, y: 46, z: h.D + 40, rad: 1.5,
 export const FASCIA = [2.64, 3.4], CANOPY = 4.4;
 // A car standing somewhere: `turn` when it stands along x. Its boxes are what stops you and what stops a round.
 const CAR = 4.4; const carBoxes = (c, g) => { const b = (w, a, e, y0, y1) => (c.turn ? [c.x + (c.turn > 0 ? a : -e), g + y0, c.z - w, c.x + (c.turn > 0 ? e : -a), g + y1, c.z + w, 'metal', { out: 1 }] : [c.x - w, g + y0, c.z + a, c.x + w, g + y1, c.z + e, 'metal', { out: 1 }]); return [b(0.88, -CAR / 2, CAR / 2, 0.12, 0.92), b(0.72, -1.2, 0.95, 0.9, 1.4)]; };
-export function apron(h, x, w, far) { return h.yard === 'parade' ? parade(h, x, w, far) : h.yard === 'lot' ? lot(h, x, w, far) : forecourt(h, x, w, far); }
+export function apron(h, x, w, far) { return h.yard === 'parade' ? parade(h, x, w, far) : h.yard === 'lot' ? lot(h, x, w, far) : h.yard === 'plaza' ? plaza(h, x, w, far) : forecourt(h, x, w, far); }
 const wallT = (h) => (['siding', 'panel', 'stucco'].includes(h.facade.brick) ? h.facade.paint : [0.75, 0.73, 0.68]);
 const team = (x, z, s, w) => ({ start: { x, z, yaw: 0 }, mates: [[x - s * 0.8, z + 0.75, 0], [x + s * 0.9, z + 1.05, 0], [x + s * 1.35, z + 0.1, 0]], stack: [[x + s * (w + 0.55), -0.74], [x - s * (w + 0.55), -0.74], [x + s * (w + 1.2), -0.76]] });
 // Shops on both sides and across the road, flats above them, cars at the kerb.
@@ -53,5 +53,20 @@ function forecourt(h, x, w, far) {
     lamps: [...isl.flatMap((c) => [-9.1, -5.2].map((z) => ({ k: 'canopy', x: c, y: CANOPY - 0.14, z, rad: 0.25, power: 2.1, color: [0.94, 0.98, 1], on: true, out: true }))), { k: 'sign', x: x, y: 3.1, z: -0.9, rad: 0.3, power: 1.1, color: h.style.neon, on: true, out: true }, { k: 'sign', x: pole.x, y: 4.4, z: pole.z + 0.6, rad: 0.5, power: 1.8, color: h.style.neon, on: true, out: true }, moon(h)],
     probe: { x0: G.a + 0.4, x1: G.e - 0.4, z0: F - 1, z1: -0.45, y0: g + 0.1, y1: 6.5, s: 2.0 }, yard: { x0: G.a + 0.45, x1: G.e - 0.45, z0: F + 0.5 }, ...team(x, -6.6, s, w), cam: [x - 7.5, 1.7, F - 1, Math.atan2(7.5, -F + 1) + 0.12, 0.1],
     boxes: [...G.boxes, ...cars.flatMap((c) => carBoxes(c, g)), ...isl.map((c) => [c - 1.6, g, IZ - 0.42, c + 1.6, g + 0.14, IZ + 0.42, 'stone', { out: 1 }]), ...T.map((t) => t.box), ...isl.map((c) => [c - 0.14, g, IZ - 0.14, c + 0.14, CANOPY, IZ + 0.14, 'metal', { out: 1 }]), [roof.x0, CANOPY, roof.z0, roof.x1, CANOPY + 0.6, roof.z1, 'floor', { out: 1 }], [pole.x - 0.16, g, pole.z - 0.16, pole.x + 0.16, 5, pole.z + 0.16, 'metal', { out: 1 }]],
+  };
+}
+// The square in front of a station, a school, an airport or a mall: paving up to the road, a roof on two posts over the door, planters, benches, posts that keep cars out.
+export const EAVES = 3.02;
+function plaza(h, x, w, far) {
+  const g = h.gy, W = h.W, F = -12.6, top = h.H + 0.95, s = x > W / 2 ? -1 : 1, n = h.seed, G = ground(h, F), T = [], k = h.place, roof = { x0: x - 2.7, x1: x + 2.7, z0: -3.1 }, P = [x - 2.35, x + 2.35];
+  const put = (kind, a, z, ww, d, hh, mat) => { if (a - ww / 2 < G.a + 0.4 || a + ww / 2 > G.e - 0.4 || Math.abs(a - x) < 1.7 + ww / 2 && z > -9) return; T.push({ k: kind, x: a, z, w: ww, d, h: hh, box: [a - ww / 2, g, z - d / 2, a + ww / 2, g + hh, z + d / 2, mat, { out: 1 }] }); };
+  for (const e of [-1, 1]) { put('planter', x + e * 5.2, -4.6, 2.4, 0.8, 1.15, 'wood'); put('bench', x + e * 5.2, -5.75, 1.7, 0.5, 0.82, 'wood'); put('planter', x + e * 9.6, -7.6, 2.4, 0.8, 1.15, 'wood'); } put('litter', x + s * 3.5, -5.6, 0.42, 0.42, 1.0, 'metal'); if (k === 'mrt' || k === 'school') put('cycles', x - s * 9.4, -3.4, 3.2, 1.6, 1.0, 'rail'); if (k === 'airport') put('trolleys', x + s * 9.2, -2.6, 2.6, 0.9, 1.05, 'metal'); for (let a = G.a + 1.5; a < G.e - 1; a += 1.9) if (Math.abs(a - x) > 0.7) T.push({ k: 'bollard', x: a, z: F + 0.55, w: 0.2, d: 0.2, h: 0.95, box: [a - 0.1, g, F + 0.45, a + 0.1, g + 0.95, F + 0.65, 'metal', { out: 1 }] });
+  const cars = [x - s * 6.4, x + s * 8.6].filter((c, i) => c > G.a + 3 && c < G.e - 3 && (i === n % 2 || n % 3 === 0)).map((c) => ({ x: c, z: F - 1.35, turn: 1 })), pole = { x: s > 0 ? G.e - 2 : G.a + 2, z: F + 2.2 }, lampX = [x + s * 4.2, x - s * 8.8].filter((c) => c > G.a + 0.8 && c < G.e - 0.8), lz = F + 1.7;
+  return {
+    kind: 'plaza', X0: -h.EXT, X1: W + h.EXT, s, top, split: top, cars, roof, P, pole, lampX, lz, things: T, a: G.a, e: G.e, F, l: SIDE, r: SIDE, bare: 0,
+    charts: [...far, chart('lot', [G.a, g, F], X, Z, G.e - G.a, -h.EXT - F, [0, 1, 0], 'pavement', k === 'school' ? [0.6, 0.57, 0.52] : [0.72, 0.71, 0.68], 3.2), chart('road', [G.a - 5, g - 0.1, F - 8], X, Z, G.e - G.a + 10, 8, [0, 1, 0], 'asphalt', null, 1.9), chart('front', [-h.EXT, g, -h.EXT], X, Y, W + 2 * h.EXT, top - g, [0, 0, -1], h.facade.brick, wallT(h), 3), chart('soffit', [roof.x0, EAVES, roof.z0], X, Z, roof.x1 - roof.x0, -h.EXT - roof.z0, [0, -1, 0], 'stucco', [0.6, 0.6, 0.58], 4)],
+    lamps: [...[-1.5, 1.5].map((e) => ({ k: 'canopy', x: x + e, y: EAVES - 0.14, z: -1.75, rad: 0.2, power: 1.15, color: h.style.lamp, on: true, out: true })), { k: 'sign', x: W / 2, y: h.H + 0.2, z: -1.3, rad: 0.5, power: 1.2, color: h.style.neon, on: true, out: true }, ...lampX.map((c) => ({ k: 'street', x: c, y: 6.0, z: lz, rad: 0.18, power: 9.5, color: [1, 0.82, 0.6], on: true, out: true })), moon(h)],
+    probe: { x0: G.a + 0.4, x1: G.e - 0.4, z0: F - 1, z1: -0.45, y0: g + 0.1, y1: 6.5, s: 2.2 }, yard: { x0: G.a + 0.45, x1: G.e - 0.45, z0: F + 0.5 }, ...team(x, -7.6, s, w), cam: [x - 7, 1.7, F - 1, Math.atan2(7, -F + 1) + 0.12, 0.1],
+    boxes: [...G.boxes, ...cars.flatMap((c) => carBoxes(c, g - 0.1)), ...T.map((t) => t.box), ...P.map((c) => [c - 0.13, g, roof.z0 + 0.12, c + 0.13, EAVES, roof.z0 + 0.38, 'metal', { out: 1 }]), [roof.x0, EAVES, roof.z0, roof.x1, EAVES + 0.4, -h.EXT, 'floor', { out: 1 }], ...lampX.map((c) => [c - 0.08, g, lz - 0.09, c + 0.08, 5.8, lz + 0.09, 'metal', { lamppost: 1 }])],
   };
 }

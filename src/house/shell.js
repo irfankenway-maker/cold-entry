@@ -6,7 +6,7 @@ import { rails } from './solid.js';
 import { rng } from '../rng.js';
 import { isDay } from './hours.js';
 import { scars } from './training.js'; import { digits, estate, pane, join, MADE, rod, flat, mats, drape, letters, wide } from './estate.js';
-import { behind } from './behind.js'; import { STOCK, gatesIn } from './stock.js';
+import { behind } from './behind.js'; import { STOCK as GOODS, gatesIn } from './stock.js'; import { WARES } from './wares.js'; const STOCK = { ...GOODS, ...WARES };
 const q8 = (c) => c.map((v) => Math.min(255, Math.round(Math.sqrt(Math.max(0, v)) * 255)));
 const WHITE = q8([1, 1, 1]), TRIM = q8([0.8, 0.78, 0.73]), OAK = q8([0.3, 0.17, 0.085]), STEEL = q8([0.75, 0.76, 0.78]), BLACK = q8([0.03, 0.03, 0.032]), BRASS = q8([0.62, 0.45, 0.2]), PINE = q8([0.9, 0.92, 0.94]);
 const LAMPS = new Set(['lamp_table', 'lamp_floor', 'lamp_flush', 'lamp_ceiling', 'lamp_desk', 'tv', 'pendant', 'panel']);
