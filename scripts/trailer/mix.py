@@ -50,7 +50,7 @@ for t in (18.6, 20.3, 22.4): play(f'gear:{int(t) % 5}', t, 0.3, .2)
 for i, t in enumerate((24.3, 25.7, 27.1, 28.5)): play(f'breath:{i}', t, 0.45, (-.2, .2)[i % 2])
 for i in range(8): play('heart', 27 + i, 0.5 + i * 0.05, 0, 0.92)
 play('gear:1', 26.1, .3); play('creak:0', S('b03', .55), 0.4, .4, .85, 'm', .4); play('switch', S('b04', .1), .2); play('lungin:0', S('b04', .2), 0.55); play('lungout:0', S('b04', 1.1), 0.55); play('s1.stack:3', 32.0, 0.5, -.15, 1, 's', .12, lo=250); play('s2.blow:0', 34.6, 0.55, .15, 1, 's', .12, lo=250)
-play('heart', 36.4, .5, 0, .8); play('heart', 37.3, .5, 0, .7)
+play('heart', 36.4, .28, 0, .8); play('heart', 37.3, .28, 0, .7)
 play('boom:0', 38.02, 1.5, 0, .82, 'xl', .7); play('bigshot:0', 38.02, 0.8, 0, .6, 'l', .4); play('bangplank:0', 38.1, .7, .2, .8); play('drop:1', 38.7, .3, -.4, .8, 'l', .4); play('clink:0', 39.2, .3, .5, .8, 'l', .4)
 # --- every shot in the picture
 ENEMY = {'c06': 'rifle', 'c23b': 'pistol', 'c18': 'heavy'}; SIZE = {'c16': 'm', 'c19': 'l', 'c22': 'l', 'c23b': 'l', 'c24': 'l', 'c02': 'm', 'c13': 's'}; n = 0
@@ -101,4 +101,4 @@ for n_ in 'mvxa': a += ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', f'{D}/{
 subprocess.run(a + ['-filter_complex', F, '-map', '[o]', '-c:a', 'pcm_f32le', f'{D}/pre.wav'], check=True)
 # One gain for the whole film, so quiet stays quiet, and a limiter for the biggest hits.
 r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f'{D}/pre.wav', '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr; I = float(r[r.rindex('I:') + 2:].split()[0]); print('loudness', I)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{D}/pre.wav', '-af', f'volume={-14.5 - I}dB,alimiter=limit=0.89:attack=3:release=90:level=0:latency=1', '-ar', '48000', '-c:a', 'pcm_s16le', out], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{D}/pre.wav', '-af', f'volume={-14.5 - I}dB,alimiter=limit=0.82:attack=3:release=90:level=0:latency=1', '-ar', '48000', '-c:a', 'pcm_s16le', out], check=True)
