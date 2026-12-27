@@ -9,7 +9,7 @@ const seen = (e) => !!e?.isConnected && !!e.offsetParent;
 // How to find a button again after its page was drawn anew.
 function nameOf(e) { for (const k of KEYS) if (e.hasAttribute(k)) { const box = e.parentElement, of = ['data-k', 'data-f', 'data-s'].find((n) => box.hasAttribute(n)); return `${of ? `[${of}="${box.getAttribute(of)}"] > ` : ''}[${k}="${CSS.escape(e.getAttribute(k))}"]`; } return null; }
 export class Menu {
-  constructor(ui, root) { this.ui = ui; this.ring = document.createElement('div'); this.ring.id = 'here'; root.append(this.ring); this.steer = new Steer(); this.kept = {}; this.was = new Map(); this.slide = new Map(); this.p = null; this.follow = 0; this.jolt = this.push = null; this.frame = this.frame.bind(this); }
+  constructor(ui, root) { this.ui = ui; this.ring = document.createElement('div'); this.ring.id = 'here'; root.append(this.ring); this.steer = new Steer(); this.kept = {}; this.was = new Map(); this.slide = new Map(); this.p = null; this.follow = 0; this.jolt = this.push = null; this.frame = this.frame.bind(this); addEventListener('keydown', (e) => this.key(e)); }
   get page() { return document.getElementById(this.ui.top); }
   get awake() { return this.ui.dev === 'pad' && !['hud', 'film', 'cine', 'busy', 'load', 'thumbs'].includes(this.ui.top) && !!this.ui.top; }
   // Everything you can stand on. Of a setting only what is chosen, because left and right change it.
@@ -58,6 +58,12 @@ export class Menu {
   goal(f) { const q = this.rest(f), g = [q.left - 5, q.top - 5, q.right + 5, q.bottom + 5]; for (let b = f.closest(CLIP); b; b = b.parentElement?.closest(CLIP)) { if (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) continue; const a = b.getBoundingClientRect(), my = (q.top + q.bottom) / 2, mx = (q.left + q.right) / 2; if (my < a.top || my > a.bottom || mx < a.left - 1 || mx > a.right + 1) return null; g[1] = Math.max(g[1], a.top - 5); g[3] = Math.min(g[3], a.bottom + 5); g[0] = Math.max(g[0], a.left - 5); g[2] = Math.min(g[2], a.right + 5); } return g; }
   bump(x, y) { this.jolt = { x, y, t: 0 }; this.ui.tap('stop'); this.run(); }
   press(e) { this.push = { t: 0 }; this.run(); e.click(); /* some rows are written anew by the press, so the one that gives way is whoever stands there now */ const b = e.isConnected ? e : this.ui.foc; if (b) { b.classList.remove('tapped'); void b.offsetWidth; b.classList.add('tapped'); setTimeout(() => b.classList.remove('tapped'), 200); } if (this.ui.foc && !seen(this.ui.foc)) this.focus(this.find(this.name) || this.start()); }
+  // With a keyboard: Page Up and Down, Home, End and the arrows scroll the page, Escape goes back.
+  key(e) {
+    const P = this.page, y = { ArrowUp: -0.16, ArrowDown: 0.16, PageUp: -0.85, PageDown: 0.85, Home: -1e4, End: 1e4 }[e.code]; if (!P || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ['hud', 'film', 'cine', 'busy', 'load', 'thumbs', 'title', 'pause', 'end'].includes(this.ui.top)) return;
+    if (e.code === 'Escape') { const b = P.querySelector('[data-a=back]'); if (!e.repeat && seen(b)) { e.preventDefault(); b.click(); } return; }
+    const b = $('.body', P); if (!y || !b || b.scrollHeight <= b.clientHeight + 2 || e.target.matches?.('input, select, textarea')) return; e.preventDefault(); b.scrollTo({ top: b.scrollTop + y * b.clientHeight, behavior: e.repeat || calm.matches ? 'auto' : 'smooth' });
+  }
   // Once a frame.
   step() {
     if (!this.awake) { if (this.p) this.dark(); return; } const u = this.ui, h = pad.hit, P = this.page; if (!seen(u.foc) || !P.contains(u.foc)) this.focus(this.find(this.name) || this.start()); if (!u.foc) return;
