@@ -17,7 +17,7 @@ export class Report {
     else if (k === 'clue') this.put('clue', { big: 1, for: 30, after: o.p ? 3.2 : 0.8 });
     else if (k === 'room') { const L = r.roomsLeft(), f = r.h.rooms[o.id].f; if (!L.length) return; if (r.h.n > 1 && !L.some((q) => q.f === f)) this.put(`floor${this.name(f)}`, { once: !this.r.h.flat, big: 1, for: 30 }); else if (L.length <= 3 && r.h.rooms.length > 7) this.put('near', { for: 25 }); }
   }
-  calm() { const r = this.r, P = r.me; return this.t - this.shot > CALM && this.t - this.heard > TEAM && !r.team?.job /* they are clearing a room and talk themselves */ && !P.dead && !P.hang && !P.job && !r.people.some((p) => p.armed && !p.dead && !p.tied && !p.over && (p.mode === 'fight' || (['yield', 'down', 'shield', 'grab'].includes(p.mode) && Math.hypot(p.x - P.x, p.z - P.z) < 9 && Math.abs(p.y - P.y) < 2))) && !this.busy(); }
+  calm() { const r = this.r, P = r.me; return this.t - this.shot > CALM && this.t - this.heard > TEAM && !r.team?.jobs.length /* they are clearing a room and talk themselves */ && !P.dead && !P.hang && !P.job && !r.people.some((p) => p.armed && !p.dead && !p.tied && !p.over && (p.mode === 'fight' || (['yield', 'down', 'shield', 'grab'].includes(p.mode) && Math.hypot(p.x - P.x, p.z - P.z) < 9 && Math.abs(p.y - P.y) < 2))) && !this.busy(); }
   step(dt) {
     const r = this.r, P = r.me; this.t += dt; if (r.done || P.dead || r.entered === undefined || r.range) { this.wait = null; return; }
     // on the stairs: say it when it is clear which way you go

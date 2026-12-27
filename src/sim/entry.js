@@ -18,7 +18,7 @@ export function sane(h, p = {}) { const L = entries(h), has = (id, b) => L.find(
 export const wayOf = (h, a) => { const e = entries(h).find((o) => o.id === a); return !e ? 'front' : e.k === 'roof' ? 'roof' : e.side; };
 export class Entry {
   constructor(r, p) {
-    this.r = r; this.p = sane(r.h, p); this.at = entries(r.h).find((e) => e.id === this.p.b) || { id: 'front', k: 'door', side: 'front', d: r.h.doors[r.h.front], x: r.front.x, y: 0, z: 0 }; const E = this.at; this.D = E.d ? r.doors.by[E.d.id] : null; this.x = E.x; this.z = E.z; this.back = E.side === 'back'; this.stack = E.id === 'front' ? r.out.stack : this.beside(E); this.count = null; this.over = null; const M = entries(r.h).find((e) => e.id === this.p.a); this.mine = this.split && M && M.k !== 'roof' ? { x: M.x, z: M.z, d: M.d, s: M.side === 'back' ? 1 : -1, at: this.beside(M)[1] } : null; // where Moss waits for you
+    this.r = r; this.p = sane(r.h, p); this.at = entries(r.h).find((e) => e.id === this.p.b) || { id: 'front', k: 'door', side: 'front', d: r.h.doors[r.h.front], x: r.front.x, y: 0, z: 0 }; const E = this.at; this.D = E.d ? r.doors.by[E.d.id] : null; this.x = E.x; this.z = E.z; this.back = E.side === 'back'; this.stack = E.id === 'front' ? r.out.stack : this.beside(E); this.count = null; this.over = null; this.only = null; /* one pair alone, when all four stand at the same door */ this.J = null; const M = entries(r.h).find((e) => e.id === this.p.a); this.mine = this.split && M && M.k !== 'roof' ? { x: M.x, z: M.z, d: M.d, s: M.side === 'back' ? 1 : -1, at: this.beside(M)[1] } : null; // where Moss waits for you
   }
   get w() { return this.at.w; }
   get name() { return this.at.k === 'window' ? 'window' : `${this.at.id} door`; }
@@ -29,14 +29,14 @@ export class Entry {
     const r = this.r, h = r.h, O = r.out, back = E.side === 'back', s = back ? 1 : -1, z0 = back ? h.D + h.EXT : -h.EXT, w = ((E.d || E.w).s1 - (E.d || E.w).s0) / 2, Y = back ? O.back.yard : O.yard, all = back ? O.back.boxes : O.boxes || [], L = [], free = (x, z) => x > Y.x0 && x < Y.x1 && (back ? z < Y.z1 : z > Y.z0) && !all.some((b) => !b[7]?.step && b[4] > h.gy + 0.3 && b[1] < h.gy + 1.7 && x > b[0] - R && x < b[3] + R && z > b[2] - R && z < b[5] + R);
     for (const g of [1, -1]) for (let u = 0; u <= 2.4; u += 0.15) for (let v = 0.42; v < 2; v += 0.2) { const x = E.x + g * (w + 0.5 + u), z = z0 + s * v; if (free(x, z)) L.push([x, z, u + v * 1.4 + (g > 0 ? 0 : 0.02)]); } L.sort((a, b) => a[2] - b[2]); const got = []; for (const c of L) if (got.length < 3 && !got.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < 0.62)) got.push(c); while (got.length < 3) got.push(got[0] || [E.x, z0 + s * 1.4]); return [got[2], got[0], got[1]].map(([x, z]) => [x, z]); // Moss last: he is only here when all four are
   }
-  get men() { const t = this.r.team; return this.split ? t.left.filter((m) => m !== t.wing) : t.left; }
+  get men() { const t = this.r.team, L = this.split ? t.left.filter((m) => m !== t.wing) : t.left; return this.only ? L.filter((m) => this.only.includes(m)) : L; }
   // Your word: three clicks on the radio, and then everybody at once. Whatever takes time (a charge on the door, a flashbang on its way) is done while it counts, so the bang comes with the last click.
-  signal(k) {
-    if (this.count) return false; const r = this.r, t = r.team, L = this.men; let how = k || this.p.how; if (how === 'bang' && !L.some((m) => m.flash > 0)) how = 'kick'; if (how === 'breach' && !(t.charges > 0)) how = 'kick'; this.how = how; this.count = { t: 0, n: 3, age: 0 }; this.lob = null; r.emit('count', { n: 3 });
-    if (this.at.k !== 'window' && L.length) { const loud = r.ours; if (t.assault(how, { q: this.q, d: this.at.d, o: null }, L)) { t.job.hold = true; r.ours = loud; } } return true;
+  signal(k, only = null) {
+    if (this.count) return false; this.only = only; const r = this.r, t = r.team, L = this.men; let how = k || this.p.how; if (how === 'bang' && !L.some((m) => m.flash > 0)) how = 'kick'; if (how === 'breach' && !(t.charges > 0)) how = 'kick'; this.how = how; this.count = { t: 0, n: 3, age: 0 }; this.lob = null; r.emit('count', { n: 3 });
+    if (this.at.k !== 'window' && L.length) { const loud = r.ours; this.J = t.assault(how, { q: this.q, d: this.at.d, o: null }, L); if (this.J) { this.J.hold = true; r.ours = loud; } } return true;
   }
   // How far the count may run before they are ready: in place first, then the charge on the door or the flashbang in the air.
-  get cap() { const J = this.r.team.job, k = this.how; if (this.at.k === 'window') return this.men.every((m) => this.set(m)) ? 9 : 0.7; if (!J?.hold) return 9; if (J.step === 'go') return 0.7; return k === 'bang' ? (J.step === 'bang' ? 9 : 2.25 - 1.2) : k === 'breach' ? (J.step === 'fuse' ? 9 : 1.45) : 9; }
+  get cap() { const J = this.r.team.jobs.includes(this.J) ? this.J : null, k = this.how; if (this.at.k === 'window') return this.men.every((m) => this.set(m)) ? 9 : 0.7; if (!J?.hold) return 9; if (J.step === 'go') return 0.7; return k === 'bang' ? (J.step === 'bang' ? 9 : 2.25 - 1.2) : k === 'breach' ? (J.step === 'fuse' ? 9 : 1.45) : 9; }
   set(m) { const [x, z] = this.stack[m.i]; return Math.hypot(m.x - x, m.z - z) < 0.6; }
   step(dt) {
     const C = this.count, t = this.r.team, r = this.r, P = r.me;
@@ -61,8 +61,8 @@ export class Entry {
   // Now. Bravo goes in, and Moss opens your door if you stand near it and have not done so.
   go(k = this.how || this.p.how) {
     const r = this.r, t = r.team, P = r.me, W = t.wing, counted = !!this.count; this.over = r.time; this.count = null; const A = this.p.a === 'front' ? r.front : this.p.a === 'back' ? r.doors.by[r.h.back] : null; if (this.split && A && !A.off && A.d.open < 0.1 && r.outside(P) && W && !W.out && Math.hypot(P.x - A.x, P.z - A.z) < 4.5) { if (k === 'open') r.doors.open(A, 2.2, W); else { r.ours = true; r.doors.kick(A, W); } }
-    const L = this.men; if (!L.length) return false; if (this.at.k === 'window') { if (this.climb) return true; if (t.job) t.drop(20); if (k !== 'open') r.ours = true; const f = k === 'bang' && !counted && this.toss(); t.inside = true; t.openAt ??= r.time; for (const m of L) { m.order = m.task = m.path = null; m.kneel = 0; m.busy = 1; } this.climb = { L, i: 0, t: f ? -1.3 : 0 }; /* nobody shows himself before it went off */ return true; }
-    if (t.job?.hold) { t.job.hold = false; if (k !== 'open') r.ours = true; return true; } return t.assault(k, { q: this.q, d: this.at.d, o: null }, L);
+    const L = this.men; this.only = null; if (!L.length) return false; if (this.at.k === 'window') { if (this.climb) return true; if (t.job) t.drop(20); if (k !== 'open') r.ours = true; const f = k === 'bang' && !counted && this.toss(); t.inside = true; t.openAt ??= r.time; for (const m of L) { m.order = m.task = m.path = null; m.kneel = 0; m.busy = 1; } this.climb = { L, i: 0, t: f ? -1.3 : 0 }; /* nobody shows himself before it went off */ return true; }
+    if (this.J?.hold && t.jobs.includes(this.J)) { this.J.hold = false; if (k !== 'open') r.ours = true; return true; } return !!t.assault(k, { q: this.q, d: this.at.d, o: null }, L);
   }
   // Is he one of those at the window, waiting to go through it?
   held(m) { const J = this.climb; return !!J && J.L.includes(m) && !m.vault && this.r.outside(m); }

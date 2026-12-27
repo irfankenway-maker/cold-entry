@@ -5,10 +5,10 @@ const BUSY = new Set(['fight', 'tie', 'patch', 'line', 'entry', 'clear', 'flash'
 const where = (r, m, e) => { const q = r.h.rooms[r.roomOf({ x: e[0], y: e[1], z: e[2] })]; return q && q.id !== r.roomOf(m) ? `Moving to the ${nameOf(q)}` : 'Changing places'; };
 const out = (k, text, o) => ({ k, text, show: BUSY.has(k) || !!o?.to, to: null, ...o });
 export function intent(t, m) {
-  const r = t.r, h = r.h, P = r.me, J = t.job, O = m.order, end = m.path?.length ? m.path[m.path.length - 1] : null, to = end && (Math.hypot(end[0] - m.x, end[2] - m.z) > 0.9 || Math.abs(end[1] - m.y) > 1) ? end : null;
+  const r = t.r, h = r.h, P = r.me, J = t.jobOf(m), O = m.order, end = m.path?.length ? m.path[m.path.length - 1] : null, to = end && (Math.hypot(end[0] - m.x, end[2] - m.z) > 0.9 || Math.abs(end[1] - m.y) > 1) ? end : null;
   if (m.out) return out('out', ''); if (m.rope) return out('rope', 'On the rope'); if (m.vault) return out('rope', 'Climbing in'); if (m.foe) return m.foe.mode === 'shield' ? out('fight', 'Holding his fire') : out('fight', 'Engaging');
   if (m.task) { const T = m.task; return T.k === 'tie' ? out('tie', m.kneel ? 'Tying him up' : 'Going to tie him', { to }) : out('patch', `${m.kneel ? 'Patching up' : 'Going to'} ${T.p.name}`, { to }); }
-  if (J && t.crew().includes(m)) return step(J.step, nameOf(J.q), J.d.ext && (J.d.id === h.front ? 'front door' : 'back door'), J.order === 'breach' && J.step === 'ready', to);
+  if (J) return step(J.step, nameOf(J.q), J.d.ext && (J.d.id === h.front ? 'front door' : 'back door'), J.order === 'breach' && J.step === 'ready', to);
   if (O) {
     if (O.k === 'cover') return O.own === 'door' ? out('guard', O.step ? 'Guarding the way in' : 'Taking the way in', { to }) : out('cover', O.step ? 'Covering your spot' : 'Going to cover', { to });
     if (O.k === 'flash') return out('flash', O.step ? 'Flashbang' : 'Bringing a flashbang', { to }); if (O.k === 'solo') return step({ in: 'enter', sweep: 'sweep', tie: 'tie' }[O.step] || (O.step ? 'open' : 'go'), nameOf(O.J.q), false, false, to);

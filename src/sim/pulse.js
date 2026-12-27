@@ -3,8 +3,8 @@ const REST = { Moss: 58, Tully: 66, Finch: 62 };
 // How he is: 'ok' unhurt, 'hurt' hit but on his feet, 'down' on the ground and still to be saved, 'gone' out of the raid.
 export const state = (m) => (m.out ? (m.spent ? 'gone' : 'down') : m.hp < 100 ? 'hurt' : 'ok');
 export function wish(m, r) {
-  const s = state(m); if (s === 'gone') return 0; if (s === 'down') return 44; const T = r.team, hot = r.time - (T?.hot ?? -9), J = T?.job; let b = REST[m.name] || 62;
-  if (m.moving > 0.2 || m.v > 0.6) b += 14 + Math.min(12, (m.v || 0) * 3); if (J && T.pair?.includes(m)) b = Math.max(b, J.step === 'enter' || J.step === 'go' ? 118 : 96); if (hot < 9) b = Math.max(b, 128 - Math.max(0, hot) * 3); if (m.foe) b = Math.max(b, 146);
+  const s = state(m); if (s === 'gone') return 0; if (s === 'down') return 44; const T = r.team, hot = r.time - (T?.hot ?? -9), J = T?.jobOf?.(m); let b = REST[m.name] || 62;
+  if (m.moving > 0.2 || m.v > 0.6) b += 14 + Math.min(12, (m.v || 0) * 3); if (J) b = Math.max(b, J.step === 'enter' || J.step === 'go' ? 118 : 96); if (hot < 9) b = Math.max(b, 128 - Math.max(0, hot) * 3); if (m.foe) b = Math.max(b, 146);
   if (r.time - (m.fired ?? -9) < 2) b = Math.max(b, 152); if (s === 'hurt') b += 16; return Math.min(168, b);
 }
 // The heart itself: it speeds up quickly and calms down slowly. t is the time since the last beat, on is false once it has stopped.

@@ -44,7 +44,7 @@ export class Player {
     // recoil settles
     this.heat = Math.max(0, this.heat - own * 3.2); if (this.cant && I.ads && this.nvg && this.G.laser) this.ir = true; /* tilted there is nothing to aim with but the laser */ this.canted += ((this.cant && this.G.laser && this.tools.up < 0.3 ? 1 : 0) - this.canted) * (1 - Math.exp(-own * 12));
     if (I.light && I.ads && this.G.laser && this.ads > 0.25 && this.tools.up < 0.3) { { this.cant = !this.cant; if (this.cant && this.nvg) this.ir = true; r.emit('cant', { on: this.cant }); } } else if (I.light) { const k = this.nvg ? 'ir' : 'torch'; if (this.nvg ? this.G.laser : this.G.lamp) { this[k] = !this[k]; r.emit('switch', { on: this[k] }); } else r.emit('none', { k: 'light' }); } if (I.nvg) { this.nvg = !this.nvg; r.emit('nvg', { on: this.nvg }); }
-    this.gun(own, I); this.hands(dt, I); this.throwing(own, I); X.step(own, I); if (I.shout) r.shout(); const O = r.team?.orders; this.point = I.tell && O?.ready ? O.look() : null; if (this.point) this.point.pick = I.pick || null; if (I.give && O) O.give(I.give);
+    this.gun(own, I); this.hands(dt, I); this.throwing(own, I); X.step(own, I); if (I.shout) r.shout(); const O = r.team?.orders; this.point = I.tell && O?.ready ? O.look(I.who) : null; if (this.point) this.point.pick = I.pick || null; if (I.give && O) O.give(I.give, I.who);
     const H = r.L.heal; if (this.hp < H && r.time > this.healAt) this.hp = Math.min(H, this.hp + dt * 7);
   }
   // Your head goes up and down a flight of stairs in one straight, even line instead of jumping from step to step, and small steps elsewhere are softened. Only the eyes: the feet stay on the steps.
