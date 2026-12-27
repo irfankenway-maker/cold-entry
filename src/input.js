@@ -8,7 +8,7 @@ const HOLD = 0.32, ORDER = 0.15, SLIP = 0.25; // the order menu opens after ORDE
 // The order wheel, clockwise from the top.
 export const WHEEL = ['clear', 'flash', 'point', 'group', 'cover', 'tie', 'bang', 'breach'];
 // In the middle of it: who is meant. Two buttons that are free while the wheel is open, whatever you shout with.
-export const PAIRS = () => [B.X, B.Y, B.LB].filter((b) => b !== map.shout).slice(0, 2);
+export const PAIRS = () => [B.X, B.Y, B.LB, B.RB].filter((b) => b !== map.shout && b !== map.fire).slice(0, 2);
 const slice = (L, x, y) => L[Math.round((Math.atan2(x, -y) / 6.2832) * L.length + L.length) % L.length], now = () => performance.now() / 1000;
 const DECK = !!window.deck; // the Steam Deck build has a touchscreen, but it is played with its sticks
 const TAPS = { KeyR: 'reload', KeyB: 'mode', KeyT: 'light', KeyN: 'nvg', Space: 'shout', KeyV: 'kick', KeyF: 'useTap', Tab: 'focus', KeyH: 'charge', Digit1: 'main', Digit2: 'side', KeyX: 'swap' };
