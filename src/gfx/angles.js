@@ -25,7 +25,7 @@ export class Angles {
     this.v.nv = this.dark || (kind !== 'above' && (this.stand || this.r.me).nvg) ? 1 : 0; this.v.deadT = this.r.me.dead && kind === 'me' ? 9 : 0; v.hurtK = 0; this.v.shake = 0;
   }
   // The teammate whose eyes these are, in the words the view uses for the player.
-  copy(k) { const S = this.stand, m = S.m, s = m.clip === 'crouch' || m.kneel || m.duck ? 1.08 : m.out ? 0.5 : 1.62; S.eye += (s - S.eye) * k; S.x = m.x; S.y = m.y; S.z = m.z; S.yaw = m.yaw + m.aimYaw + (m.hold === 'aim' ? 0 : m.headYaw * 0.6); S.pitch = m.hold === 'aim' ? m.aimPitch : m.headPitch * 0.6; S.speed = m.moving || 0; S.hp = 100; S.crouch = s < 1.2; S.sprint = m.clip === 'run'; S.busyHands = !!m.out; S.block += ((m.hold === 'aim' ? 0 : 0.32) - S.block) * k; S.nvg = !isDay(this.r.h.time) && !(this.r.power && this.r.lit); }
+  copy(k) { const S = this.stand, m = S.m, s = m.clip === 'crouch' || m.duck ? 1.08 : m.out ? 0.5 : 1.62; S.eye += (s - S.eye) * k; S.x = m.x; S.y = m.y; S.z = m.z; S.yaw = m.yaw + m.aimYaw + (m.hold === 'aim' ? 0 : m.headYaw * 0.6); S.pitch = m.hold === 'aim' ? m.aimPitch : m.headPitch * 0.6; S.speed = m.moving || 0; S.hp = 100; S.crouch = s < 1.2; S.sprint = m.clip === 'run'; S.busyHands = !!m.out; S.block += ((m.hold === 'aim' ? 0 : 0.32) - S.block) * k; S.nvg = !isDay(this.r.h.time) && !(this.r.power && this.r.lit); }
   // What happened, told for the one who watches: from other eyes the player is just one of the team.
   tell(k, o) {
     const g = this.ghost, P = this.r.me; if (!this.other) return o; if (quiet.has(k)) return null; const ev = { ...o };

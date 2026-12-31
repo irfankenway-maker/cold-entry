@@ -12,7 +12,7 @@ export const SLOTS = [
 ];
 // The same for all four of you: the camouflage, and what the webbing and the hats are made of.
 export const SHARED = [['web', 'Vests and pouches', [['match', 'To match'], ['camo', 'Camouflage'], ['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey']]], ['cover', 'Helmets, hats', [['camo', 'Camouflage'], ['match', 'To match'], ['black', 'Black'], ['green', 'Green'], ['tan', 'Tan'], ['grey', 'Grey']]], ...[['alpha', 'Shoulders: you, Moss'], ['bravo', 'Shoulders: Tully, Finch']].map(([k, n]) => [k, n, [['blue', 'Blue'], ['green', 'Green'], ['white', 'White'], ['yellow', 'Yellow'], ['orange', 'Orange'], ['red', 'Red'], ['pink', 'Pink'], ['off', 'Off']]])];
-// The thin strips that glow on their shoulders, so you can tell the two pairs apart. Finch has two.
+// The dot that glows on each shoulder, so you can tell the two pairs apart.
 export const GLOW = { blue: '#45adff', green: '#3dff6e', white: '#f2f4ff', yellow: '#ffd21f', orange: '#ff7a1a', red: '#ff2f2a', pink: '#ff4fc3', off: null };
 export const glowOf = (w, m) => GLOW[w[m === 'me' || m === 's1' ? 'alpha' : 'bravo']] || null;
 export const ringOf = (w, m) => (['blue', 'green', 'pink'].includes(w[m === 's1' ? 'alpha' : 'bravo']) ? glowOf(w, m) : GLOW.blue); // under them in a replay from above; the other colours mean something else there
