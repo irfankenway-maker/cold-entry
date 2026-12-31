@@ -28,13 +28,11 @@ def squeeze(x, ratio, top=30, rel=.014):  # a microphone hears a spike and then 
 def fade(x, a, b): t = np.arange(len(x)) / SR; return x * np.clip((b - t) / (b - a), 0, 1)[:, None] ** 1.5
 def put(y, x, at=0, g=1):
     i = int(at * SR); n = min(len(x), len(y) - i); y[i:i + n] += x[:n] * g
-def low(d, f0, drop, r):  # the push in the chest that small microphones miss
-    t = np.arange(int(d * SR)) / SR; y = np.sin(2 * np.pi * (f0 * t + drop * .018 * (1 - np.exp(-t / .018)))) * np.minimum(1, t / .0012) * np.exp(-t / r); return np.stack([y, y], 1)
-# How much of a shot is deep, warm, hard and bright: up to 120, 500, 2000 and 5000 Hz, and above. Only the balance is set, the recording stays as it is.
-EDGE = (120, 500, 2000, 5000); OPEN = (.12, .3, .32, .18, .08)
-def balance(x, want):
-    n = int(.12 * SR); Hz = np.fft.rfftfreq(n, 1 / SR); mask = [(Hz >= a) & (Hz < b) for a, b in zip((0, *EDGE), (*EDGE, 1e9))]
-    for _ in range(12):
+# How much of a shot is deep, heavy, warm, hard and bright: up to 80, 160, 350, 1000 and 3000 Hz, and above. Hardly anything goes below 80: only big loudspeakers play it, and it takes the room of everything else. Only the balance is set, the recording stays as it is.
+EDGE = (80, 160, 350, 1000, 3000); OPEN = (.06, .22, .24, .2, .17, .11); LOW = (.05, .25, .28, .15, .17, .1); SMALL = (.03, .17, .32, .19, .18, .11)
+def balance(x, want, over=.12):
+    n = int(over * SR); Hz = np.fft.rfftfreq(n, 1 / SR); mask = [(Hz >= a) & (Hz < b) for a, b in zip((0, *EDGE), (*EDGE, 1e9))]
+    for _ in range(20):
         F = (abs(np.fft.rfft(x[:n], axis=0)) ** 2).sum(1); have = np.array([F[m].sum() for m in mask]); g = np.clip((np.array(want) / (have / have.sum() + 1e-9)) ** .3, .5, 2); y = 0; rest = x
         for hz, k in zip(EDGE, g): part = f(rest, hz, 'low', 2); y = y + part * k; rest = rest - part
         x = y + rest * g[-1]; x = x / abs(x).max()
@@ -52,30 +50,34 @@ def steel(k, n, d=.12, hz=700): return fade(squeeze(f(cut(k, n, d, .002, gap=.35
 # Suppressed. What makes it sound like one and not like a puff of noise: a very short hard snap that is over in a few thousandths of a second, a deep knock right under it, the gas breathing out of the can after it,
 # and then, clearly apart, the bolt slamming back and home. Every part has its own fall, nothing is pressed flat, and a little of the room follows.
 def fall(x, tau, at=0): t = np.arange(len(x)) / SR - at; return x * np.where(t < 0, 1, np.exp(-np.maximum(t, 0) / tau))[:, None]
-def knock(d, f0, f1, tau, r=.011):  # a knock that drops from f0 to f1 while it dies
-    t = np.arange(int(d * SR)) / SR; y = np.sin(2 * np.pi * (f1 * t + (f0 - f1) * r * (1 - np.exp(-t / r)))) * np.minimum(1, t / .0007) * np.exp(-t / tau); return np.stack([y, y], 1)
 def bloom(x, g, t60=.38):  # the room, dull and soft, behind it
     n = int(t60 * SR); t = np.arange(n) / SR; ir = R.standard_normal((n, 2)) * np.exp(-6.9 * t / t60)[:, None] * np.minimum(1, t / .012)[:, None]; ir = f(f(ir, 2600, 'low'), 160, 'high'); ir /= np.sqrt((ir ** 2).sum(0)); y = np.zeros((len(x), 2))
     for c in (0, 1): y[:, c] = np.convolve(x[:, c], ir[:, c])[:len(x)]
     return y * g
+# The weight (0.49.3, the owner's words: "more punchy and more boom and oomph", also silenced). Three things make it: a push that drops in pitch and lasts about a tenth of a second instead of a few hundredths,
+# overtones of that push, because the loudspeakers of a phone or a Deck play nothing below about 150 Hz and the ear fills in the rest, and the low rush of air out of the recording itself, so that it is a gun and not a drum.
+def push(d, f0, f1, tau, r=.02, drive=1.6):
+    t = np.arange(int(d * SR)) / SR; w = f(R.standard_normal((len(t) + 4800, 1)), 45, 'low')[4800:, 0]; w /= w.std(); q = np.sin(2 * np.pi * (f1 * t + (f0 - f1) * r * (1 - np.exp(-t / r))) + 1.1 * w * np.minimum(1, t / .03));  # w: it wanders, or it hums like a drum
+    y = np.tanh(drive * q + .45 * q * q) * np.minimum(1, t / .0015) * np.exp(-t / tau); y = f(y[:, None], 30, 'high')[:, 0]; return np.stack([y, y], 1)
+def rush(x, tau, top=420): return fall(f(f(squeeze(x, 3, 40, .03), 55, 'high'), top, 'low'), tau, .012)
 MIX = json.loads(os.environ.get('MIX', '{}'))  # for trying things out
-SOFT = {'snap': 1.2, 'body': .95, 'gas': .62, 'deep': .3, 'bolt': .46, 'room': .16}
-def hushed(gas, body, back, home, d, *, knk, at, mix=None, dark=9000):
+SOFT = {'snap': .8, 'body': .95, 'gas': .5, 'deep': 1.0, 'rush': .8, 'bolt': .36, 'room': .16}
+def hushed(gas, body, back, home, d, *, knk, at, mix=None, dark=9000, want=LOW):
     m = {**SOFT, **(mix or {})}; one = lambda q, k: q / (abs(q).max() + 1e-9) * k; y = np.zeros((int(d * SR), 2)); G, B = cut(*gas, d), cut(*body, d)
     put(y, one(fall(f(G, 900, 'high'), .0035, .0012), m['snap'])); put(y, one(fall(f(f(squeeze(B, 1.5), 170, 'high'), 3400, 'low'), .017, .002), m['body']))
-    put(y, one(fall(f(f(squeeze(G, 2.2), 1500, 'high'), dark, 'low', 1), .034, .004), m['gas'])); put(y, one(knock(.2, *knk), m['deep']), .0006)
-    put(y, one(steel(*back, hz=600), m['bolt']), at[0]); put(y, one(steel(*home, hz=420), m['bolt'] * 1.2), at[1]); y += bloom(y, m['room']); return fade(y, d * .55, d)
-for i in range(3): save('thump', fade(f(squeeze(cut(('D_27', 'D_29', 'W_28')[i], i, .16), 2.2), 210, 'low', 3), .025, .1), .95, 40, loud=-8)
+    put(y, one(fall(f(f(squeeze(G, 2.2), 1500, 'high'), dark, 'low', 1), .034, .004), m['gas'])); put(y, one(push(d, *knk), m['deep']), .0006); put(y, one(rush(B, knk[2] * 1.1), m['rush']), .001)
+    put(y, one(steel(*back, hz=600), m['bolt']), at[0]); put(y, one(steel(*home, hz=420), m['bolt'] * 1.2), at[1]); y += bloom(y, m['room']); return fade(balance(y, want, .2), d * .55, d)
+for i in range(3): save('thump', fade(f(squeeze(cut(('D_27', 'D_29', 'W_28')[i], i, .16), 2.2), 210, 'low', 3), .05, .16), .95, 40, loud=-7)
 for i in range(6):
     p = 1 + ((i * 5) % 6 - 2.5) * .012
-    save('shot', hushed((('T_28', 'T_30')[i % 2], i // 2, .5, .0012, p), (('U_17', 'U_19')[i % 2], i, .5, .0012, p), ('D_6', i), ('D_13', i), .42, knk=(235 * p, 74, .03), at=(.03, .074), mix=MIX.get('shot')), loud=-11)
-    save('hush9', hushed((('X_42', 'X_44')[i % 2], i, .5, .0012, p), (('X_38', 'X_40')[i % 2], i, .5, .0012, p), ('X_6', i), ('X_17', i), .36, knk=(270 * p, 92, .021), at=(.024, .06), mix=MIX.get('hush9')), loud=-12)
+    save('shot', hushed((('T_28', 'T_30')[i % 2], i // 2, .5, .0012, p), (('U_17', 'U_19')[i % 2], i, .5, .0012, p), ('D_6', i), ('D_13', i), .42, knk=(210 * p, 68, .085), at=(.03, .074), mix=MIX.get('shot')), loud=-9)
+    save('hush9', hushed((('X_42', 'X_44')[i % 2], i, .5, .0012, p), (('X_38', 'X_40')[i % 2], i, .5, .0012, p), ('X_6', i), ('X_17', i), .36, knk=(235 * p, 82, .05), at=(.024, .06), mix=MIX.get('hush9'), want=SMALL), loud=-9.5)
 for i in range(4):
     p = 1 + (i - 1.5) * .014
-    save('bigshot', hushed((('T_30', 'T_28', 'T_26', 'T_28')[i], i % 2, .5, .0012, .9 * p), ('U_19', i, .5, .0012, .82 * p), ('D_6', i), ('D_13', i), .5, knk=(205 * p, 58, .042), at=(.036, .084), mix=MIX.get('bigshot'), dark=7500), loud=-10)
-    save('hushp', hushed((('X_46', 'X_42', 'X_44', 'X_42')[i], i, .5, .0012, p), ('X_40', i, .5, .0012, p), ('X_8', i), ('X_17', i), .38, knk=(255 * p, 86, .023), at=(.028, .068), mix=MIX.get('hushp')), loud=-12)
-# Open. A crack that fills the room, and weight behind it.
-def bang(near, behind, d, *, weight, ratio=2.7, tone=.8, rate=1, hz=7500): y = np.zeros((int(d * SR), 2)); put(y, squeeze(cut(*behind, d, rate=rate), ratio)); put(y, squeeze(cut(*near, d, rate=rate), ratio), 0, tone); put(y, low(.3, *weight[:3]), .0004, weight[3]); y -= .3 * f(y, hz, 'high', 1); return fade(balance(y, OPEN), .08, .15)
+    save('bigshot', hushed((('T_30', 'T_28', 'T_26', 'T_28')[i], i % 2, .5, .0012, .9 * p), ('U_19', i, .5, .0012, .82 * p), ('D_6', i), ('D_13', i), .5, knk=(190 * p, 56, .11), at=(.036, .084), mix=MIX.get('bigshot'), dark=7500), loud=-8.5)
+    save('hushp', hushed((('X_46', 'X_42', 'X_44', 'X_42')[i], i, .5, .0012, p), ('X_40', i, .5, .0012, p), ('X_8', i), ('X_17', i), .38, knk=(225 * p, 78, .055), at=(.028, .068), mix=MIX.get('hushp'), want=SMALL), loud=-9.5)
+# Open. A crack that fills the room, and weight behind it. The recordings were made outside: without fall() the squeezing brings up the echo from the trees as a second bang after 0.15 s.
+def bang(near, behind, d, *, weight, ratio=2.7, tone=.8, rate=1, hz=7500): y = np.zeros((int(d * SR), 2)); one = lambda q: fall(squeeze(cut(*q, d, rate=rate), ratio), .05, .07); put(y, one(behind)); put(y, one(near), 0, tone); put(y, push(d, weight[0] + weight[1], weight[0], weight[2] * 3.2), .0004, weight[3] * 1.7); put(y, rush(cut(*behind, d, rate=rate), weight[2] * 2.6), .001, weight[3] * 1.3); y -= .3 * f(y, hz, 'high', 1); y = balance(y, OPEN, .2); return fade(y, .1, .5)
 for i in range(3):
     save('rifle', bang((('D_31', 'D_32')[i % 2], i), (('D_27', 'D_29')[i % 2], i), .7, weight=(54, 90, 0.03, 0.54)), loud=-5.5); save('pistol', bang((('X_39', 'X_41')[i % 2], i), (('X_38', 'X_40')[i % 2], i), .55, weight=(68, 80, 0.02, 0.45)), loud=-6.5)
     save('varga', bang((('C_25', 'C_28')[i % 2], i), (('C_39', 'U_15')[i % 2], i), .75, weight=(50, 95, 0.033, 0.63)), loud=-5.2); save('battle', bang((('W_27', 'W_29')[i % 2], i), (('W_26', 'W_28')[i % 2], i), .9, weight=(44, 100, 0.042, 0.72), tone=.9), loud=-4.8)
