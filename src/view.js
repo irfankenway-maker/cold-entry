@@ -1,6 +1,6 @@
 // Draws a raid: the camera, everyone in the house, your hands, lamps, marks and smoke. It reads the simulation and never changes its rules.
 import * as THREE from 'three';
-import { Body, B } from './gfx/people.js';
+import { Body, B } from './gfx/people.js'; import { WAYS } from './gfx/stride.js';
 import { Kit } from './gfx/kit.js';
 import { Props } from './gfx/props.js'; import { ClueSet } from './gfx/clues.js'; import { Targets } from './gfx/boards.js'; import { Frames } from './gfx/frames.js'; import { Marks } from './gfx/marks.js'; import { Torches } from './gfx/torch.js'; import { Extras } from './gfx/tricks.js';
 import { wrap } from './sim/rules.js'; import { opens } from './house/ways.js'; import { FENCE } from './house/rear.js'; import { isDay } from './house/hours.js';
@@ -14,6 +14,8 @@ const RED = -1.7; // a teammate's laser without goggles: a little stronger than 
 const GRIP = { i: [1.05, 1.55, 0.75], m: [1.1, 1.6, 0.75], r: [1.15, 1.6, 0.75], p: [1.2, 1.55, 0.75], t: [-0.4, 0.5, 0.8, 0.5, -0.6], c: 1 };
 // The gun goes back a little and then hard into the pane.
 const jab = (V) => { const u = V.t / V.cut; return u < 0.45 ? -0.35 * soft(u / 0.45) : u < 1 ? -0.35 + 1.35 * soft((u - 0.45) / 0.5) : 1 - soft((V.t - V.cut - 0.015) / 0.1); };
+// What a teammate's free hand says along with his words, while nobody fights.
+const SIGNS = { door: 'point', stairs: 'point', noise: 'point', hear: 'point', clue: 'point', rear: 'point', set: 'fist', covering: 'fist', hold: 'fist', bravo: 'fist', clear: 'wave', alpha: 'wave' };
 export class View {
   constructor(stage, cast, fx, hands, baker) { this.st = stage; stage.late = (s) => this.late(s); this.c = cast; this.fx = fx; this.hd = hands; this.bk = baker; stage.scene.add(fx.root, hands.root); this.frames = new Frames(stage); this.marks = new Marks(stage); this.props = new Props(stage, cast); this.clues = new ClueSet(stage, cast); this.torches = new Torches(stage); this.targets = new Targets(stage, cast); this.extras = new Extras(stage, cast); this.extras.onland = (q, k) => this.on?.('clank', { x: q.x, y: q.y, z: q.z, chair: k }); this.bodies = new Map(); this.nv = 1; this.fov = 62; this.shake = 0; this.kk = this.vk = this.tilt = this.vt = 0; this.hot = 0; this.cool = 9; this.hurtK = 0; this.deadT = 0; this.askAt = 0; this.t = 0; this.pos = v(0, 0, 0); this.fade = 1; this.gain = 1; this.daze = 0; this.white = 0; this.soft = false; this.kit = new Kit(stage, cast, fx); fx.shells(cast); baker.onlight = (m) => { stage.setLight(m); fx.relight(); }; }
   start(raid) {
@@ -23,7 +25,7 @@ export class View {
   // Their shirts and trousers: trained men wear dark ones, the others have other colours when two of the same stand in one house.
   wear(p, nth) { const L = (p.armed && !p.mate && CREWS[this.r.crew]?.wear) || CLOTH; return L[nth % L.length]; }
   // Somebody gets a body.
-  add(p) { const met = this.met, nth = (met[p.look] = (met[p.look] ?? -1) + 1), b = new Body(this.c, p.look, p.mate ? 'carb' : p.gun && !p.stow ? p.gun : undefined, this.wear(p, nth), nth % 2); b.p = p; b.perch = this.climb; b.world = this.st.world; b.cur.k = p.clip; b.cur.t = p.lie ? 1e4 : Math.random() * 40; b.seen = false; b.stowed = !!p.stow; b.onclank = (q, s) => this.on?.('clank', { x: q.x, y: q.y, z: q.z, k: s }); b.onthud = (q, s) => this.on?.('thud', { x: q.x, y: q.y, z: q.z, k: s }); this.bodies.set(p, b); this.st.scene.add(b.g); this.copy(b, p, 1 / 60); b.update(1 / 60); this.st.airAt(p.x, p.y + 1, p.z, b.sh); }
+  add(p) { const met = this.met, nth = (met[p.look] = (met[p.look] ?? -1) + 1), b = new Body(this.c, p.look, p.mate ? 'carb' : p.gun && !p.stow ? p.gun : undefined, this.wear(p, nth), nth % 2); b.p = p; if (!p.mate && p.look?.[0] === 'a') { b.way = p.armed ? WAYS[{ gang: 'gang', dug: 'dug', pros: 'pros' }[this.r.crew]] || WAYS.man : WAYS.civ; const odd = (p.id * 7 + 3) % 5; b.single = odd < 3; b.tips = 0.3 + odd * 0.25; } b.perch = this.climb; b.world = this.st.world; b.cur.k = p.clip; b.cur.t = p.lie ? 1e4 : Math.random() * 40; b.seen = false; b.stowed = !!p.stow; b.onclank = (q, s) => this.on?.('clank', { x: q.x, y: q.y, z: q.z, k: s }); b.onthud = (q, s) => this.on?.('thud', { x: q.x, y: q.y, z: q.z, k: s }); this.bodies.set(p, b); this.st.scene.add(b.g); this.copy(b, p, 1 / 60); b.update(1 / 60); this.st.airAt(p.x, p.y + 1, p.z, b.sh); }
   // An empty case out of the port. The shotgun throws its own when you work the pump.
   eject(shell) { const st = this.st, P = this.r.me, w = this.hd.world, d = (x, y) => v(x, y, 0).transformDirection(st.cam.matrixWorld); this.fx.casing(w.port, d(1, 0), d(0, 1), w.dir, v(P.vx, 0, P.vz), shell ? 2 : P.G.slot === 'side' || P.w.k === 'smg' ? 1 : 0); }
   // Somebody in the team has another figure now: he needs a new body.
@@ -37,6 +39,9 @@ export class View {
   event(k, o) {
     const r = this.r, fx = this.fx, hd = this.hd, st = this.st, P = this.eye?.stand || r.me;
     if (k === 'startle') { const b = this.bodies.get(o.p); if (b) { b.jump = o.k; b.jumpT = 0; b.face.jump(); const dx = o.p.x - o.x, dz = o.p.z - o.z, l = Math.hypot(dx, dz) || 1, c = Math.cos(o.p.yaw), s = Math.sin(o.p.yaw), m = 3.2 * o.k; b.flinch.set(((dx * c - dz * s) / l) * m, 0, ((dx * s + dz * c) / l) * m); } }
+    // The team's hands: a magazine change, a hand on a shoulder, and now and then a sign. Looks only.
+    if (k === 'matemag') this.bodies.get(o.p)?.does('reload', o.T); else if (k === 'pat') { const b = this.bodies.get(o.p), of = this.bodies.get(o.of); if (b && of && b.gun === 'carb') b.does('pat', 1, { of, side: (o.p.x - o.of.x) * Math.cos(o.of.yaw) - (o.p.z - o.of.z) * Math.sin(o.of.yaw) > 0 ? 1 : -1 }); }
+    else if (k === 'say' && o.p.mate && !o.p.foe && !o.p.out) { const b = this.bodies.get(o.p), s = SIGNS[o.k] || SIGNS[o.k.split('.')[0]]; if (b && s && b.gun === 'carb' && this.t > (b.signed || 0)) { b.signed = this.t + 5; b.does(s, 1.25, { yaw: o.p.gaze ?? o.p.yaw + (o.p.headYaw || 0) }); } }
     if (k === 'say') { const b = this.bodies.get(o.p); if (b && !o.p.dead) b.face.says(o.k === 'scream' ? 1.5 : o.p.mate ? 1.9 : 1.5, o.soft ? 0.45 : o.p.armed && !o.p.mate ? 1 : o.k === 'scream' ? 1.2 : 0.75); }
     if (k === 'shot') { if (o.who === 'me') { hd.locked = o.last; hd.fire(1, P.ads); const w = hd.world; const Q = FEEL[o.k]; fx.muzzle(w.muzzle, w.dir, o.can ? 0 : Q.flash, 1); this.hot = Math.min(1, this.hot + (o.can ? 0.3 : 0.2) * Q.back); this.cool = 0; this.vt += (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5) * Q.back; if (!P.G.pump) this.eject(!!P.G.balls); this.shake = Math.min(1.5, this.shake + Q.shake * (o.can ? 1.15 : 1.6)); this.vk += Q.back * 1.65; } else { const b = this.bodies.get(o.who); if (b) fx.muzzle(b.seen ? b.muzzle : v(...o.from), v(...o.dir), o.who.mate ? 0 : 1); } }
     else if (k === 'board') { if (o.kind === 'hit') { const q = this.targets.of(o.b); if (q) fx.board(q, o); } else if (o.kind === 'fresh') { const q = this.targets.of(o.b); if (q) fx.fresh(q); } }
