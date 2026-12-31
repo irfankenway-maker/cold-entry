@@ -73,7 +73,7 @@ export class Light {
   }
   // open: angle of each door, then 1 for each broken window, then a right angle for each hole in a wall (opens() in ways.js). Fills G (light on each texel) and sh (light in the air).
   solve(open, on = this.on, turns = 3) {
-    on = this.s.lamps.map((l, i) => (l.out ? 1 : on[i] || 0)); // lamps outside always burn
+    on = this.s.lamps.map((l, i) => (on[i] === -1 ? 0 : l.out ? 1 : on[i] || 0)); // lamps outside always burn, unless a -1 puts them out
     const { s, TT, PP, alb, G, B, sh, dir, pass } = this, nT = s.nT, sky = s.sky, most = s.most; pass[0] = 1; for (let i = 0; i < s.fix.length; i++) for (let k = 0; k < 8; k++) { const f = s.fix[i], c = Math.cos(Math.min(Math.PI / 2, open[i] || 0)); pass[1 + i * 8 + k] = f >= 0 ? (f < 0.85 * s.gain && open[i] > 0.02 ? 0.85 * s.gain : f) : Math.max(0.004, Math.min(1, ((k + 0.5) / 8 - c) * 8 + 0.5) * (open[i] > 0.02 ? 1 : 0)); }
     const E = this.E || (this.E = new Float32Array(G.length)); E.fill(0); if (s.wins.length) for (const t of s.live) if (s.C.list[s.ci[t]].room < s.h.rooms.length) for (let k = 0; k < 3; k++) E[t * 3 + k] = s.fill[k]; const col = s.lamps.map((l) => l.color.map((c) => c * l.power));
     for (const T of TT) { const D = T.D; for (let i = 0; i < D.length; i += 5) { const l = D[i + 1]; if (!on[l]) continue; const w = D[i + 2] * pass[D[i + 3]] * pass[D[i + 4]] * on[l], t = s.live[D[i]] * 3, c = col[l]; E[t] += c[0] * w; E[t + 1] += c[1] * w; E[t + 2] += c[2] * w; } }

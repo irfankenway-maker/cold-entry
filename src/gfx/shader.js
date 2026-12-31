@@ -85,7 +85,7 @@ float tshade(int i, vec3 w, vec3 n) { w += n * (.008 + .011 * distance(w, uTp[i]
 export const LIGHT = TORCH + /* glsl */ `
 struct Spot { vec3 p, d, c; vec4 k; };
 uniform vec3 uSpP, uSpD, uSpC; uniform vec4 uSpK; uniform mat4 uSpM; uniform sampler2DShadow uShadow; uniform float uShT;
-uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform int uCn; uniform vec4 uCp[4], uCb[4]; uniform float uTime, uNvg; uniform vec3 uAmb;
+uniform vec3 uVp[3], uVn[3], uVc[3]; uniform vec3 uFlP, uFlC; uniform int uCn; uniform vec4 uCp[4], uCb[4]; uniform float uTime, uNvg, uInf; uniform vec3 uAmb;
 float cone(float c) { float r = acos(clamp(c, -1., 1.)) / uSpK.x; float hot = exp(-r * r * uSpK.z), spill = smoothstep(1., .9, r) * (.075 + .05 * smoothstep(.35, .95, r)); return hot * (.94 + .06 * sin(r * 21.)) * smoothstep(1., .8, r) + spill; }
 float shade(vec3 w, vec3 n) { vec4 q = uSpM * vec4(w + n * (.006 + .0075 * distance(w, uSpP)), 1.); vec3 s = q.xyz / q.w * .5 + .5; if (q.w <= 0. || s.z > 1.) return 1.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; vec2 e = vec2(cos(a), sin(a)) * uShT * 1.6; s.z -= .0004; float r = texture(uShadow, s + vec3(e, 0.)) + texture(uShadow, s - vec3(e, 0.)) + texture(uShadow, s + vec3(-e.y, e.x, 0.) * .6) + texture(uShadow, s - vec3(-e.y, e.x, 0.) * .6); return r * .25; }
 float ggx(vec3 n, vec3 v, vec3 l, float a, float nl) { vec3 h = normalize(v + l); float nh = max(dot(n, h), 0.), nv = max(dot(n, v), 1e-3), lh = max(dot(l, h), .05), a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (12.566 * d * d) / max(lh * lh * (a + .5), .02) * nl; }
@@ -237,6 +237,12 @@ void main() {
 #ifdef ROOM
   if (uMn > 0 && ll > 1e-6) { vec2 q = crowd(vW + g * .01, Ld / ll); irr *= mix(1., q.x, dirn * .8) * q.y; }
 #endif
+#if defined(WOUND) || defined(KIT)
+  float inf = uInf * 2.2; // people stand out
+#else
+  float inf = uInf;
+#endif
+  if (uInf > 0.) irr += inf * ao * (.3 + .7 * max(N.y, 0.) + .4 * max(dot(N, vec3(.64, 0., -.77)), 0.)) * mix(.34, 1., smoothstep(0., 1.1, vW.y - uCut + 1.32)); // the replay from above at night: what the goggles still see with every lamp out, more of it on what stands higher
   vec3 col = df * irr, sp = max(a0 + 3. * (ax * R.x + ay * R.y + az * R.z) * (1. - ro * .5), a0 * .08) * F * mix(1., ao, .8) * (1. - .5 * a);
   if (ll > 1e-6) { vec3 L = Ld / ll; sp += F0 * a0 * dirn * 9. * ggx(N, V, L, max(a, .05 + .3 * uDay), max(dot(N, L), 0.)); }
 #ifdef HELD
@@ -273,6 +279,7 @@ void main() {
   sp *= .35 + .65 * nv;
 #if defined(PICTURE) && !defined(HELD)
   if (uCut < 9e3) col += (df + .014) * (.4 + .6 * max(N.y, 0.)) * mix(.06, .42, uDay); // seen from above, people must not melt into the floor
+  if (uInf > 0.) col += uInf * (df + .3) * (.25 + .75 * max(N.y, 0.) + .3 * max(dot(N, vec3(.64, 0., -.77)), 0.)) * ao;
   if (uCut < 9e3) sp *= .22; // from high above, small shiny things would only sparkle
 #endif
 #endif
@@ -288,9 +295,9 @@ void main() {
 #endif
 #ifndef PICTURE
 #ifdef SCREEN
-  if (vMat.w > 2.5) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
+  if (vMat.w > 2.5) { vec2 s = vec2(vW.x + vW.z, vW.y); float t = floor(uTime * .45) * 7.3, f = .75 + .25 * sin(uTime * 9.) * sin(uTime * 23.); vec3 a = .5 + .5 * sin(vec3(0., 1.4, 2.6) + s.x * 3.1 + t + sin(s.y * 5. + t + uTime * .4) * 1.3), b = .5 + .5 * sin(vec3(2., .6, 1.) - s.y * 6. + t * 1.7 + sin(s.x * 7. - uTime * .3) * .9); vec3 tv = mix(a, b, .5); tv = tv * tv * tv * 2.2 + .03; if (uInf <= 0.) col += uGlow * tv * f * (.8 + .2 * step(.5, fract(s.y * 160.))); }
 #else
-  if (vMat.w > 2.5) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
+  if (vMat.w > 2.5 && uInf <= 0.) { vec3 gt = vTint.rgb / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)); col += uGlow * (uGlow.r == uGlow.b ? gt : vec3(1.)) * vMat.w / 255. * (.55 + .45 * nv); } // white glow takes the colour of the thing
 #endif
 #endif
 #ifndef HELD
